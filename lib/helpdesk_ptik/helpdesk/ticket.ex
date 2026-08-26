@@ -1,0 +1,24 @@
+defmodule HelpdeskPtik.Helpdesk.Ticket do
+  use Ecto.Schema
+  import Ecto.Changeset
+
+  schema "tickets" do
+    field :ticket_number, :string
+    field :title, :string
+    field :description, :string
+    field :status, :string
+    field :priority, :string
+    field :category_id, :id
+    field :user_id, :id
+    field :technician_id, :id
+
+    timestamps(type: :utc_datetime)
+  end
+
+  @doc false
+  def changeset(ticket, attrs) do
+    ticket
+    |> cast(attrs, [:ticket_number, :title, :description, :status, :priority])
+    |> validate_required([:ticket_number, :title, :description, :status, :priority])
+  end
+end

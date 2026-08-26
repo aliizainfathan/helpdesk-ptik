@@ -1,0 +1,163 @@
+defmodule HelpdeskPtikWeb.Live.TicketLive.Index do
+  use HelpdeskPtikWeb, :live_view
+
+  alias HelpdeskPtik.Helpdesk
+  alias HelpdeskPtik.Accounts
+  alias HelpdeskPtikWeb.Layouts
+  # alias HelpdeskPtik.Helpdesk.Ticket
+
+  @impl true
+  def mount(_params, session, socket) do
+      current_user =
+        if user_token = session["user_token"] do
+          Accounts.get_user_by_session_token(user_token)
+        end
+
+      tickets = Helpdesk.list_tickets()
+
+      {:ok,
+      socket
+      |> assign(:current_user, current_user)
+      |> assign(:tickets, tickets)}
+  end
+
+
+  @impl true
+  def render(assigns) do
+    ~H"""
+    <div class="flex min-h-screen bg-gray-50 text-gray-900 dark:bg-gray-900 dark:text-white">
+
+      <Layouts.sidebar />
+
+      <div class="flex min-w-0 flex-1 flex-col">
+
+        <Layouts.navbar title="Tickets" />
+
+        <main class="flex-1 overflow-y-auto p-6">
+
+            <!-- Page Header -->
+            <div class="mb-6 flex items-center justify-between">
+              <div>
+                <h3 class="text-xl font-semibold text-gray-900 dark:text-white">
+                  All Tickets
+                </h3>
+
+                <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
+                  Manage and monitor support tickets.
+                </p>
+              </div>
+
+            <.link
+              href={~p"/tickets/new"}
+              class="inline-flex items-center gap-2 rounded-lg
+                    bg-blue-600 px-4 py-2
+                    text-sm font-medium text-white
+                    hover:bg-blue-500 transition"
+            >
+              <.icon name="hero-plus" class="size-4" />
+              New Ticket
+            </.link>
+          </div>
+
+          <!-- Table -->
+          <div
+            class="overflow-hidden rounded-xl border border-gray-200
+                  bg-white shadow-sm
+                  dark:border-gray-800 dark:bg-gray-950"
+          >
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-sm">
+
+                <thead
+                  class="border-b border-gray-200 bg-gray-50
+                        text-xs uppercase text-gray-500
+                        dark:border-gray-800 dark:bg-gray-900 dark:text-gray-400"
+                >
+                  <tr>
+                    <th class="px-5 py-4">ID</th>
+                    <th class="px-5 py-4">Judul</th>
+                    <th class="px-5 py-4">Deskripsi</th>
+                    <th class="px-5 py-4">Kategori</th>
+                    <th class="px-5 py-4">Status</th>
+                  </tr>
+                </thead>
+
+                <tbody class="divide-y divide-gray-200 dark:divide-gray-800">
+
+                  <%= if Enum.empty?(@tickets) do %>
+
+                    <tr>
+                      <td
+                        colspan="5"
+                        class="px-5 py-12 text-center text-gray-500 dark:text-gray-400"
+                      >
+                        <div class="flex flex-col items-center gap-2">
+
+                          <.icon
+                            name="hero-ticket"
+                            class="size-10 text-gray-300 dark:text-gray-700"
+                          />
+
+                          <p class="font-medium">
+                            No tickets found
+                          </p>
+
+                          <p class="text-xs">
+                            Create a new ticket to get started.
+                          </p>
+
+                        </div>
+                      </td>
+                    </tr>
+
+                  <% else %>
+
+                    <%= for ticket <- @tickets do %>
+
+                      <tr
+                        class="hover:bg-gray-50
+                              dark:hover:bg-gray-900/50 transition"
+                      >
+                        <td class="px-5 py-4 font-mono text-xs text-gray-500">
+                          #{ticket.id}
+                        </td>
+
+                        <td class="px-5 py-4 font-medium text-gray-900 dark:text-white">
+                          {ticket.title}
+                        </td>
+
+                        <td class="max-w-md truncate px-5 py-4 text-gray-500 dark:text-gray-400">
+                          {ticket.description}
+                        </td>
+
+                        <td class="px-5 py-4 text-gray-600 dark:text-gray-400">
+                          {ticket.category_id}
+                        </td>
+
+                        <td class="px-5 py-4">
+                          <span
+                            class="inline-flex rounded-full px-2.5 py-1
+                                  text-xs font-medium
+                                  bg-blue-100 text-blue-700
+                                  dark:bg-blue-900/40 dark:text-blue-300"
+                          >
+                            {ticket.status}
+                          </span>
+                        </td>
+                      </tr>
+
+                    <% end %>
+
+                  <% end %>
+
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+        </main>
+      </div>
+    </div>
+    """
+  end
+end

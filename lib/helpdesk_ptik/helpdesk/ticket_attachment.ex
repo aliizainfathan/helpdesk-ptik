@@ -1,0 +1,21 @@
+defmodule HelpdeskPtik.TicketAttachment do
+  use Ecto.Schema
+  import Ecto.Changeset
+
+  schema "ticket_attachments" do
+    field :filename, :string
+    field :object_key, :string
+    field :mine_type, :string
+    field :size, :integer
+    field :ticket_id, :id
+
+    timestamps(type: :utc_datetime)
+  end
+
+  @doc false
+  def changeset(ticket_attachment, attrs) do
+    ticket_attachment
+    |> cast(attrs, [:filename, :object_key, :mine_type, :size])
+    |> validate_required([:filename, :object_key, :mine_type, :size])
+  end
+end
