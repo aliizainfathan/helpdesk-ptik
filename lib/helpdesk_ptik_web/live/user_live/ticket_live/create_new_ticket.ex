@@ -4,6 +4,7 @@ defmodule HelpdeskPtikWeb.Live.TicketLive.CreateNewTicket do
   alias HelpdeskPtik.Helpdesk
   alias HelpdeskPtik.Accounts
   alias HelpdeskPtikWeb.Layouts
+  alias HelpdeskPtik.Gallery.Minio
 
     @impl true
     def mount(_params, session, socket) do
@@ -14,21 +15,32 @@ defmodule HelpdeskPtikWeb.Live.TicketLive.CreateNewTicket do
 
       {:ok,
       socket
-      |> assign(:current_user, current_user)}
+      |> assign(:current_user, current_user)
+      |> allow_upload(:photo,
+       accept: ~w(.jpg .jpeg .png .webp),
+       max_entries: 1,
+       max_file_size: 10_000_000
+     )}
     end
 
     @impl true
-    def handle_event("create_ticket", params, socket) do
-
+    def handle_event("create_ticket", _params, socket) do
+      consume_uploaded_entries(socket, :photo, fn %{path: path}, entry ->
+        case Minio.upload(path, entry.client_name) do
+          {:ok, response} -> {:ok, entry.client_name}
+          IO.inspect(response, label: "MINIO SUCCESS")
+          {:error, reason} -> {:postpone, reason}
+        end
+      end)
     end
 
     @impl true
     def render(assigns) do
       ~H"""
         <div class="flex min-h-screen bg-gray-50 text-gray-900 dark:bg-gray-900 dark:text-white">
-          <Layouts.sidebar />
+          <Layouts.sidebar current_user={@current_user} />
           <div class="flex flex-col flex-1 min-w-0">
-            <Layouts.navbar title="Create New Ticket"/>
+            <Layouts.navbar title="Create New Ticket" current_user={@current_user} />
 
             <main class="flex-1 p-6 overflow-y-auto">
                <div class="mb-6 flex items-center justify-between">
@@ -36,7 +48,7 @@ defmodule HelpdeskPtikWeb.Live.TicketLive.CreateNewTicket do
                   <h3 class="text-xl font-semibold text-gray-900 dark:text-white">
                     Ticket
                   </h3>
-      
+
                   <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
                     Create a new ticket in fields.
                   </p>

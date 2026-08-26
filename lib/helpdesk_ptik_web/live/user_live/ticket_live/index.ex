@@ -1,6 +1,5 @@
 defmodule HelpdeskPtikWeb.Live.TicketLive.Index do
   use HelpdeskPtikWeb, :live_view
-
   alias HelpdeskPtik.Helpdesk
   alias HelpdeskPtik.Accounts
   alias HelpdeskPtikWeb.Layouts
@@ -8,6 +7,8 @@ defmodule HelpdeskPtikWeb.Live.TicketLive.Index do
 
   @impl true
   def mount(_params, session, socket) do
+    IO.inspect(session, label: "SESSION")
+    IO.inspect(socket.assigns, label: "ASSIGNS")
       current_user =
         if user_token = session["user_token"] do
           Accounts.get_user_by_session_token(user_token)
@@ -27,11 +28,11 @@ defmodule HelpdeskPtikWeb.Live.TicketLive.Index do
     ~H"""
     <div class="flex min-h-screen bg-gray-50 text-gray-900 dark:bg-gray-900 dark:text-white">
 
-      <Layouts.sidebar />
+      <Layouts.sidebar current_user={@current_user} />
 
       <div class="flex min-w-0 flex-1 flex-col">
 
-        <Layouts.navbar title="Tickets" />
+        <Layouts.navbar title="Tickets" current_user={@current_user} />
 
         <main class="flex-1 overflow-y-auto p-6">
 

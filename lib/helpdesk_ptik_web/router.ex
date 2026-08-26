@@ -20,9 +20,9 @@ defmodule HelpdeskPtikWeb.Router do
   scope "/", HelpdeskPtikWeb do
     pipe_through :browser
 
-    get "/", PageController, :home
 
     # liveview routes
+    live "/", Live.LandingPage.LandingPg, :LandingPg
     live "/tickets", Live.TicketLive.Index, :index
     live "/tickets/new", Live.TicketLive.CreateNewTicket, :create_new_ticket
   end
@@ -71,6 +71,7 @@ defmodule HelpdeskPtikWeb.Router do
       live "/users/register", UserLive.Registration, :new
       live "/users/log-in", UserLive.Login, :new
       live "/users/log-in/:token", UserLive.Confirmation, :new
+      live "/tickets", Live.TicketLive.Index, :index
     end
 
     post "/users/log-in", UserSessionController, :create

@@ -27,10 +27,33 @@ defmodule HelpdeskPtikWeb.UserLive.Registration do
             field={@form[:email]}
             type="email"
             label="Email"
-            autocomplete="username"
+            autocomplete="email"
             spellcheck="false"
             required
-            phx-mounted={JS.focus()}
+          />
+          <.input
+            field={@form[:name]}
+            type="text"
+            label="name"
+            autocomplete="name"
+            spellcheck="false"
+            required
+          />
+          <.input
+            field={@form[:role]}
+            type="select"
+            label="Role"
+            prompt="Choose a role"
+            options={[Admin: "admin", User: "user", Technician: "technician"]}
+            required
+          />
+          <.input
+            field={@form[:password]}
+            type="password"
+            label="password"
+            autocomplete="password"
+            spellcheck="false"
+            required
           />
 
           <.button phx-disable-with="Creating account..." class="btn btn-primary w-full">

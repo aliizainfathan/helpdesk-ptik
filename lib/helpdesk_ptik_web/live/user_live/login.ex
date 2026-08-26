@@ -125,7 +125,7 @@ defmodule HelpdeskPtikWeb.UserLive.Login do
     {:noreply,
      socket
      |> put_flash(:info, info)
-     |> push_navigate(to: ~p"/users/log-in")}
+     |> push_navigate(to: ~p"/tickets")}
   end
 
   defp local_mail_adapter? do

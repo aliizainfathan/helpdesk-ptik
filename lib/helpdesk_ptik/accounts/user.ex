@@ -4,6 +4,8 @@ defmodule HelpdeskPtik.Accounts.User do
 
   schema "users" do
     field :email, :string
+    field :name, :string
+    field :role, :string
     field :password, :string, virtual: true, redact: true
     field :hashed_password, :string, redact: true
     field :confirmed_at, :utc_datetime
@@ -23,6 +25,14 @@ defmodule HelpdeskPtik.Accounts.User do
       uniqueness of the email, useful when displaying live validations.
       Defaults to `true`.
   """
+  def registration_changeset(user, attrs, opts \\ []) do
+    user
+    |> cast(attrs, [:name, :email, :role, :password])
+    |> validate_required( [:name, :email, :role, :password])
+    |> validate_email(opts)
+    |> validate_password(opts)
+  end
+
   def email_changeset(user, attrs, opts \\ []) do
     user
     |> cast(attrs, [:email])

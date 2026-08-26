@@ -272,19 +272,20 @@ defmodule HelpdeskPtikWeb.Layouts do
           >
             <.icon name="hero-user" class="size-5" />
           </div>
-
+          <%= if user = get_user(@current_user) %>
           <div class="min-w-0 flex-1">
             <p class="truncate text-sm font-semibold text-gray-900 dark:text-white">
-              DUMMY
+              <%= user.name %>
             </p>
 
             <p class="truncate text-xs text-gray-500 dark:text-gray-400">
-              Administrator
+             <%= user.role %>
             </p>
           </div>
+          <% end %>
 
           <.link
-            href={~p"/users/log_out"}
+            href={~p"/users/log-out"}
             method="delete"
             class="flex size-8 items-center justify-center rounded-lg
                   text-gray-400 hover:bg-red-50 hover:text-red-600
@@ -352,11 +353,11 @@ defmodule HelpdeskPtikWeb.Layouts do
 
         <div class="hidden sm:block">
           <p class="text-sm font-medium text-gray-900 dark:text-white">
-            DUMMY
+            <%= elem(@current_user, 0).name %>
           </p>
 
           <p class="text-[11px] text-gray-500 dark:text-gray-400">
-            Administrator
+            <%= elem(@current_user, 0).role %>
           </p>
         </div>
       </div>
@@ -364,4 +365,9 @@ defmodule HelpdeskPtikWeb.Layouts do
   </header>
   """
   end
+
+  defp get_user({user, _authenticated_at}), do: user
+  defp get_user(%HelpdeskPtik.Accounts.User{} = user), do: user
+  defp get_user(_), do: nil
+
 end
