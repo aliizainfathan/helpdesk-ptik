@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # HelpdeskPtik
 
 To start your Phoenix server:
@@ -16,3 +17,6 @@ Ready to run in production? Please [check our deployment guides](https://phoenix
 * Docs: https://phoenix.hexdocs.pm
 * Forum: https://elixirforum.com/c/phoenix-forum
 * Source: https://github.com/phoenixframework/phoenix
+=======
+# helpdesk-ptik
+>>>>>>> 7bb8ebaf4cb85ee069ab1a0b598c49a2fdd19015
