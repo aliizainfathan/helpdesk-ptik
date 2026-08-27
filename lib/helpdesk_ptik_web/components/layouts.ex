@@ -263,8 +263,7 @@ defmodule HelpdeskPtikWeb.Layouts do
         <!-- User -->
         <div
           class="flex items-center gap-3 rounded-lg p-3
-                bg-gray-50 dark:bg-gray-900"
-        >
+                bg-gray-50 dark:bg-gray-900">
           <div
             class="flex size-9 shrink-0 items-center justify-center
                   rounded-full bg-blue-100 text-blue-600
@@ -272,17 +271,16 @@ defmodule HelpdeskPtikWeb.Layouts do
           >
             <.icon name="hero-user" class="size-5" />
           </div>
-          <%= if user = get_user(@current_user) %>
+
           <div class="min-w-0 flex-1">
             <p class="truncate text-sm font-semibold text-gray-900 dark:text-white">
-              <%= user.name %>
+             <%= @current_user.name %>
             </p>
 
             <p class="truncate text-xs text-gray-500 dark:text-gray-400">
-             <%= user.role %>
+              <%= @current_user.role %>
             </p>
           </div>
-          <% end %>
 
           <.link
             href={~p"/users/log-out"}
@@ -353,11 +351,11 @@ defmodule HelpdeskPtikWeb.Layouts do
 
         <div class="hidden sm:block">
           <p class="text-sm font-medium text-gray-900 dark:text-white">
-            <%= elem(@current_user, 0).name %>
+            <%= @current_user.name %>
           </p>
 
           <p class="text-[11px] text-gray-500 dark:text-gray-400">
-            <%= elem(@current_user, 0).role %>
+              <%= @current_user.role %>
           </p>
         </div>
       </div>
@@ -365,9 +363,5 @@ defmodule HelpdeskPtikWeb.Layouts do
   </header>
   """
   end
-
-  defp get_user({user, _authenticated_at}), do: user
-  defp get_user(%HelpdeskPtik.Accounts.User{} = user), do: user
-  defp get_user(_), do: nil
 
 end

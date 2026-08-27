@@ -33,6 +33,9 @@ defmodule HelpdeskPtikWeb.UserAuth do
   or falls back to the `signed_in_path/1`.
   """
   def log_in_user(conn, user, params \\ %{}) do
+      IO.inspect(user, label: "=== USER LOGIN ===")
+      IO.inspect(params, label: "=== LOGIN PARAMS ===")
+      IO.inspect(get_session(conn, :user_token), label: "=== TOKEN SEBELUM LOGIN ===")
     user_return_to = get_session(conn, :user_return_to)
 
     conn
@@ -110,6 +113,9 @@ defmodule HelpdeskPtikWeb.UserAuth do
   # function will clear the session to avoid fixation attacks. See the
   # renew_session function to customize this behaviour.
   defp create_or_extend_session(conn, user, params) do
+    token = Accounts.generate_user_session_token(user)
+    IO.inspect(token, label: "=== TOKEN BARU ===")
+    IO.inspect(user, label: "=== USER DI CREATE SESSION ===")
     token = Accounts.generate_user_session_token(user)
     remember_me = get_session(conn, :user_remember_me)
 
@@ -246,21 +252,36 @@ defmodule HelpdeskPtikWeb.UserAuth do
     end
   end
 
-  defp mount_current_scope(socket, session) do
-    Phoenix.Component.assign_new(socket, :current_scope, fn ->
-      {user, _} =
-        if user_token = session["user_token"] do
-          Accounts.get_user_by_session_token(user_token)
-        end || {nil, nil}
+defp mount_current_scope(socket, session) do
+  IO.inspect(session, label: "=== LIVEVIEW SESSION ===")
 
-      Scope.for_user(user)
-    end)
-  end
+  Phoenix.Component.assign_new(socket, :current_scope, fn ->
+    result =
+      if user_token = session["user_token"] do
+        IO.inspect(user_token, label: "=== USER TOKEN DARI SESSION ===")
+
+        Accounts.get_user_by_session_token(user_token)
+      else
+        IO.puts("=== TIDAK ADA USER TOKEN ===")
+        nil
+      end
+
+    IO.inspect(result, label: "=== HASIL GET USER BY TOKEN ===")
+
+    {user, _} = result || {nil, nil}
+
+    scope = Scope.for_user(user)
+
+    IO.inspect(scope, label: "=== CURRENT SCOPE ===")
+
+    scope
+  end)
+end
 
   @doc "Returns the path to redirect to after log in."
   # the user was already logged in, redirect to settings
   def signed_in_path(%Plug.Conn{assigns: %{current_scope: %Scope{user: %Accounts.User{}}}}) do
-    ~p"/users/settings"
+    ~p"/tickets"
   end
 
   def signed_in_path(_), do: ~p"/"

@@ -23,8 +23,6 @@ defmodule HelpdeskPtikWeb.Router do
 
     # liveview routes
     live "/", Live.LandingPage.LandingPg, :LandingPg
-    live "/tickets", Live.TicketLive.Index, :index
-    live "/tickets/new", Live.TicketLive.CreateNewTicket, :create_new_ticket
   end
 
   # Other scopes may use custom stacks.
@@ -54,10 +52,14 @@ defmodule HelpdeskPtikWeb.Router do
   scope "/", HelpdeskPtikWeb do
     pipe_through [:browser, :require_authenticated_user]
 
-    live_session :require_authenticated_user,
+    live_session :authenticated,
       on_mount: [{HelpdeskPtikWeb.UserAuth, :require_authenticated}] do
       live "/users/settings", UserLive.Settings, :edit
       live "/users/settings/confirm-email/:token", UserLive.Settings, :confirm_email
+
+
+      live "/tickets", Live.TicketLive.Index, :index
+      live "/tickets/new", Live.TicketLive.CreateNewTicket, :create_new_ticket
     end
 
     post "/users/update-password", UserSessionController, :update_password
@@ -71,7 +73,6 @@ defmodule HelpdeskPtikWeb.Router do
       live "/users/register", UserLive.Registration, :new
       live "/users/log-in", UserLive.Login, :new
       live "/users/log-in/:token", UserLive.Confirmation, :new
-      live "/tickets", Live.TicketLive.Index, :index
     end
 
     post "/users/log-in", UserSessionController, :create

@@ -10,12 +10,16 @@ defmodule HelpdeskPtikWeb.Live.TicketLive.CreateNewTicket do
     def mount(_params, session, socket) do
       current_user =
         if user_token = session["user_token"] do
-          Accounts.get_user_by_session_token(user_token)
+          case Accounts.get_user_by_session_token(user_token) do
+            {user, _timestap} -> user
+            nil -> nil
+          end
         end
 
       {:ok,
       socket
       |> assign(:current_user, current_user)
+      |> assign(:form_params, %{})
       |> allow_upload(:photo,
        accept: ~w(.jpg .jpeg .png .webp),
        max_entries: 1,
@@ -24,14 +28,59 @@ defmodule HelpdeskPtikWeb.Live.TicketLive.CreateNewTicket do
     end
 
     @impl true
-    def handle_event("create_ticket", _params, socket) do
-      consume_uploaded_entries(socket, :photo, fn %{path: path}, entry ->
-        case Minio.upload(path, entry.client_name) do
-          {:ok, response} -> {:ok, entry.client_name}
-          IO.inspect(response, label: "MINIO SUCCESS")
-          {:error, reason} -> {:postpone, reason}
-        end
-      end)
+    def handle_event("validate", params, socket) do
+      IO.inspect(params, label: "=== VALIDATE PARAMS ===")
+
+      {:noreply, assign(socket, :form_params, params)}
+    end
+
+    @impl true
+    def handle_event("create_ticket", params, socket) do
+      IO.inspect(params, label: "=== PARAMS ===")
+
+      IO.inspect(
+        socket.assigns.uploads.photo.entries,
+        label: "=== PHOTO ENTRIES ==="
+      )
+
+      case Helpdesk.create_ticket(params) do
+        {:ok, ticket} ->
+          consume_uploaded_entries(socket, :photo, fn %{path: path}, entry ->
+            extension = Path.extname(entry.client_name)
+            filename = "#{Ecto.UUID.generate()}#{extension}"
+            object_key = "tickets/#{ticket.id}/#{filename}"
+
+            IO.inspect(path, label: "=== FILE PATH ===")
+            IO.inspect(entry.client_name, label: "=== FILE NAME ===")
+            IO.inspect(object_key, label: "=== OBJECT KEY ===")
+
+            case Minio.upload(path, object_key) do
+              {:ok, response} ->
+                IO.inspect(response, label: "=== MINIO SUCCESS ===")
+
+                case Helpdesk.update_ticket(ticket, %{
+                      photo_key: object_key
+                    }) do
+                  {:ok, ticket} ->
+                    IO.inspect(ticket.photo_key, label: "=== PHOTO KEY ===")
+                    {:ok, object_key}
+
+                  {:error, changeset} ->
+                    IO.inspect(changeset, label: "=== UPDATE ERROR ===")
+                    {:postpone, changeset}
+                end
+
+              {:error, reason} ->
+                IO.inspect(reason, label: "=== MINIO ERROR ===")
+                {:postpone, reason}
+            end
+          end)
+
+          {:noreply, socket}
+
+        {:error, changeset} ->
+          {:noreply, assign(socket, :form, to_form(changeset))}
+      end
     end
 
     @impl true
@@ -62,7 +111,7 @@ defmodule HelpdeskPtikWeb.Live.TicketLive.CreateNewTicket do
                 <div class="text-center p-2 font-bold bg-gray-50 dark:bg-gray-800">
                   <h4>Create your ticket now!</h4>
                 </div>
-                <form phx-submit="create-ticket" name="form-new-ticket" class="w-full max-w-2xl mx-auto p-2">
+                <form phx-submit="create_ticket" name="form-new-ticket" phx-change="validate" class="w-full max-w-2xl mx-auto p-2" id="form-new-ticket">
                   <div class="border border-gray-200 bg-white p-6 shadow-sm dark:border-gray-800 dark:bg-gray-900">
 
                       <div class="mb-6">
@@ -95,7 +144,7 @@ defmodule HelpdeskPtikWeb.Live.TicketLive.CreateNewTicket do
                                   placeholder:text-gray-400
                                   focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20
                                   dark:border-gray-700 dark:bg-gray-800 dark:text-white
-                                  dark:placeholder:text-gray-500"
+                                  dark:placeholder:text-gray-500" value={Map.get(@form_params, "title", "")}
                           />
                         </div>
 
@@ -115,10 +164,33 @@ defmodule HelpdeskPtikWeb.Live.TicketLive.CreateNewTicket do
                                   focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20
                                   dark:border-gray-700 dark:bg-gray-800 dark:text-white"
                           >
-                            <option value="none">Select category</option>
-                            <option value="hardware">Hardware</option>
-                            <option value="software">Software</option>
-                            <option value="network">Network</option>
+                           <option
+                              value="none"
+                              selected={Map.get(@form_params, "category", "none") == "none"}
+                            >
+                              Select category
+                            </option>
+
+                            <option
+                              value="hardware"
+                              selected={Map.get(@form_params, "category") == "hardware"}
+                            >
+                              Hardware
+                            </option>
+
+                            <option
+                              value="software"
+                              selected={Map.get(@form_params, "category") == "software"}
+                            >
+                              Software
+                            </option>
+
+                            <option
+                              value="network"
+                              selected={Map.get(@form_params, "category") == "network"}
+                            >
+                              Network
+                            </option>
                           </select>
                         </div>
 
@@ -138,11 +210,40 @@ defmodule HelpdeskPtikWeb.Live.TicketLive.CreateNewTicket do
                                   focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20
                                   dark:border-gray-700 dark:bg-gray-800 dark:text-white"
                           >
-                            <option value="none">Select priority</option>
-                            <option value="low">Low</option>
-                            <option value="medium">Medium</option>
-                            <option value="high">High</option>
-                            <option value="urgent">Urgent</option>
+                            <option
+                              value="none"
+                              selected={Map.get(@form_params, "priority", "none") == "none"}
+                            >
+                              Select priority
+                            </option>
+
+                            <option
+                              value="low"
+                              selected={Map.get(@form_params, "priority") == "low"}
+                            >
+                              Low
+                            </option>
+
+                            <option
+                              value="medium"
+                              selected={Map.get(@form_params, "priority") == "medium"}
+                            >
+                              Medium
+                            </option>
+
+                            <option
+                              value="high"
+                              selected={Map.get(@form_params, "priority") == "high"}
+                            >
+                              High
+                            </option>
+
+                            <option
+                              value="urgent"
+                              selected={Map.get(@form_params, "priority") == "urgent"}
+                            >
+                              Urgent
+                            </option>
                           </select>
                         </div>
 
@@ -154,42 +255,46 @@ defmodule HelpdeskPtikWeb.Live.TicketLive.CreateNewTicket do
                             Description
                           </label>
 
-                          <textarea
-                            id="description"
-                            name="description"
-                            rows="5"
-                            placeholder="Describe your problem..."
-                            class="w-full resize-none rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm
-                                  text-gray-900 outline-none transition
-                                  placeholder:text-gray-400
-                                  focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20
-                                  dark:border-gray-700 dark:bg-gray-800 dark:text-white
-                                  dark:placeholder:text-gray-500"
-                          ></textarea>
+                            <textarea
+                              id="description"
+                              name="description"
+                              rows="5"
+                              placeholder="Describe your problem..."
+                              class="w-full resize-none rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm
+                                    text-gray-900 outline-none transition
+                                    placeholder:text-gray-400
+                                    focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20
+                                    dark:border-gray-700 dark:bg-gray-800 dark:text-white
+                                    dark:placeholder:text-gray-500"
+                            ><%= Map.get(@form_params, "description", "") %></textarea>
                         </div>
 
                         <div>
                           <label
-                            for="attachment"
+                            for="photo"
                             class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300"
                           >
                             Attachment
                           </label>
-
-                          <input
-                            id="attachment"
-                            name="attachment"
-                            type="file"
-                            class="w-full rounded-lg border border-gray-300 bg-white text-sm
-                                  text-gray-600
-                                  file:mr-4 file:border-0
-                                  file:bg-gray-100 file:px-4 file:py-2
-                                  file:text-sm file:font-medium
-                                  dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400
-                                  dark:file:bg-gray-700 dark:file:text-gray-200"
+                          <.live_file_input
+                            upload={@uploads.photo}
                           />
+
                         </div>
 
+                        <div class="mt-3">
+                          <%= for entry <- @uploads.photo.entries do %>
+                            <div class="rounded-lg bg-gray-100 p-3 dark:bg-gray-800">
+                              <div>
+                                File: <%= entry.client_name %>
+                              </div>
+
+                              <div>
+                                Progress: <%= entry.progress %>%
+                              </div>
+                            </div>
+                          <% end %>
+                        </div>
                       </div>
 
                       <div class="mt-6 flex justify-end gap-3 border-t border-gray-200 pt-5 dark:border-gray-800">

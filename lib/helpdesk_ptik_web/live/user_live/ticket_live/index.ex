@@ -11,7 +11,11 @@ defmodule HelpdeskPtikWeb.Live.TicketLive.Index do
     IO.inspect(socket.assigns, label: "ASSIGNS")
       current_user =
         if user_token = session["user_token"] do
-          Accounts.get_user_by_session_token(user_token)
+          case Accounts.get_user_by_session_token(user_token) do
+            {user, _timestap} -> user
+            nil -> nil
+          end
+
         end
 
       tickets = Helpdesk.list_tickets()
@@ -159,6 +163,7 @@ defmodule HelpdeskPtikWeb.Live.TicketLive.Index do
         </main>
       </div>
     </div>
+    <Layouts.flash_group flash={@flash} />
     """
   end
 end

@@ -11,6 +11,7 @@ defmodule HelpdeskPtik.Helpdesk.Ticket do
     field :category_id, :id
     field :user_id, :id
     field :technician_id, :id
+    field :photo_key, :string
 
     timestamps(type: :utc_datetime)
   end
@@ -18,7 +19,7 @@ defmodule HelpdeskPtik.Helpdesk.Ticket do
   @doc false
   def changeset(ticket, attrs) do
     ticket
-    |> cast(attrs, [:ticket_number, :title, :description, :status, :priority])
+    |> cast(attrs, [:ticket_number, :title, :description, :status, :priority, :photo_key])
     |> validate_required([:ticket_number, :title, :description, :status, :priority])
   end
 end

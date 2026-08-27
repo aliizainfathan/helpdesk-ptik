@@ -34,31 +34,7 @@ defmodule HelpdeskPtikWeb.UserLive.Login do
             </p>
           </div>
         </div>
-
-        <.form
-          :let={f}
-          for={@form}
-          id="login_form_magic"
-          action={~p"/users/log-in"}
-          phx-submit="submit_magic"
-        >
-          <.input
-            readonly={!!@current_scope}
-            field={f[:email]}
-            type="email"
-            label="Email"
-            autocomplete="username"
-            spellcheck="false"
-            required
-            phx-mounted={JS.focus()}
-          />
-          <.button class="btn btn-primary w-full">
-            Log in with email <span aria-hidden="true">→</span>
-          </.button>
-        </.form>
-
-        <div class="divider">or</div>
-
+        
         <.form
           :let={f}
           for={@form}
@@ -124,8 +100,7 @@ defmodule HelpdeskPtikWeb.UserLive.Login do
 
     {:noreply,
      socket
-     |> put_flash(:info, info)
-     |> push_navigate(to: ~p"/tickets")}
+     |> put_flash(:info, info)}
   end
 
   defp local_mail_adapter? do
