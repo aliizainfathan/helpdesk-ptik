@@ -5,9 +5,27 @@ defmodule HelpdeskPtik.Helpdesk do
   import Ecto.Query
   alias HelpdeskPtik.Repo
   alias HelpdeskPtik.Helpdesk.Ticket
+  alias HelpdeskPtik.Helpdesk.Category
   alias HelpdeskPtik.Helpdesk.TicketCounter
 
-  def list_tickets, do: Repo.all(Ticket)
+  def list_tickets_user(user_id) do
+    from(t in Ticket,
+      join: c in Category,
+      on: c.id == t.category_id,
+      where: t.user_id == ^user_id,
+      select: %{
+        id: t.id,
+        ticket_number: t.ticket_number,
+        title: t.title,
+        description: t.description,
+        status: t.status,
+        priority: t.priority,
+        category_id: c.name,
+        created_at: t.inserted_at
+      }
+      )
+      |> Repo.all()
+  end
 
   def get_ticket!(id), do: Repo.get!(Ticket, id)
 

@@ -3,6 +3,7 @@ defmodule HelpdeskPtikWeb.Live.TicketLive.Index do
   alias HelpdeskPtik.Helpdesk
   alias HelpdeskPtik.Accounts
   alias HelpdeskPtikWeb.Layouts
+
   # alias HelpdeskPtik.Helpdesk.Ticket
 
   @impl true
@@ -18,12 +19,13 @@ defmodule HelpdeskPtikWeb.Live.TicketLive.Index do
 
         end
 
-      tickets = Helpdesk.list_tickets()
+      tickets = Helpdesk.list_tickets_user(current_user.id)
 
       {:ok,
       socket
       |> assign(:current_user, current_user)
       |> assign(:tickets, tickets)}
+
   end
 
 
@@ -84,6 +86,7 @@ defmodule HelpdeskPtikWeb.Live.TicketLive.Index do
                     <th class="px-5 py-4">Deskripsi</th>
                     <th class="px-5 py-4">Kategori</th>
                     <th class="px-5 py-4">Status</th>
+                    <th class="px-5 py-4">Actions</th>
                   </tr>
                 </thead>
 
@@ -148,6 +151,50 @@ defmodule HelpdeskPtikWeb.Live.TicketLive.Index do
                           >
                             {ticket.status}
                           </span>
+                        </td>
+
+                        <td class="px-5 py-4">
+                          <div class="flex items-center justify-start gap-2">
+                            <.link
+                              href={~p"/tickets/#{ticket.id}"}
+                              class="inline-flex size-9 items-center justify-center rounded-lg
+                                    text-gray-500
+                                    hover:bg-gray-100 hover:text-blue-600
+                                    dark:text-gray-400
+                                    dark:hover:bg-gray-800 dark:hover:text-blue-400"
+                              title="Lihat detail"
+                            >
+                              <.icon name="hero-eye" class="size-5" />
+                            </.link>
+
+                            <.link
+                              href={~p"/tickets/#{ticket.id}/edit"}
+                              class="inline-flex size-9 items-center justify-center rounded-lg
+                                    text-gray-500
+                                    hover:bg-gray-100 hover:text-yellow-600
+                                    dark:text-gray-400
+                                    dark:hover:bg-gray-800 dark:hover:text-yellow-400"
+                              title="Edit ticket"
+                            >
+                              <.icon name="hero-pencil-square" class="size-5" />
+                            </.link>
+
+                            <button
+                              type="button"
+                              phx-click="delete_ticket"
+                              phx-value-id={ticket.id}
+                              data-confirm="Apakah kamu yakin ingin menghapus ticket ini?"
+                              class="inline-flex size-9 items-center justify-center rounded-lg
+                                    text-gray-500
+                                    hover:bg-gray-100 hover:text-red-600
+                                    dark:text-gray-400
+                                    dark:hover:bg-gray-800 dark:hover:text-red-400"
+                              title="Hapus ticket"
+                            >
+                              <.icon name="hero-trash" class="size-5" />
+                            </button>
+
+                          </div>
                         </td>
                       </tr>
 

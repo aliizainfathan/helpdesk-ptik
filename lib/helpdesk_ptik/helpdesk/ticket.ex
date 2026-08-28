@@ -19,7 +19,7 @@ defmodule HelpdeskPtik.Helpdesk.Ticket do
   @doc false
   def changeset(ticket, attrs) do
     ticket
-    |> cast(attrs, [:ticket_number, :title, :description, :status, :priority, :photo_key])
+    |> cast(attrs, [:ticket_number, :title, :description, :status, :priority, :photo_key, :category_id, :user_id, :technician_id])
     |> validate_required([:ticket_number, :title, :description, :status, :priority])
   end
 end

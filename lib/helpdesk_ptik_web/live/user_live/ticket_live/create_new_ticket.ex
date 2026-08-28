@@ -42,6 +42,9 @@ defmodule HelpdeskPtikWeb.Live.TicketLive.CreateNewTicket do
         socket.assigns.uploads.photo.entries,
         label: "=== PHOTO ENTRIES ==="
       )
+      user_id = socket.assigns.current_user.id
+
+      params = Map.put(params, "user_id", user_id)
 
       case Helpdesk.create_ticket(params) do
         {:ok, ticket} ->
@@ -150,15 +153,15 @@ defmodule HelpdeskPtikWeb.Live.TicketLive.CreateNewTicket do
 
                         <div>
                           <label
-                            for="category"
+                            for="category_id"
                             class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300"
                           >
                             Category
                           </label>
 
                           <select
-                            id="category"
-                            name="category"
+                            id="category_id"
+                            name="category_id"
                             class="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm
                                   text-gray-900 outline-none transition
                                   focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20
@@ -166,30 +169,37 @@ defmodule HelpdeskPtikWeb.Live.TicketLive.CreateNewTicket do
                           >
                            <option
                               value="none"
-                              selected={Map.get(@form_params, "category", "none") == "none"}
+                              selected={Map.get(@form_params, "category_id", "none") == "none"}
                             >
                               Select category
                             </option>
 
                             <option
-                              value="hardware"
-                              selected={Map.get(@form_params, "category") == "hardware"}
+                              value="1"
+                              selected={Map.get(@form_params, "category_id") == "1"}
+                            >
+                              Network
+                            </option>
+
+                            <option
+                              value="2"
+                              selected={Map.get(@form_params, "category_id") == "2"}
                             >
                               Hardware
                             </option>
 
                             <option
-                              value="software"
-                              selected={Map.get(@form_params, "category") == "software"}
+                              value="3"
+                              selected={Map.get(@form_params, "category_id") == "3"}
                             >
                               Software
                             </option>
 
                             <option
-                              value="network"
-                              selected={Map.get(@form_params, "category") == "network"}
+                              value="4"
+                              selected={Map.get(@form_params, "category_id") == "4"}
                             >
-                              Network
+                              Akun & Akses
                             </option>
                           </select>
                         </div>
