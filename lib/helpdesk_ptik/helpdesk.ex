@@ -3,6 +3,7 @@ defmodule HelpdeskPtik.Helpdesk do
     The Helpdesk context.
   """
   import Ecto.Query
+  alias HelpdeskPtik.TicketHistory
   alias HelpdeskPtik.Repo
   alias HelpdeskPtik.Helpdesk.Ticket
   alias HelpdeskPtik.Helpdesk.Category
@@ -83,5 +84,12 @@ defmodule HelpdeskPtik.Helpdesk do
 
   def change_ticket(%Ticket{} = ticket, attrs \\ %{}) do
     Ticket.changeset(ticket, attrs)
+  end
+
+ def history_ticket(id) do
+  from(th in TicketHistory,
+    where: th.ticket_id == ^id
+  )
+  |> Repo.all()
   end
 end

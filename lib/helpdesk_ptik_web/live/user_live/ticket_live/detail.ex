@@ -16,6 +16,7 @@ defmodule HelpdeskPtikWeb.Live.TicketLive.Detail do
 
     all_tickets = Helpdesk.list_tickets_user(current_user.id)
     ticket_query = Helpdesk.get_ticket!(id)
+    history_ticket = Helpdesk.history_ticket(id)
 
     IO.inspect(ticket_query, label: "return data get_ticket")
 
@@ -23,6 +24,7 @@ defmodule HelpdeskPtikWeb.Live.TicketLive.Detail do
       |> assign(current_user: current_user)
       |> assign(list_ticket: all_tickets)
       |> assign(ticket: ticket_query)
+      |> assign(activities: history_ticket)
     }
   end
 
@@ -80,8 +82,55 @@ defmodule HelpdeskPtikWeb.Live.TicketLive.Detail do
                 </div>
               </div>
             </div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-2">
-              <div class="w-full bg-white p-4">1</div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 mt-8">
+              <div class="w-full bg-gray-50 sm:col-span-2 rounded-lg dark:bg-gray-900 flex flex-col gap-5">
+                <div class="shadow-md rounded-lg bg-white dark:bg-gray-900">
+                  <div class="w-full bg-gray-40 p-3 font-bold border-b border-gray-200 rounded-lg dark:bg-gray-950 dark:border-gray-800">
+                  <h2>Ticket Information</h2>
+                  </div>
+                  <div class="bg-white w-auto p-4 flex flex-col dark:bg-gray-800 gap-2 rounded-b rounded-lg">
+                      <div class="flex items-center gap-1 text-sm ">
+                        <.icon name="hero-document-text" />
+                        <p>Description</p>
+                      </div>
+                      <div class="bg-gray-50 dark:bg-gray-950 rounded-lg p-2 text-sm">
+                        <p><%= @ticket.description %></p>
+                      </div>
+                  </div>
+                </div>
+                <div class="shadow-md rounded-lg bg-white dark:bg-gray-900">
+                  <div class="w-full bg-gray-40 p-3 font-bold flex items-center gap-1 border-b border-gray-200 rounded-lg dark:bg-gray-950 dark:border-gray-800">
+                    <.icon class="text-lg" name="hero-chat-bubble-oval-left" />
+                    <h2>Ticket Activity Log</h2>
+                  </div>
+                  <div class="bg-white w-auto p-4 flex flex-col dark:bg-gray-800 gap-2 rounded-b rounded-lg">
+                     <div class="relative">
+                      <div class="absolute left-[7px] top-2 bottom-2 w-0.5 bg-gray-200 dark:bg-gray-700">
+                      </div>
+
+                      <%= for {activity, index} <- Enum.with_index(@activities) do %>
+                        <div class="relative flex gap-4">
+                          <div class="relative z-10 flex-shrink-0 w-4 h-4">
+                            <div class={[
+                              "w-4 h-4 rounded-full border-4 border-white dark:border-gray-800",
+                              if(activity.action == "create",
+                                do: "bg-blue-500",
+                                else: "bg-green-500"
+                              )
+                            ]}>
+                            </div>
+                          </div>
+                          <div class="flex-1 border border-gray-200 rounded-lg p-2 text-sm bg-gray-50 dark:bg-gray-800 dark:border-gray-700 flex justify-between items-center gap-4">
+                              <%= activity.description %>
+                              <div><%= Calendar.strftime(activity.inserted_at, "%d %b %Y, %H:%M") %></div>
+                          </div>
+                        </div>
+                      <% end %>
+                    </div>
+
+                  </div>
+                </div>
+              </div>
               <div class="w-full bg-white p-4">2</div>
             </div>
           </main>

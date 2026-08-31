@@ -8,6 +8,7 @@ defmodule HelpdeskPtik.TicketHistory do
     field :new_value, :string
     field :ticket_id, :id
     field :user_id, :id
+    field :description, :string
 
     timestamps(type: :utc_datetime)
   end
@@ -15,7 +16,7 @@ defmodule HelpdeskPtik.TicketHistory do
   @doc false
   def changeset(ticket_history, attrs) do
     ticket_history
-    |> cast(attrs, [:action, :old_value, :new_value])
+    |> cast(attrs, [:action, :old_value, :new_value, :description])
     |> validate_required([:action, :old_value, :new_value])
   end
 end

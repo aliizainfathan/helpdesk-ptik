@@ -1,10 +1,12 @@
 defmodule HelpdeskPtikWeb.Live.TicketLive.CreateNewTicket do
   use HelpdeskPtikWeb, :live_view
 
+  alias HelpdeskPtik.Repo
   alias HelpdeskPtik.Helpdesk
   alias HelpdeskPtik.Accounts
   alias HelpdeskPtikWeb.Layouts
   alias HelpdeskPtik.Gallery.Minio
+  alias HelpdeskPtik.TicketHistory
 
     @impl true
     def mount(_params, session, socket) do
@@ -78,6 +80,17 @@ defmodule HelpdeskPtikWeb.Live.TicketLive.CreateNewTicket do
                 {:postpone, reason}
             end
           end)
+
+          # insert log ticket
+          %TicketHistory{
+            action: "system",
+            old_value: "-",
+            new_value: "-",
+            ticket_id: ticket.id,
+            user_id: ticket.user_id,
+            description: "Create ticket"
+            }
+          |> Repo.insert()
 
           {:noreply, socket}
 
