@@ -108,6 +108,29 @@ defmodule HelpdeskPtikWeb.Live.TicketLive.CreateNewTicket do
             <Layouts.navbar title="Create New Ticket" current_user={@current_user} />
 
             <main class="flex-1 p-6 overflow-y-auto">
+
+             <!-- Breadcrumb -->
+              <div class="mb-1">
+                <.link
+                  navigate={~p"/tickets"}
+                  class="text-sm text-gray-500 hover:text-gray-700 dark:text-gray-400"
+                >
+                  Tickets
+                </.link>
+
+                <.icon
+                  name="hero-chevron-right"
+                  class="size-4 text-gray-400"
+                />
+
+                <.link
+                  navigate={~p"/tickets/new"}
+                  class="text-sm font-semibold text-gray-950 hover:text-gray-700 dark:text-gray-400"
+                >
+                  New Ticket
+                </.link>
+              </div>
+
                <div class="mb-6 flex items-center justify-between">
                 <div>
                   <h3 class="text-xl font-semibold text-gray-900 dark:text-white">

@@ -37,7 +37,28 @@ defmodule HelpdeskPtikWeb.Live.TicketLive.Detail do
 
         <div class="flex min-w-0 flex-1 flex-col">
            <Layouts.navbar title="Detail Ticket" current_user={@current_user} />
-           <main class="flex-1 overflow-y-auto p-6">
+          <main class="flex-1 overflow-y-auto p-6">
+
+          <!-- Breadcrumb -->
+           <div class="mb-1">
+            <.link
+              navigate={~p"/tickets"}
+              class="text-sm text-gray-500 hover:text-gray-700 dark:text-gray-400"
+            >
+              Tickets
+            </.link>
+
+            <.icon
+              name="hero-chevron-right"
+              class="size-4 text-gray-400"
+            />
+
+            <span class="text-sm font-semibold text-gray-700 dark:text-gray-200">
+              #<%= @ticket.ticket_number %>
+            </span>
+
+           </div>
+
             <div class="flex w-full flex-col gap-1 bg-white p-3 border-b border-gray-200 dark:bg-gray-950 dark:text-white dark:border-gray-800">
               <div class="flex justify-between bg-white dark:bg-gray-950 dark:text-white">
                 <div class="flex gap-2">
@@ -66,7 +87,7 @@ defmodule HelpdeskPtikWeb.Live.TicketLive.Detail do
               <div class="bg-white dark:bg-gray-950">
                 <div class="ms-2 mt-1 text-gray-900 text-xs flex gap-2 dark:text-white">
                   <.icon name="hero-calendar" />
-                  <p>Created at <%= Calendar.strftime(@ticket.inserted_at, "%d %b %Y, %H:%M") %></p>
+                  <p>Created at <%= Calendar.strftime(@ticket.created_at, "%d %b %Y, %H:%M") %></p>
                 </div>
                 <div class="text-sm text-gray-900 dark:text-white gap-2 flex mt-2">
                   <span class="inline-flex rounded-full px-2.5 py-1
@@ -127,11 +148,119 @@ defmodule HelpdeskPtikWeb.Live.TicketLive.Detail do
                         </div>
                       <% end %>
                     </div>
+                  </div>
+                </div>
+                <div class="shadow-md rounded-lg bg-white dark:bg-gray-900">
+                  <div class="w-full bg-gray-40 p-3 font-bold flex items-center gap-1 border-b border-gray-200 rounded-lg dark:bg-gray-950 dark:border-gray-800">
+                    <.icon class="text-lg" name="hero-chat-bubble-left-right" />
+                    <h2>Communication Center</h2>
+                  </div>
+                  <div class="bg-white p-4 flex dark:bg-gray-800 ">
+                    <div class="h-[400px] overflow-y-auto space-y-4 p-2 w-full flex flex-col justify-between">
+                     <!-- Customer message -->
+                      <div class="flex items-start gap-3">
 
+                        <!-- Avatar -->
+                        <div class="flex-shrink-0 w-9 h-9 rounded-full bg-blue-500 text-white flex items-center justify-center font-semibold text-sm">
+                          JA
+                        </div>
+
+                        <!-- Message -->
+                        <div class="max-w-[75%]">
+                          <div class="flex items-center gap-2 mb-1">
+                            <span class="text-sm font-semibold">
+                              John Ali
+                            </span>
+
+                            <span class="text-xs text-gray-400">
+                              09:48 PM
+                            </span>
+                          </div>
+
+                          <div class="bg-gray-100 dark:bg-gray-700 rounded-2xl rounded-tl-sm px-4 py-3 text-sm">
+                            I am still not receiving email notifications.
+                            Can you please check again?
+                          </div>
+                        </div>
+
+                      </div>
+
+
+                      <!-- Agent message -->
+                      <div class="flex items-start justify-end gap-3">
+
+                        <!-- Message -->
+                        <div class="max-w-[75%]">
+                          <div class="flex items-center justify-end gap-2 mb-1">
+                            <span class="text-xs text-gray-400">
+                              10:15 PM
+                            </span>
+
+                            <span class="text-sm font-semibold">
+                              Technician
+                            </span>
+                          </div>
+
+                          <div class="bg-blue-500 text-white rounded-2xl rounded-tr-sm px-4 py-3 text-sm">
+                            Hello John, we are checking the email
+                            notification configuration.
+                          </div>
+                        </div>
+
+                        <!-- Avatar -->
+                        <div class="flex-shrink-0 w-9 h-9 rounded-full bg-gray-600 text-white flex items-center justify-center font-semibold text-sm">
+                          SA
+                        </div>
+                      </div>
+                      <!---field input message --->
+                      <div class="border-t border-gray-200 dark:border-gray-700 mt-3 pt-4">
+                        <form phx-submit="send_message" class="flex gap-2">
+                          <div class="flex-1">
+                            <textarea
+                                name="message"
+                                rows="2"
+                                placeholder="Type your message..."
+                                class="w-full resize-none rounded-lg border border-gray-300 bg-gray-50 p-3 text-sm
+                                focus:border-blue-500 focus:ring-blue-900 focus:outline-none dark:border-gray-600 dark:bg-gray-700 dark:text-white"
+                              ></textarea>
+                          </div>
+                          <div class="flex items-center p-2">
+                            <button type="submit" class="w-full flex p-3 items-center justify-center gap-2 rounded-full bg-blue-600 text-sm font-semibold text-white hover:bg-blue-700">
+                                <.icon name="hero-paper-airplane" />
+                            </button>
+                          </div>
+                        </form>
+                      </div>
+                    </div>
                   </div>
                 </div>
               </div>
-              <div class="w-full bg-white p-4">2</div>
+
+              <div class="w-full bg-gray-50 rounded-lg dark:bg-gray-900 flex flex-col gap-5">
+                <div class="shadow-md rounded-lg bg-white dark:bg-gray-900">
+                  <div class="w-full bg-gray-40 p-3 font-bold border-b border-gray-200 rounded-lg dark:bg-gray-950 dark:border-gray-800">
+                    <h2>Details</h2>
+                  </div>
+                  <div class="bg-white w-auto p-4 dark:bg-gray-800 gap-2 rounded-b rounded-lg flex flex-col gap-1">
+                    <div class="flex justify-between p-2 text-sm bg-gray-50 rounded-lg dark:bg-gray-950">
+                      <p class="text-gray-500">Customer</p>
+                      <p><%= @current_user.name %></p>
+                    </div>
+                    <div class="flex justify-between p-2 text-sm bg-gray-50 rounded-lg dark:bg-gray-950">
+                      <p class="text-gray-500">Assigned to</p>
+                      <p>John Doe</p>
+                    </div>
+                    <div class="flex justify-between p-2 text-sm bg-gray-50 rounded-lg dark:bg-gray-950">
+                      <p class="text-gray-500">Department</p>
+                      <p>IT Consultant</p>
+                    </div>
+                    <div class="flex justify-between p-2 text-sm bg-gray-50 rounded-lg dark:bg-gray-950">
+                      <p class="text-gray-500">Category</p>
+                      <p><%= @ticket.name%></p>
+                    </div>
+                  </div>
+                </div>
+              </div>
             </div>
           </main>
         </div>
