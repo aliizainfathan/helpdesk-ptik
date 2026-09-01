@@ -29,13 +29,15 @@ defmodule HelpdeskPtikWeb.Live.TicketLive.CreateNewTicket do
      )}
     end
 
-    @impl true
+    # event validate form
+     @impl true
     def handle_event("validate", params, socket) do
       IO.inspect(params, label: "=== VALIDATE PARAMS ===")
 
       {:noreply, assign(socket, :form_params, params)}
     end
 
+    # event create ticket
     @impl true
     def handle_event("create_ticket", params, socket) do
       IO.inspect(params, label: "=== PARAMS ===")
@@ -44,9 +46,21 @@ defmodule HelpdeskPtikWeb.Live.TicketLive.CreateNewTicket do
         socket.assigns.uploads.photo.entries,
         label: "=== PHOTO ENTRIES ==="
       )
+
+      # get user_id to params
       user_id = socket.assigns.current_user.id
 
-      params = Map.put(params, "user_id", user_id)
+      # get technisian_id to paramss
+      all_technisian_id = Helpdesk.get_technicians_by_category(params["category_id"])
+
+      technisian_id = Enum.random(all_technisian_id).technician_id
+
+      # insert user_id and technisian_id to params
+      params =
+        params
+        |> Map.put("user_id", user_id)
+        |> Map.put("technician_id", technisian_id)
+
 
       case Helpdesk.create_ticket(params) do
         {:ok, ticket} ->
@@ -55,6 +69,7 @@ defmodule HelpdeskPtikWeb.Live.TicketLive.CreateNewTicket do
             filename = "#{Ecto.UUID.generate()}#{extension}"
             object_key = "tickets/#{ticket.id}/#{filename}"
 
+            # debugging output
             IO.inspect(path, label: "=== FILE PATH ===")
             IO.inspect(entry.client_name, label: "=== FILE NAME ===")
             IO.inspect(object_key, label: "=== OBJECT KEY ===")
@@ -96,8 +111,8 @@ defmodule HelpdeskPtikWeb.Live.TicketLive.CreateNewTicket do
 
         {:error, changeset} ->
           {:noreply, assign(socket, :form, to_form(changeset))}
+        end
       end
-    end
 
     @impl true
     def render(assigns) do
@@ -214,26 +229,34 @@ defmodule HelpdeskPtikWeb.Live.TicketLive.CreateNewTicket do
                               value="1"
                               selected={Map.get(@form_params, "category_id") == "1"}
                             >
-                              Network
+                              Hardaware
                             </option>
 
                             <option
                               value="2"
                               selected={Map.get(@form_params, "category_id") == "2"}
                             >
-                              Hardware
+                              Software
                             </option>
 
                             <option
                               value="3"
                               selected={Map.get(@form_params, "category_id") == "3"}
                             >
-                              Software
+                              Network
                             </option>
 
                             <option
                               value="4"
                               selected={Map.get(@form_params, "category_id") == "4"}
+                            >
+                              Siakad
+                            </option>
+
+
+                            <option
+                              value="5"
+                              selected={Map.get(@form_params, "category_id") == "5"}
                             >
                               Akun & Akses
                             </option>

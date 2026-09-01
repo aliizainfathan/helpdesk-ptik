@@ -13,7 +13,10 @@ defmodule HelpdeskPtik.Helpdesk.Ticket do
     field :technician_id, :id
     field :photo_key, :string
 
-    timestamps(type: :utc_datetime)
+    has_many :ticket_messages, HelpdeskPtik.Helpdesk.TicketMessage
+
+    timestamps()
+
   end
 
   @doc false

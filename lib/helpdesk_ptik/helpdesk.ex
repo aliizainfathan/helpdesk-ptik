@@ -8,6 +8,9 @@ defmodule HelpdeskPtik.Helpdesk do
   alias HelpdeskPtik.Helpdesk.Ticket
   alias HelpdeskPtik.Helpdesk.Category
   alias HelpdeskPtik.Helpdesk.TicketCounter
+  alias HelpdeskPtik.Helpdesk.TechnisianSkils
+  alias HelpdeskPtik.User
+  alias HelpdeskPtik.Helpdesk.TicketMessage
 
   def list_tickets_user(user_id) do
     from(t in Ticket,
@@ -32,6 +35,8 @@ defmodule HelpdeskPtik.Helpdesk do
     from(c in Category,
       join: t in Ticket,
       on: c.id == t.category_id,
+      join: u in User,
+      on: u.id == t.technician_id,
       where: t.id == ^id,
       select: %{
         id: t.id,
@@ -41,6 +46,7 @@ defmodule HelpdeskPtik.Helpdesk do
         status: t.status,
         priority: t.priority,
         name: c.name,
+        name_technician: u.name,
         created_at: t.inserted_at
       }
     )
@@ -109,4 +115,41 @@ defmodule HelpdeskPtik.Helpdesk do
   )
   |> Repo.all()
   end
+
+def get_technicians_by_category(category_id) do
+  from(ts in TechnisianSkils,
+    join: u in User,
+    on: ts.technisian_id == u.id,
+    where: ts.skil_id == ^category_id,
+    where: u.role == "technician",
+    select: %{
+      technician_id: ts.technisian_id
+  })
+  |> Repo.all()
+
+end
+
+def list_ticket_messages(ticket_id) do
+  from(m in TicketMessage,
+    where: m.ticket_id == ^ticket_id,
+    order_by: [asc: m.inserted_at],
+    preload: [:user]
+  )
+  |> Repo.all()
+end
+
+def create_ticket_message(attrs) do
+  %TicketMessage{}
+  |> TicketMessage.changeset(attrs)
+  |> Repo.insert()
+end
+
+def initials_name(name) do
+  name
+  |> String.split()
+  |> Enum.map(fn word -> String.first(word) end)
+  |> Enum.join()
+  |> String.upcase()
+end
+
 end

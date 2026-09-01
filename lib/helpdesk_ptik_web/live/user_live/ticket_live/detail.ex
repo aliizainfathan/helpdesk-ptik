@@ -3,6 +3,7 @@ defmodule HelpdeskPtikWeb.Live.TicketLive.Detail do
   alias HelpdeskPtik.Helpdesk
   alias HelpdeskPtik.Accounts
   alias HelpdeskPtikWeb.Layouts
+  alias HelpdeskPtik.Repo
 
   @impl true
   def mount(%{"id" => id}, session, socket) do
@@ -17,6 +18,7 @@ defmodule HelpdeskPtikWeb.Live.TicketLive.Detail do
     all_tickets = Helpdesk.list_tickets_user(current_user.id)
     ticket_query = Helpdesk.get_ticket!(id)
     history_ticket = Helpdesk.history_ticket(id)
+    messages = Helpdesk.list_ticket_messages(id)
 
     IO.inspect(ticket_query, label: "return data get_ticket")
 
@@ -25,7 +27,39 @@ defmodule HelpdeskPtikWeb.Live.TicketLive.Detail do
       |> assign(list_ticket: all_tickets)
       |> assign(ticket: ticket_query)
       |> assign(activities: history_ticket)
+      |> assign(messages: messages)
     }
+  end
+
+  @impl true
+  def handle_event("send_message", %{"message" => message}, socket) do
+    ticket_id = socket.assigns.ticket.id
+    user_id = socket.assigns.current_user.id
+
+    message = String.trim(message)
+
+    attrs = %{
+      "message" => message,
+      "ticket_id" => ticket_id,
+      "user_id" => user_id
+
+    }
+
+    if message == "" do
+      {:noreply, socket}
+    else
+      case Helpdesk.create_ticket_message(attrs) do
+        {:ok, ticket_message} ->
+          ticket_message = Repo.preload(ticket_message, :user)
+          {:noreply,
+            update(socket, :messages, fn messages ->
+              messages ++ [ticket_message]
+            end)}
+
+        {:error, _changeset} ->
+          {:noreply, socket}
+      end
+    end
   end
 
   @impl true
@@ -157,61 +191,73 @@ defmodule HelpdeskPtikWeb.Live.TicketLive.Detail do
                   </div>
                   <div class="bg-white p-4 flex dark:bg-gray-800 ">
                     <div class="h-[400px] overflow-y-auto space-y-4 p-2 w-full flex flex-col justify-between">
-                     <!-- Customer message -->
-                      <div class="flex items-start gap-3">
-
-                        <!-- Avatar -->
-                        <div class="flex-shrink-0 w-9 h-9 rounded-full bg-blue-500 text-white flex items-center justify-center font-semibold text-sm">
-                          JA
-                        </div>
-
-                        <!-- Message -->
-                        <div class="max-w-[75%]">
-                          <div class="flex items-center gap-2 mb-1">
-                            <span class="text-sm font-semibold">
-                              John Ali
-                            </span>
-
-                            <span class="text-xs text-gray-400">
-                              09:48 PM
-                            </span>
-                          </div>
-
-                          <div class="bg-gray-100 dark:bg-gray-700 rounded-2xl rounded-tl-sm px-4 py-3 text-sm">
-                            I am still not receiving email notifications.
-                            Can you please check again?
-                          </div>
-                        </div>
-
+                    <%= if Enum.empty?(@messages) do %>
+                      <div class="flex flex-col items-center gap-2 mt-20">
+                        <.icon name="hero-chat-bubble-left-right" class="size-10 text-gray-300 dark:text-gray-700" />
+                        <p class="font-medium text-gray-500 dark:text-gray-400">No messages yet</p>
                       </div>
+                    <% else %>
+                      <%= for message <- @messages do %>
+                        <%= if message.user_id != @current_user.id do %>
+                          <!-- technician message -->
+                          <div class="flex items-start gap-3">
 
+                            <!-- Avatar -->
+                            <div class="flex-shrink-0 w-9 h-9 rounded-full bg-blue-500 text-white flex items-center justify-center font-semibold text-sm">
+                              JA
+                            </div>
 
-                      <!-- Agent message -->
-                      <div class="flex items-start justify-end gap-3">
+                            <!-- Message -->
+                            <div class="max-w-[75%]">
+                              <div class="flex items-center gap-2 mb-1">
+                                <span class="text-sm font-semibold">
+                                 John Ali
+                                </span>
 
-                        <!-- Message -->
-                        <div class="max-w-[75%]">
-                          <div class="flex items-center justify-end gap-2 mb-1">
-                            <span class="text-xs text-gray-400">
-                              10:15 PM
-                            </span>
+                                <span class="text-xs text-gray-400">
+                                  09:48 PM
+                                </span>
+                              </div>
 
-                            <span class="text-sm font-semibold">
-                              Technician
-                            </span>
+                              <div class="bg-gray-100 dark:bg-gray-700 rounded-2xl rounded-tl-sm px-4 py-3 text-sm">
+                                I am still not receiving email notifications.
+                                Can you please check again?
+                              </div>
+                            </div>
+
                           </div>
 
-                          <div class="bg-blue-500 text-white rounded-2xl rounded-tr-sm px-4 py-3 text-sm">
-                            Hello John, we are checking the email
-                            notification configuration.
-                          </div>
-                        </div>
+                        <% else %>
 
-                        <!-- Avatar -->
-                        <div class="flex-shrink-0 w-9 h-9 rounded-full bg-gray-600 text-white flex items-center justify-center font-semibold text-sm">
-                          SA
-                        </div>
-                      </div>
+                          <!-- customer message -->
+                          <div class="flex items-start justify-end gap-3">
+
+                            <!-- Message -->
+                            <div class="max-w-[75%]">
+                              <div class="flex items-center justify-end gap-2 mb-1">
+                                <span class="text-xs text-gray-400">
+                                  <%= Calendar.strftime(message.inserted_at, "%H:%M %p") %>
+                                </span>
+
+                                <span class="text-sm font-semibold">
+                                  <%= message.user.name %>
+                                </span>
+                              </div>
+
+                              <div class="bg-blue-500 text-white rounded-2xl rounded-tr-sm px-4 py-3 text-sm">
+                                <%= message.message %>
+                              </div>
+                            </div>
+
+                            <!-- Avatar -->
+                            <div class="flex-shrink-0 w-9 h-9 rounded-full bg-gray-600 text-white flex items-center justify-center font-semibold text-sm">
+                              <%= Helpdesk.initials_name(@current_user.name) %>
+                            </div>
+                          </div>
+                        <% end %>
+                      <% end %>
+                    <% end %>
+
                       <!---field input message --->
                       <div class="border-t border-gray-200 dark:border-gray-700 mt-3 pt-4">
                         <form phx-submit="send_message" class="flex gap-2">
@@ -248,11 +294,11 @@ defmodule HelpdeskPtikWeb.Live.TicketLive.Detail do
                     </div>
                     <div class="flex justify-between p-2 text-sm bg-gray-50 rounded-lg dark:bg-gray-950">
                       <p class="text-gray-500">Assigned to</p>
-                      <p>John Doe</p>
+                      <p><%= @ticket.name_technician %></p>
                     </div>
                     <div class="flex justify-between p-2 text-sm bg-gray-50 rounded-lg dark:bg-gray-950">
                       <p class="text-gray-500">Department</p>
-                      <p>IT Consultant</p>
+                      <p><%= @ticket.name %></p>
                     </div>
                     <div class="flex justify-between p-2 text-sm bg-gray-50 rounded-lg dark:bg-gray-950">
                       <p class="text-gray-500">Category</p>
