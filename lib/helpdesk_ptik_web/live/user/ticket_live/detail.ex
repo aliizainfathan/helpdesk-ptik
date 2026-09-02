@@ -6,7 +6,6 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Detail do
   alias HelpdeskPtik.Repo
 
   @impl true
-  @impl true
   def mount(%{"id" => id}, session, socket) do
     current_user =
       if user_token = session["user_token"] do

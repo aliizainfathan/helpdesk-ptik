@@ -12,6 +12,7 @@ defmodule HelpdeskPtik.Helpdesk.Ticket do
     field :user_id, :id
     field :technician_id, :id
     field :photo_key, :string
+    field :read_at, :utc_datetime
 
     has_many :ticket_messages, HelpdeskPtik.Helpdesk.TicketMessage
 
@@ -22,7 +23,7 @@ defmodule HelpdeskPtik.Helpdesk.Ticket do
   @doc false
   def changeset(ticket, attrs) do
     ticket
-    |> cast(attrs, [:ticket_number, :title, :description, :status, :priority, :photo_key, :category_id, :user_id, :technician_id])
+    |> cast(attrs, [:ticket_number, :title, :description, :status, :priority, :photo_key, :category_id, :user_id, :technician_id, :read_at])
     |> validate_required([:ticket_number, :title, :description, :status, :priority])
   end
 end

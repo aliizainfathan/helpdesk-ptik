@@ -22,6 +22,9 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Detail do
     history_ticket = Helpdesk.history_ticket(id)
     messages = Helpdesk.list_ticket_messages(id)
 
+    # update status read ticket
+    Helpdesk.read_ticket_status(ticket_id)
+
     if connected?(socket) do
       Phoenix.PubSub.subscribe(HelpdeskPtik.PubSub, "ticket:#{ticket_id}")
     end
@@ -68,6 +71,25 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Detail do
         {:error, _changeset} ->
           {:noreply, socket}
       end
+    end
+  end
+
+  @impl true
+  def handle_event("button_approved", _params, socket) do
+    ticket = Helpdesk.get_ticket!(socket.assigns.ticket_id)
+    case Helpdesk.update_ticket(ticket, %{status: "on_progress"}) do
+      {:ok, _ticket} ->
+        updated_ticket = Helpdesk.get_ticket!(socket.assigns.ticket_id)
+        {:noreply,
+          socket
+            |> assign(:ticket, updated_ticket)
+            |> put_flash(:info, "Status ticket berhasil diubah!")
+        }
+      _ ->
+        {:noreply,
+        socket
+          |> put_flash(:error, "Gagal memperbarui status ticket!")
+      }
     end
   end
 
@@ -126,10 +148,29 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Detail do
                 </div>
 
                 <div>
-                  <div class="w-full flex size-6 items-center justify-center rounded-md bg-blue-800 text-white
-                  shadow-sm dark:text-white dark:bg-gray-400 p-2">
-                    <.icon name="hero-pencil-square" />
-                    <p class="text-xs">Edit Ticket</p>
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-1">
+                  <%= case @ticket.status do %>
+                    <% "open" -> %>
+                      <button type="button" phx-click="button_approved" class="bg-orange-400 rounded-md p-1 flex items-center font-semibold hover:bg-orange-500 transition dark:text-white">
+                          <.icon name="hero-play" />
+                          <p class="text-xs">Approved</p>
+                      </button>
+                    <% "on_progress" -> %>
+                      <button class="bg-gray-200 rounded-md p-1 flex items-center font-semibold">
+                        <.icon name="hero-arrow-right-circle" />
+                        <p class="text-xs">Mark Done</p>
+                      </button>
+                    <%  _ -> %>
+                      <button class="bg-green-200 rounded-md p-1 flex items-center font-semibold">
+                        <.icon name="hero-check" />
+                        <p class="text-xs">Done</p>
+                      </button>
+                  <% end %>
+                    <div class="flex items-center rounded-md bg-blue-800 text-white
+                        shadow-sm dark:text-white dark:bg-gray-400 p-1 font-semibold">
+                      <.icon name="hero-pencil-square" />
+                      <p class="text-xs">Edit Ticket</p>
+                    </div>
                   </div>
                 </div>
               </div>

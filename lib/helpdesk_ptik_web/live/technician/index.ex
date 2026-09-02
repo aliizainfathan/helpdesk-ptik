@@ -5,11 +5,18 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Index do
   alias HelpdeskPtikWeb.Layouts
 
   # alias HelpdeskPtik.Helpdesk.Ticket
+  @topic "tickets"
 
   @impl true
   def mount(_params, session, socket) do
     IO.inspect(session, label: "SESSION")
     IO.inspect(socket.assigns, label: "ASSIGNS")
+       if connected?(socket) do
+          Phoenix.PubSub.subscribe(
+            HelpdeskPtik.PubSub,
+            @topic
+          )
+       end
       current_user =
         if user_token = session["user_token"] do
           case Accounts.get_user_by_session_token(user_token) do
@@ -28,6 +35,12 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Index do
 
   end
 
+  @impl true
+  def handle_info({:ticket_created, ticket}, socket) do
+    {:noreply, socket
+    |> update(:tickets, fn tickets -> [ticket | tickets] end)
+  }
+  end
 
   @impl true
   def render(assigns) do
@@ -121,7 +134,6 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Index do
                   <% else %>
 
                     <%= for ticket <- @tickets do %>
-
                       <tr
                         class="hover:bg-gray-50
                               dark:hover:bg-gray-900/50 transition"
@@ -193,6 +205,14 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Index do
                             >
                               <.icon name="hero-trash" class="size-5" />
                             </button>
+
+                            <%= if ticket.read_at == nil do %>
+                              <span class="animate-pulse shadow-lginline-flex rounded-xl px-2.5 py-1 text-xs font-medium
+                                  bg-green-100 text-blue-700
+                                  dark:bg-blue-900/40 dark:text-blue-300">
+                              NEW
+                              </span>
+                            <% end %>
 
                           </div>
                         </td>

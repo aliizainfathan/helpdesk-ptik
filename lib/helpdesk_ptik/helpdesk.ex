@@ -36,6 +36,10 @@ defmodule HelpdeskPtik.Helpdesk do
     join: c in Category,
     on: c.id == t.category_id,
     where: t.technician_id == ^technician_id,
+     order_by: [
+      asc: fragment("CASE WHEN ? IS NULL THEN 0 ELSE 1 END", t.read_at),
+      desc: t.inserted_at
+    ],
     select: %{
       id: t.id,
       ticket_number: t.ticket_number,
@@ -44,7 +48,8 @@ defmodule HelpdeskPtik.Helpdesk do
       status: t.status,
       priority: t.priority,
       category_id: c.name,
-      created_at: t.inserted_at
+      created_at: t.inserted_at,
+      read_at: t.read_at
     })
     |> Repo.all()
   end
@@ -168,6 +173,14 @@ def initials_name(name) do
   |> Enum.map(fn word -> String.first(word) end)
   |> Enum.join()
   |> String.upcase()
+end
+
+def read_ticket_status(ticket_id) do
+  ticket = Repo.get!(Ticket, ticket_id)
+
+  ticket
+    |> Ticket.changeset(%{read_at: DateTime.utc_now()})
+    |> Repo.update()
 end
 
 end
