@@ -252,6 +252,21 @@ defmodule HelpdeskPtikWeb.UserAuth do
     end
   end
 
+  def on_mount(:require_technician, _params, session, socket) do
+    socket = mount_current_scope(socket, session)
+
+    if socket.assigns.current_scope && socket.assigns.current_scope.user.role == "technician" do
+      {:cont, socket}
+    else
+      socket =
+        socket
+        |> Phoenix.LiveView.put_flash(:error, "You are not authorized to access this page.")
+        |> Phoenix.LiveView.redirect(to: ~p"/")
+
+      {:halt, socket}
+    end
+  end
+
 defp mount_current_scope(socket, session) do
   IO.inspect(session, label: "=== LIVEVIEW SESSION ===")
 
@@ -280,8 +295,12 @@ end
 
   @doc "Returns the path to redirect to after log in."
   # the user was already logged in, redirect to settings
-  def signed_in_path(%Plug.Conn{assigns: %{current_scope: %Scope{user: %Accounts.User{}}}}) do
-    ~p"/tickets"
+  def signed_in_path(%Plug.Conn{assigns: %{current_scope: %Scope{user: %Accounts.User{role: role}}}}) do
+    case role do
+      "user" -> ~p"/tickets"
+      "technician" -> ~p"/technician/tickets"
+      _ -> ~p"/"
+    end
   end
 
   def signed_in_path(_), do: ~p"/"
@@ -299,6 +318,33 @@ end
       |> redirect(to: ~p"/users/log-in")
       |> halt()
     end
+  end
+
+  def require_role(conn, role) do
+    case conn.assigns.current_scope do
+      %{user: %{role: ^role}} ->
+        conn
+
+      %{user: _user} ->
+        conn
+        |> put_flash(:error, "You are not authorized to access this page.")
+        |> redirect(to: ~p"/")
+        |> halt()
+
+      _ ->
+        conn
+        |> put_flash(:error, "You must log in to access this page.")
+        |> redirect(to: ~p"/users/log-in")
+        |> halt()
+    end
+  end
+
+  def require_technician(conn, _opts) do
+    require_role(conn, "technician")
+  end
+
+  def require_user(conn, _opts) do
+    require_role(conn, "user")
   end
 
   defp maybe_store_return_to(%{method: "GET"} = conn) do

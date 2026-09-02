@@ -1,4 +1,4 @@
-defmodule HelpdeskPtikWeb.Live.TicketLive.Index do
+defmodule HelpdeskPtikWeb.Live.User.TicketLive.Index do
   use HelpdeskPtikWeb, :live_view
   alias HelpdeskPtik.Helpdesk
   alias HelpdeskPtik.Accounts
@@ -46,7 +46,7 @@ defmodule HelpdeskPtikWeb.Live.TicketLive.Index do
             <div class="mb-6 flex items-center justify-between">
               <div>
                 <h3 class="text-xl font-semibold text-gray-900 dark:text-white">
-                  All Tickets
+                 All Tickets
                 </h3>
 
                 <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">

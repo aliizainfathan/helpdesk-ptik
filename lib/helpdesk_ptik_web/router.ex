@@ -50,20 +50,36 @@ defmodule HelpdeskPtikWeb.Router do
   ## Authentication routes
 
   scope "/", HelpdeskPtikWeb do
-    pipe_through [:browser, :require_authenticated_user]
+    pipe_through [:browser, :require_authenticated_user, :require_user]
 
-    live_session :authenticated,
+    live_session :require_user,
       on_mount: [{HelpdeskPtikWeb.UserAuth, :require_authenticated}] do
       live "/users/settings", UserLive.Settings, :edit
       live "/users/settings/confirm-email/:token", UserLive.Settings, :confirm_email
 
 
-      live "/tickets", Live.TicketLive.Index, :index
-      live "/tickets/new", Live.TicketLive.CreateNewTicket, :create_new_ticket
-      live "/tickets/:id", Live.TicketLive.Detail, :detail
+      live "/tickets", Live.User.TicketLive.Index, :index
+      live "/tickets/new", Live.User.TicketLive.CreateNewTicket, :create_new_ticket
+      live "/tickets/:id", Live.User.TicketLive.Detail, :detail
     end
 
     post "/users/update-password", UserSessionController, :update_password
+  end
+
+
+  scope "/technician", HelpdeskPtikWeb do
+    pipe_through [:browser, :require_authenticated_user, :require_technician]
+
+    live_session :require_technician,
+      on_mount: [{HelpdeskPtikWeb.UserAuth, :require_technician}] do
+
+      live "/users/settings", UserLive.Settings, :edit
+      live "/users/settings/confirm-email/:token", UserLive.Settings, :confirm_email
+
+      live "/tickets", Live.Technician.TicketLive.Index, :index
+      live "/tickets/new", Live.Technician.TicketLive.CreateNewTicket, :create_new_ticket
+      live "/tickets/:id", Live.Technician.TicketLive.Detail, :detail
+    end
   end
 
   scope "/", HelpdeskPtikWeb do

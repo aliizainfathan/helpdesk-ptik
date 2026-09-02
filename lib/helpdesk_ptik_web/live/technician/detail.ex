@@ -1,4 +1,4 @@
-defmodule HelpdeskPtikWeb.Live.TicketLive.Detail do
+defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Detail do
   use HelpdeskPtikWeb, :live_view
   alias HelpdeskPtik.Helpdesk
   alias HelpdeskPtik.Accounts
@@ -15,12 +15,16 @@ defmodule HelpdeskPtikWeb.Live.TicketLive.Detail do
         end
       end
 
+    ticket_id = String.to_integer(id)
+
     all_tickets = Helpdesk.list_tickets_user(current_user.id)
     ticket_query = Helpdesk.get_ticket!(id)
     history_ticket = Helpdesk.history_ticket(id)
     messages = Helpdesk.list_ticket_messages(id)
 
-    IO.inspect(ticket_query, label: "return data get_ticket")
+    if connected?(socket) do
+      Phoenix.PubSub.subscribe(HelpdeskPtik.PubSub, "ticket:#{ticket_id}")
+    end
 
     {:ok, socket
       |> assign(current_user: current_user)
@@ -28,6 +32,8 @@ defmodule HelpdeskPtikWeb.Live.TicketLive.Detail do
       |> assign(ticket: ticket_query)
       |> assign(activities: history_ticket)
       |> assign(messages: messages)
+      |> assign(ticket_id: ticket_id)
+      |> assign(message: [])
     }
   end
 
@@ -50,6 +56,9 @@ defmodule HelpdeskPtikWeb.Live.TicketLive.Detail do
     else
       case Helpdesk.create_ticket_message(attrs) do
         {:ok, ticket_message} ->
+          Phoenix.PubSub.broadcast(HelpdeskPtik.PubSub, "ticket:#{ticket_id}",
+          {:new_message, ticket_message})
+
           ticket_message = Repo.preload(ticket_message, :user)
           {:noreply,
             update(socket, :messages, fn messages ->
@@ -60,6 +69,13 @@ defmodule HelpdeskPtikWeb.Live.TicketLive.Detail do
           {:noreply, socket}
       end
     end
+  end
+
+  @impl true
+  def handle_info({:new_message, message}, socket) do
+    {:noreply, update(socket, :messages, fn messages ->
+      messages ++ [message]
+    end)}
   end
 
   @impl true
@@ -76,7 +92,7 @@ defmodule HelpdeskPtikWeb.Live.TicketLive.Detail do
           <!-- Breadcrumb -->
            <div class="mb-1">
             <.link
-              navigate={~p"/tickets"}
+              navigate={~p"/technician/tickets"}
               class="text-sm text-gray-500 hover:text-gray-700 dark:text-gray-400"
             >
               Tickets
@@ -190,73 +206,74 @@ defmodule HelpdeskPtikWeb.Live.TicketLive.Detail do
                     <h2>Communication Center</h2>
                   </div>
                   <div class="bg-white p-4 flex dark:bg-gray-800 ">
-                    <div class="h-[400px] overflow-y-auto space-y-4 p-2 w-full flex flex-col justify-between">
-                    <%= if Enum.empty?(@messages) do %>
-                      <div class="flex flex-col items-center gap-2 mt-20">
-                        <.icon name="hero-chat-bubble-left-right" class="size-10 text-gray-300 dark:text-gray-700" />
-                        <p class="font-medium text-gray-500 dark:text-gray-400">No messages yet</p>
-                      </div>
-                    <% else %>
-                      <%= for message <- @messages do %>
-                        <%= if message.user_id != @current_user.id do %>
-                          <!-- technician message -->
-                          <div class="flex items-start gap-3">
-
-                            <!-- Avatar -->
-                            <div class="flex-shrink-0 w-9 h-9 rounded-full bg-blue-500 text-white flex items-center justify-center font-semibold text-sm">
-                              JA
-                            </div>
-
-                            <!-- Message -->
-                            <div class="max-w-[75%]">
-                              <div class="flex items-center gap-2 mb-1">
-                                <span class="text-sm font-semibold">
-                                 John Ali
-                                </span>
-
-                                <span class="text-xs text-gray-400">
-                                  09:48 PM
-                                </span>
-                              </div>
-
-                              <div class="bg-gray-100 dark:bg-gray-700 rounded-2xl rounded-tl-sm px-4 py-3 text-sm">
-                                I am still not receiving email notifications.
-                                Can you please check again?
-                              </div>
-                            </div>
-
+                    <div class="h-[400px] p-2 w-full flex flex-col justify-between">
+                      <div class="space-y-4 overflow-y-auto h-[300px]">
+                        <%= if Enum.empty?(@messages) do %>
+                          <div class="flex flex-col items-center gap-2 mt-20">
+                            <.icon name="hero-chat-bubble-left-right" class="size-10 text-gray-300 dark:text-gray-700" />
+                            <p class="font-medium text-gray-500 dark:text-gray-400">No messages yet</p>
                           </div>
-
                         <% else %>
+                          <%= for message <- @messages do %>
+                            <%= if message.user_id != @current_user.id do %>
+                              <!-- technician message -->
+                              <div class="flex items-start gap-3">
 
-                          <!-- customer message -->
-                          <div class="flex items-start justify-end gap-3">
+                                <!-- Avatar -->
+                                <div class="flex-shrink-0 w-9 h-9 rounded-full bg-blue-500 text-white flex items-center justify-center font-semibold text-sm">
+                                  <%= Helpdesk.initials_name(message.user.name) %>
+                                </div>
 
-                            <!-- Message -->
-                            <div class="max-w-[75%]">
-                              <div class="flex items-center justify-end gap-2 mb-1">
-                                <span class="text-xs text-gray-400">
-                                  <%= Calendar.strftime(message.inserted_at, "%H:%M %p") %>
-                                </span>
+                                <!-- Message -->
+                                <div class="max-w-[75%]">
+                                  <div class="flex items-center gap-2 mb-1">
+                                    <span class="text-sm font-semibold">
+                                    <%= message.user.name %>
+                                    </span>
 
-                                <span class="text-sm font-semibold">
-                                  <%= message.user.name %>
-                                </span>
+                                    <span class="text-xs text-gray-400">
+                                      <%= Calendar.strftime(message.inserted_at, "%H:%M %p") %>
+                                    </span>
+                                  </div>
+
+                                  <div class="bg-gray-100 dark:bg-gray-700 rounded-2xl rounded-tl-sm px-4 py-3 text-sm">
+                                    <%= message.message%>
+                                  </div>
+                                </div>
+
                               </div>
 
-                              <div class="bg-blue-500 text-white rounded-2xl rounded-tr-sm px-4 py-3 text-sm">
-                                <%= message.message %>
-                              </div>
-                            </div>
+                            <% else %>
 
-                            <!-- Avatar -->
-                            <div class="flex-shrink-0 w-9 h-9 rounded-full bg-gray-600 text-white flex items-center justify-center font-semibold text-sm">
-                              <%= Helpdesk.initials_name(@current_user.name) %>
-                            </div>
-                          </div>
+                              <!-- customer message -->
+                              <div class="flex items-start justify-end gap-3">
+
+                                <!-- Message -->
+                                <div class="max-w-[75%]">
+                                  <div class="flex items-center justify-end gap-2 mb-1">
+                                    <span class="text-xs text-gray-400">
+                                      <%= Calendar.strftime(message.inserted_at, "%H:%M %p") %>
+                                    </span>
+
+                                    <span class="text-sm font-semibold">
+                                      <%= message.user.name %>
+                                    </span>
+                                  </div>
+
+                                  <div class="bg-blue-500 text-white rounded-2xl rounded-tr-sm px-4 py-3 text-sm">
+                                    <%= message.message %>
+                                  </div>
+                                </div>
+
+                                <!-- Avatar -->
+                                <div class="flex-shrink-0 w-9 h-9 rounded-full bg-gray-600 text-white flex items-center justify-center font-semibold text-sm">
+                                  <%= Helpdesk.initials_name(@current_user.name) %>
+                                </div>
+                              </div>
+                            <% end %>
+                          <% end %>
                         <% end %>
-                      <% end %>
-                    <% end %>
+                      </div>
 
                       <!---field input message --->
                       <div class="border-t border-gray-200 dark:border-gray-700 mt-3 pt-4">

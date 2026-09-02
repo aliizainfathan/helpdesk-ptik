@@ -1,4 +1,4 @@
-defmodule HelpdeskPtikWeb.Live.TicketLive.CreateNewTicket do
+defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.CreateNewTicket do
   use HelpdeskPtikWeb, :live_view
 
   alias HelpdeskPtik.Repo
@@ -127,7 +127,7 @@ defmodule HelpdeskPtikWeb.Live.TicketLive.CreateNewTicket do
              <!-- Breadcrumb -->
               <div class="mb-1">
                 <.link
-                  navigate={~p"/tickets"}
+                  navigate={~p"/technician/tickets"}
                   class="text-sm text-gray-500 hover:text-gray-700 dark:text-gray-400"
                 >
                   Tickets
@@ -139,7 +139,7 @@ defmodule HelpdeskPtikWeb.Live.TicketLive.CreateNewTicket do
                 />
 
                 <.link
-                  navigate={~p"/tickets/new"}
+                  navigate={~p"/technician/tickets/new"}
                   class="text-sm font-semibold text-gray-950 hover:text-gray-700 dark:text-gray-400"
                 >
                   New Ticket

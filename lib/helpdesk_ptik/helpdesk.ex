@@ -31,6 +31,24 @@ defmodule HelpdeskPtik.Helpdesk do
       |> Repo.all()
   end
 
+  def list_ticket_technician(technician_id) do
+    from(t in Ticket,
+    join: c in Category,
+    on: c.id == t.category_id,
+    where: t.technician_id == ^technician_id,
+    select: %{
+      id: t.id,
+      ticket_number: t.ticket_number,
+      title: t.title,
+      description: t.description,
+      status: t.status,
+      priority: t.priority,
+      category_id: c.name,
+      created_at: t.inserted_at
+    })
+    |> Repo.all()
+  end
+
   def get_ticket!(id) do
     from(c in Category,
       join: t in Ticket,
