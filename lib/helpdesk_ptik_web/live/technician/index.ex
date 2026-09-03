@@ -5,18 +5,12 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Index do
   alias HelpdeskPtikWeb.Layouts
 
   # alias HelpdeskPtik.Helpdesk.Ticket
-  @topic "tickets"
+
 
   @impl true
   def mount(_params, session, socket) do
     IO.inspect(session, label: "SESSION")
     IO.inspect(socket.assigns, label: "ASSIGNS")
-       if connected?(socket) do
-          Phoenix.PubSub.subscribe(
-            HelpdeskPtik.PubSub,
-            @topic
-          )
-       end
       current_user =
         if user_token = session["user_token"] do
           case Accounts.get_user_by_session_token(user_token) do
@@ -25,6 +19,13 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Index do
           end
 
         end
+
+        if connected?(socket) do
+          Phoenix.PubSub.subscribe(
+            HelpdeskPtik.PubSub,
+            "technician:#{socket.assigns.current_scope.user.id}"
+          )
+       end
 
       tickets = Helpdesk.list_ticket_technician(current_user.id)
 

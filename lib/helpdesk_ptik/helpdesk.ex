@@ -70,7 +70,8 @@ defmodule HelpdeskPtik.Helpdesk do
         priority: t.priority,
         name: c.name,
         name_technician: u.name,
-        created_at: t.inserted_at
+        created_at: t.inserted_at,
+        photo_key: t.photo_key
       }
     )
     |> Repo.one()
@@ -122,6 +123,14 @@ defmodule HelpdeskPtik.Helpdesk do
     ticket
     |> Ticket.changeset(attrs)
     |> Repo.update()
+  end
+
+  def update_status_ticket(ticket_id, status) do
+    ticket = Repo.get!(Ticket, ticket_id)
+
+    ticket
+      |> Ticket.changeset(%{status: status})
+      |> Repo.update()
   end
 
   def delete_ticket(%Ticket{} = ticket) do
@@ -181,6 +190,16 @@ def read_ticket_status(ticket_id) do
   ticket
     |> Ticket.changeset(%{read_at: DateTime.utc_now()})
     |> Repo.update()
+end
+
+def add_history_ticket(ticket_id, attrs) do
+  attrs =
+    attrs
+    |> Map.put(:ticket_id, ticket_id)
+
+  %TicketHistory{}
+    |> TicketHistory.changeset(attrs)
+    |> Repo.insert()
 end
 
 end

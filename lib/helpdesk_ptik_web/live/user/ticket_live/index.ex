@@ -10,7 +10,7 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Index do
   def mount(_params, session, socket) do
     IO.inspect(session, label: "SESSION")
     IO.inspect(socket.assigns, label: "ASSIGNS")
-    
+
       current_user =
         if user_token = session["user_token"] do
           case Accounts.get_user_by_session_token(user_token) do

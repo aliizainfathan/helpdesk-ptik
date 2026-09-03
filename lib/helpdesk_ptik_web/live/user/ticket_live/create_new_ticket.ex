@@ -64,7 +64,7 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.CreateNewTicket do
 
       case Helpdesk.create_ticket(params) do
         {:ok, ticket} ->
-          Phoenix.PubSub.broadcast(HelpdeskPtik.PubSub, "tickets", {:ticket_created, ticket})
+          Phoenix.PubSub.broadcast(HelpdeskPtik.PubSub, "technician:#{technisian_id}", {:ticket_created, ticket})
           consume_uploaded_entries(socket, :photo, fn %{path: path}, entry ->
             extension = Path.extname(entry.client_name)
             filename = "#{Ecto.UUID.generate()}#{extension}"

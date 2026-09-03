@@ -16,7 +16,7 @@ defmodule HelpdeskPtik.TicketHistory do
   @doc false
   def changeset(ticket_history, attrs) do
     ticket_history
-    |> cast(attrs, [:action, :old_value, :new_value, :description])
-    |> validate_required([:action, :old_value, :new_value])
+    |> cast(attrs, [:action, :old_value, :new_value, :description, :ticket_id, :user_id])
+    |> validate_required([:action, :old_value, :new_value, :ticket_id, :user_id])
   end
 end

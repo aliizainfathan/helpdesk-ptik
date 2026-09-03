@@ -75,16 +75,35 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Detail do
   end
 
   @impl true
-  def handle_event("button_approved", _params, socket) do
-    ticket = Helpdesk.get_ticket!(socket.assigns.ticket_id)
-    case Helpdesk.update_ticket(ticket, %{status: "on_progress"}) do
+  def handle_event("button_status", %{"value" => value}, socket) do
+    old_status = socket.assigns.ticket.status
+    ticket = socket.assigns.ticket_id
+
+    case Helpdesk.update_status_ticket(ticket, value) do
       {:ok, _ticket} ->
-        updated_ticket = Helpdesk.get_ticket!(socket.assigns.ticket_id)
-        {:noreply,
-          socket
-            |> assign(:ticket, updated_ticket)
-            |> put_flash(:info, "Status ticket berhasil diubah!")
-        }
+         case Helpdesk.add_history_ticket(ticket, %{
+          action: "technician",
+            old_value: old_status,
+            new_value: value,
+            user_id: socket.assigns.current_user.id,
+            description: "Update status ticket #{old_status} => #{value}"
+          }
+
+        ) do
+          {:ok, _history} ->
+            IO.inspect("MASUK HISTORY TICKET ========")
+            activities = Helpdesk.history_ticket(ticket)
+            updated_ticket = Helpdesk.get_ticket!(socket.assigns.ticket_id)
+            {:noreply,
+              socket
+                |> assign(:ticket, updated_ticket)
+                |> assign(activities: activities)
+                |> put_flash(:info, "Status ticket berhasil diubah!")
+            }
+
+          {:error, _changeset} -> {:noreply, socket}
+        end
+
       _ ->
         {:noreply,
         socket
@@ -151,20 +170,36 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Detail do
                   <div class="grid grid-cols-1 sm:grid-cols-2 gap-1">
                   <%= case @ticket.status do %>
                     <% "open" -> %>
-                      <button type="button" phx-click="button_approved" class="bg-orange-400 rounded-md p-1 flex items-center font-semibold hover:bg-orange-500 transition dark:text-white">
-                          <.icon name="hero-play" />
+                        <button
+                          type="button"
+                          phx-click="button_status"
+                          value="on_progress"
+                          class="bg-amber-100 text-amber-700 hover:bg-amber-200 rounded-md px-2 py-1.5 flex items-center gap-1.5 font-semibold transition dark:bg-amber-900/30 dark:text-amber-400 dark:hover:bg-amber-900/50"
+                        >
+                          <.icon name="hero-play" class="w-4 h-4" />
                           <p class="text-xs">Approved</p>
-                      </button>
-                    <% "on_progress" -> %>
-                      <button class="bg-gray-200 rounded-md p-1 flex items-center font-semibold">
-                        <.icon name="hero-arrow-right-circle" />
-                        <p class="text-xs">Mark Done</p>
-                      </button>
-                    <%  _ -> %>
-                      <button class="bg-green-200 rounded-md p-1 flex items-center font-semibold">
-                        <.icon name="hero-check" />
-                        <p class="text-xs">Done</p>
-                      </button>
+                        </button>
+
+                      <% "on_progress" -> %>
+                        <button
+                          value="done"
+                          type="button"
+                          phx-click="button_status"
+                          class="bg-blue-100 text-blue-700 hover:bg-blue-200 rounded-md px-2 py-1.5 flex items-center gap-1.5 font-semibold transition dark:bg-blue-900/30 dark:text-blue-400 dark:hover:bg-blue-900/50"
+                        >
+                          <.icon name="hero-check-circle" class="w-4 h-4" />
+                          <p class="text-xs">Mark Done</p>
+                        </button>
+
+                      <% _ -> %>
+                        <button
+                          type="button"
+                          disabled
+                          class="bg-green-100 text-green-700 rounded-md px-2 py-1.5 flex items-center gap-1.5 font-semibold cursor-default dark:bg-green-900/30 dark:text-green-400"
+                        >
+                          <.icon name="hero-check-circle" class="w-4 h-4" />
+                          <p class="text-xs">Done</p>
+                        </button>
                   <% end %>
                     <div class="flex items-center rounded-md bg-blue-800 text-white
                         shadow-sm dark:text-white dark:bg-gray-400 p-1 font-semibold">
@@ -221,11 +256,11 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Detail do
                       </div>
 
                       <%= for {activity, index} <- Enum.with_index(@activities) do %>
-                        <div class="relative flex gap-4">
+                        <div class="relative flex gap-4 mb-2">
                           <div class="relative z-10 flex-shrink-0 w-4 h-4">
                             <div class={[
                               "w-4 h-4 rounded-full border-4 border-white dark:border-gray-800",
-                              if(activity.action == "create",
+                              if(activity.action == "system",
                                 do: "bg-blue-500",
                                 else: "bg-green-500"
                               )
@@ -369,6 +404,7 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Detail do
           </main>
         </div>
       </div>
+      <Layouts.flash_group flash={@flash} />
     """
   end
 end
