@@ -4,6 +4,8 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Detail do
   alias HelpdeskPtik.Accounts
   alias HelpdeskPtikWeb.Layouts
   alias HelpdeskPtik.Repo
+  alias HelpdeskPtik.Gallery.Minio
+  alias HelpdeskPtikWeb.Helper.HelperTask
 
   @impl true
   def mount(%{"id" => id}, session, socket) do
@@ -37,6 +39,9 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Detail do
       |> assign(messages: messages)
       |> assign(ticket_id: ticket_id)
       |> assign(message: [])
+      |> assign(:show_photo, false)
+      |> assign(:photo_url, nil)
+      |> assign(:notifications, [])
     }
   end
 
@@ -59,14 +64,21 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Detail do
     else
       case Helpdesk.create_ticket_message(attrs) do
         {:ok, ticket_message} ->
+           ticket_message = Repo.preload(ticket_message, :user)
+
+          # pubsub realtime message notifications
+          Phoenix.PubSub.broadcast(HelpdeskPtik.PubSub, HelperTask.notifications_user(socket.assigns.ticket.user_id),
+          {:notifications,
+          %{type: :ticket_status_updated,
+            ticket_id: ticket_id,
+            ticket_number: socket.assigns.ticket.ticket_number,
+            message: "New Message from technician #{socket.assigns.current_user.name}"}})
+          # pubsub realtime message
           Phoenix.PubSub.broadcast(HelpdeskPtik.PubSub, "ticket:#{ticket_id}",
           {:new_message, ticket_message})
 
-          ticket_message = Repo.preload(ticket_message, :user)
-          {:noreply,
-            update(socket, :messages, fn messages ->
-              messages ++ [ticket_message]
-            end)}
+
+          {:noreply, socket}
 
         {:error, _changeset} ->
           {:noreply, socket}
@@ -113,7 +125,26 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Detail do
   end
 
   @impl true
+  def handle_event("detail-photo", %{"url" => url}, socket) do
+    IO.inspect(label: "masuk ke event detail_event.=======")
+    {:noreply,
+   socket
+   |> assign(:show_photo, true)
+   |> assign(:photo_url, url)}
+  end
+
+  @impl true
+  def handle_event("close-photo", _, socket) do
+  {:noreply,
+    socket
+      |> assign(:show_photo, false)
+      |> assign(:photo_url, nil)
+  }
+  end
+
+  @impl true
   def handle_info({:new_message, message}, socket) do
+    message = Repo.preload(message, :user)
     {:noreply, update(socket, :messages, fn messages ->
       messages ++ [message]
     end)}
@@ -127,7 +158,7 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Detail do
        <Layouts.sidebar current_user={@current_user} />
 
         <div class="flex min-w-0 flex-1 flex-col">
-           <Layouts.navbar title="Detail Ticket" current_user={@current_user} />
+           <Layouts.navbar title="Detail Ticket" current_user={@current_user} notifications={@notifications} />
           <main class="flex-1 overflow-y-auto p-6">
 
           <!-- Breadcrumb -->
@@ -375,7 +406,7 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Detail do
                 </div>
               </div>
 
-              <div class="w-full bg-gray-50 rounded-lg dark:bg-gray-900 flex flex-col gap-5">
+              <div class="w-full bg-gray-50 rounded-lg dark:bg-gray-900 flex flex-col gap-2">
                 <div class="shadow-md rounded-lg bg-white dark:bg-gray-900">
                   <div class="w-full bg-gray-40 p-3 font-bold border-b border-gray-200 rounded-lg dark:bg-gray-950 dark:border-gray-800">
                     <h2>Details</h2>
@@ -399,11 +430,69 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Detail do
                     </div>
                   </div>
                 </div>
+
+                <div>
+                    <div class="w-full h-[300px] bg-white rounded-sm shadow-md overflow-hidden flex flex-col">
+                      <div class="bg-gray-40 p-2 font-bold border-b border-gray-200 dark:bg-gray-950 dark:border-gray-800">
+                          Image Upload
+                      </div>
+                      <%= if is_nil(@ticket.photo_key) or @ticket.photo_key == "" do %>
+                      <div class="flex flex-1 items-center justify-center">
+                        <p class="text-sm text-gray-500 dark:text-gray-400">
+                          Empty Photo
+                        </p>
+                      </div>
+                    <% else %>
+                      <img
+                        src={Minio.url(@ticket.photo_key)}
+                        alt="Ticket attachment"
+                        class="w-full h-full object-cover"
+                      />
+
+                      <div class="flex justify-between p-3 bg-white font-semibold text-sm dark:bg-gray-950 dark:border-gray-800">
+                        <p>
+                          <%= Path.basename(@ticket.photo_key) %>
+                        </p>
+
+                        <button
+                          phx-click="detail-photo"
+                          phx-value-url={Minio.url(@ticket.photo_key)}
+                          title="see detail photo"
+                          class="hover:cursor-pointer"
+                        >
+                          <.icon name="hero-eye" />
+                        </button>
+                      </div>
+                    <% end %>
+                    </div>
+                </div>
               </div>
             </div>
           </main>
         </div>
       </div>
+
+      <%= if @show_photo  do %>
+         <div
+            class="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-6"
+          >
+            <div
+                class="relative max-w-5xl max-h-[90vh] flex gap-4"
+              >
+              <img
+                src={@photo_url}
+                alt="ticket_attachment"
+                class="max-w-[85vh] rounded-lg object-contain shadow-2xl"
+              />
+              <div class="w-full">
+                <button class="flex items-start hover:cursor-pointer hover:bg-blue-400 hover:rounded-full transition" phx-click="close-photo">
+                  <.icon name="hero-x-mark" class="font-bold text-white w-8 h-8 hover:bg-gray-900" />
+                </button>
+              </div>
+
+            </div>
+          </div>
+      <% end %>
       <Layouts.flash_group flash={@flash} />
     """
   end

@@ -32,7 +32,8 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Index do
       {:ok,
       socket
       |> assign(:current_user, current_user)
-      |> assign(:tickets, tickets)}
+      |> assign(:tickets, tickets)
+      |> assign(:notifications, [])}
 
   end
 
@@ -52,7 +53,7 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Index do
 
       <div class="flex min-w-0 flex-1 flex-col">
 
-        <Layouts.navbar title="Tickets" current_user={@current_user} />
+        <Layouts.navbar title="Tickets" current_user={@current_user} notifications={@notifications} />
 
         <main class="flex-1 overflow-y-auto p-6">
 

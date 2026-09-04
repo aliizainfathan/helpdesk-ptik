@@ -330,10 +330,12 @@ defmodule HelpdeskPtikWeb.Layouts do
       >
         <.icon name="hero-bell" class="size-5" />
 
-        <span
-          class="absolute right-2 top-2 size-1.5 rounded-full bg-red-500"
-        >
-        </span>
+        <%= if( @notifications != []) do %>
+          <span
+            class="absolute right-2 top-2 size-1.5 rounded-full bg-red-500"
+          >
+          </span>
+        <% end %>
       </button>
 
       <!-- Divider -->

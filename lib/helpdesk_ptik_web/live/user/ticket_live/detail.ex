@@ -34,6 +34,7 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Detail do
       |> assign(message: [])
       |> assign(:show_photo, false)
       |> assign(:photo_url, nil)
+      |> assign(:notifications, [])
     }
   end
 
@@ -106,7 +107,7 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Detail do
        <Layouts.sidebar current_user={@current_user} />
 
         <div class="flex min-w-0 flex-1 flex-col">
-           <Layouts.navbar title="Detail Ticket" current_user={@current_user} />
+           <Layouts.navbar title="Detail Ticket" current_user={@current_user} notifications={@notifications} />
           <main class="flex-1 overflow-y-auto p-6">
 
           <!-- Breadcrumb -->
@@ -324,7 +325,7 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Detail do
                   <div class="w-full bg-gray-40 p-3 font-bold border-b border-gray-200 rounded-lg dark:bg-gray-950 dark:border-gray-800">
                     <h2>Details</h2>
                   </div>
-                  <div class="bg-white w-auto p-4 dark:bg-gray-800 gap-2 rounded-b rounded-lg flex flex-col gap-1">
+                  <div class="bg-white w-auto p-4 dark:bg-gray-800 gap-2 rounded-b rounded-lg flex flex-col gap-2">
                     <div class="flex justify-between p-2 text-sm bg-gray-50 rounded-lg dark:bg-gray-950">
                       <p class="text-gray-500">Customer</p>
                       <p><%= @current_user.name %></p>
@@ -346,23 +347,37 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Detail do
 
                 <div>
                   <div class="w-full h-[300px] bg-white rounded-sm shadow-md overflow-hidden flex flex-col">
-                    <div class="bg-gray-100 p-2 font-bold border-b border-gray-200 dark:bg-gray-950 dark:border-gray-800">
+                    <div class="bg-gray-40 p-2 font-bold border-b border-gray-200 dark:bg-gray-950 dark:border-gray-800">
                         Image Upload
                     </div>
-                    <img
-                      src={Minio.url(@ticket.photo_key)}
-                      alt="Ticket attachment"
-                      class="w-full h-full object-cover"
-                    />
-                    <div class=" flex justify-between p-3 bg-white font-semibold text-sm dark:bg-gray-950 dark:border-gray-800">
-                     <p>
-                        <%= Path.basename(@ticket.photo_key) %>
-                     </p>
-                    <button phx-click="detail-photo" phx-value-url={Minio.url(@ticket.photo_key)}
-                    title="see detail photo" class="hover:cursor-pointer">
-                      <.icon name="hero-eye" />
-                    </button>
-                    </div>
+                    <%= if is_nil(@ticket.photo_key) or @ticket.photo_key == "" do %>
+                      <div class="flex flex-1 items-center justify-center">
+                        <p class="text-sm text-gray-500 dark:text-gray-400">
+                          Empty Photo
+                        </p>
+                      </div>
+                    <% else %>
+                      <img
+                        src={Minio.url(@ticket.photo_key)}
+                        alt="Ticket attachment"
+                        class="w-full h-full object-cover"
+                      />
+
+                      <div class="flex justify-between p-3 bg-white font-semibold text-sm dark:bg-gray-950 dark:border-gray-800">
+                        <p>
+                          <%= Path.basename(@ticket.photo_key) %>
+                        </p>
+
+                        <button
+                          phx-click="detail-photo"
+                          phx-value-url={Minio.url(@ticket.photo_key)}
+                          title="see detail photo"
+                          class="hover:cursor-pointer"
+                        >
+                          <.icon name="hero-eye" />
+                        </button>
+                      </div>
+                    <% end %>
                   </div>
                 </div>
               </div>
@@ -383,7 +398,7 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Detail do
                 class="max-w-[85vh] rounded-lg object-contain shadow-2xl"
               />
               <div class="w-full">
-                <button class="flex items-start hover:cursor-pointer hover:bg-blue-400 hover:rounded-full transition" phx-click="close_photo">
+                <button class="flex items-start hover:cursor-pointer hover:bg-blue-400 hover:rounded-full transition" phx-click="close-photo">
                   <.icon name="hero-x-mark" class="font-bold text-white w-8 h-8 hover:bg-gray-900" />
                 </button>
               </div>
@@ -391,6 +406,7 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Detail do
             </div>
           </div>
       <% end %>
+      <Layouts.flash_group flash={@flash} />
     """
   end
 end

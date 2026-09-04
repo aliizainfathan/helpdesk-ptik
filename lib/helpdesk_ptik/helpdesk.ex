@@ -70,6 +70,8 @@ defmodule HelpdeskPtik.Helpdesk do
         priority: t.priority,
         name: c.name,
         name_technician: u.name,
+        technician_id: t.technician_id,
+        user_id: t.user_id,
         created_at: t.inserted_at,
         photo_key: t.photo_key
       }

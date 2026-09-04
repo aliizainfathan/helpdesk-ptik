@@ -22,6 +22,7 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.CreateNewTicket do
       socket
       |> assign(:current_user, current_user)
       |> assign(:form_params, %{})
+      |> assign(:notifications, [])
       |> allow_upload(:photo,
        accept: ~w(.jpg .jpeg .png .webp),
        max_entries: 1,
@@ -64,6 +65,7 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.CreateNewTicket do
 
       case Helpdesk.create_ticket(params) do
         {:ok, ticket} ->
+          Phoenix.PubSub.broadcast(HelpdeskPtik.PubSub, "technician:#{technisian_id}", {:ticket_created, ticket})
           consume_uploaded_entries(socket, :photo, fn %{path: path}, entry ->
             extension = Path.extname(entry.client_name)
             filename = "#{Ecto.UUID.generate()}#{extension}"
@@ -120,14 +122,14 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.CreateNewTicket do
         <div class="flex min-h-screen bg-gray-50 text-gray-900 dark:bg-gray-900 dark:text-white">
           <Layouts.sidebar current_user={@current_user} />
           <div class="flex flex-col flex-1 min-w-0">
-            <Layouts.navbar title="Create New Ticket" current_user={@current_user} />
+            <Layouts.navbar title="Create New Ticket" current_user={@current_user} notifications={@notifications}/>
 
             <main class="flex-1 p-6 overflow-y-auto">
 
              <!-- Breadcrumb -->
               <div class="mb-1">
                 <.link
-                  navigate={~p"/technician/tickets"}
+                  navigate={~p"/tickets"}
                   class="text-sm text-gray-500 hover:text-gray-700 dark:text-gray-400"
                 >
                   Tickets
@@ -139,7 +141,7 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.CreateNewTicket do
                 />
 
                 <.link
-                  navigate={~p"/technician/tickets/new"}
+                  navigate={~p"/tickets/new"}
                   class="text-sm font-semibold text-gray-950 hover:text-gray-700 dark:text-gray-400"
                 >
                   New Ticket
@@ -153,242 +155,285 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.CreateNewTicket do
                   </h3>
 
                   <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
-                    Create a new ticket in fields.
+                    Tell us what you're experiencing and we'll help you resolve it.
                   </p>
                 </div>
               </div>
 
               <!-- Form create -->
-              <div class="overflow-hidden rounded-xl border border-gray-200
-                  bg-white shadow-sm
-                  dark:border-gray-800 dark:bg-gray-950">
-                <div class="text-center p-2 font-bold bg-gray-50 dark:bg-gray-800">
-                  <h4>Create your ticket now!</h4>
-                </div>
-                <form phx-submit="create_ticket" name="form-new-ticket" phx-change="validate" class="w-full max-w-2xl mx-auto p-2" id="form-new-ticket">
-                  <div class="border border-gray-200 bg-white p-6 shadow-sm dark:border-gray-800 dark:bg-gray-900">
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 border-2 border-dashed border-gray-200 dark:border-white p-2">
+                <div class="w-full sm:col-span-2" id="form-new-ticket">
+                  <form phx-submit="create_ticket" name="form-new-ticket" phx-change="validate">
+                    <div class="w-full border border-gray-200 bg-white p-6 shadow-sm dark:border-gray-800 dark:bg-gray-900">
 
-                      <div class="mb-6">
-                        <h2 class="text-xl font-semibold text-gray-900 dark:text-white">
-                          Create New Ticket
-                        </h2>
+                        <div class="mb-6">
+                          <h2 class="text-xl font-semibold text-gray-900 dark:text-white">
+                            Create New Ticket
+                          </h2>
 
-                        <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
-                          Fill in the information below to create a new ticket.
-                        </p>
-                      </div>
-
-                      <div class="space-y-5">
-
-                        <div>
-                          <label
-                            for="title"
-                            class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300"
-                          >
-                            Title
-                          </label>
-
-                          <input
-                            id="title"
-                            name="title"
-                            type="text"
-                            placeholder="Enter ticket title"
-                            class="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm
-                                  text-gray-900 outline-none transition
-                                  placeholder:text-gray-400
-                                  focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20
-                                  dark:border-gray-700 dark:bg-gray-800 dark:text-white
-                                  dark:placeholder:text-gray-500" value={Map.get(@form_params, "title", "")}
-                          />
+                          <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
+                            Fill in the information below to create a new ticket.
+                          </p>
                         </div>
 
-                        <div>
-                          <label
-                            for="category_id"
-                            class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300"
-                          >
-                            Category
-                          </label>
+                        <div class="space-y-5">
 
-                          <select
-                            id="category_id"
-                            name="category_id"
-                            class="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm
-                                  text-gray-900 outline-none transition
-                                  focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20
-                                  dark:border-gray-700 dark:bg-gray-800 dark:text-white"
-                          >
-                           <option
-                              value="none"
-                              selected={Map.get(@form_params, "category_id", "none") == "none"}
+                          <div>
+                            <label
+                              for="title"
+                              class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300"
                             >
-                              Select category
-                            </option>
+                              Subject (Title) <span class="text-red-500">*</span>
+                            </label>
 
-                            <option
-                              value="1"
-                              selected={Map.get(@form_params, "category_id") == "1"}
-                            >
-                              Hardaware
-                            </option>
-
-                            <option
-                              value="2"
-                              selected={Map.get(@form_params, "category_id") == "2"}
-                            >
-                              Software
-                            </option>
-
-                            <option
-                              value="3"
-                              selected={Map.get(@form_params, "category_id") == "3"}
-                            >
-                              Network
-                            </option>
-
-                            <option
-                              value="4"
-                              selected={Map.get(@form_params, "category_id") == "4"}
-                            >
-                              Siakad
-                            </option>
-
-
-                            <option
-                              value="5"
-                              selected={Map.get(@form_params, "category_id") == "5"}
-                            >
-                              Akun & Akses
-                            </option>
-                          </select>
-                        </div>
-
-                        <div>
-                          <label
-                            for="priority"
-                            class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300"
-                          >
-                            Priority
-                          </label>
-
-                          <select
-                            id="priority"
-                            name="priority"
-                            class="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm
-                                  text-gray-900 outline-none transition
-                                  focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20
-                                  dark:border-gray-700 dark:bg-gray-800 dark:text-white"
-                          >
-                            <option
-                              value="none"
-                              selected={Map.get(@form_params, "priority", "none") == "none"}
-                            >
-                              Select priority
-                            </option>
-
-                            <option
-                              value="low"
-                              selected={Map.get(@form_params, "priority") == "low"}
-                            >
-                              Low
-                            </option>
-
-                            <option
-                              value="medium"
-                              selected={Map.get(@form_params, "priority") == "medium"}
-                            >
-                              Medium
-                            </option>
-
-                            <option
-                              value="high"
-                              selected={Map.get(@form_params, "priority") == "high"}
-                            >
-                              High
-                            </option>
-
-                            <option
-                              value="urgent"
-                              selected={Map.get(@form_params, "priority") == "urgent"}
-                            >
-                              Urgent
-                            </option>
-                          </select>
-                        </div>
-
-                        <div>
-                          <label
-                            for="description"
-                            class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300"
-                          >
-                            Description
-                          </label>
-
-                            <textarea
-                              id="description"
-                              name="description"
-                              rows="5"
-                              placeholder="Describe your problem..."
-                              class="w-full resize-none rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm
+                            <input
+                              id="title"
+                              name="title"
+                              type="text"
+                              placeholder="Enter ticket title"
+                              class="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm
                                     text-gray-900 outline-none transition
                                     placeholder:text-gray-400
                                     focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20
                                     dark:border-gray-700 dark:bg-gray-800 dark:text-white
-                                    dark:placeholder:text-gray-500"
-                            ><%= Map.get(@form_params, "description", "") %></textarea>
-                        </div>
+                                    dark:placeholder:text-gray-500" value={Map.get(@form_params, "title", "")}
+                              required
+                            />
+                          </div>
 
-                        <div>
-                          <label
-                            for="photo"
-                            class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300"
-                          >
-                            Attachment
-                          </label>
-                          <.live_file_input
-                            upload={@uploads.photo}
-                          />
+                          <div class="flex w-full gap-2">
+                            <div class="flex-1">
+                              <label
+                                for="category_id"
+                                class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300"
+                              >
+                                Category <span class="text-red-500">*</span>
+                              </label>
 
-                        </div>
+                              <select
+                                id="category_id"
+                                name="category_id"
+                                required
+                                class="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm
+                                      text-gray-900 outline-none transition
+                                      focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20
+                                      dark:border-gray-700 dark:bg-gray-800 dark:text-white">
+                              <option
+                                  value="none"
+                                  selected={Map.get(@form_params, "category_id", "none") == "none"}
+                                >
+                                  Select category
+                                </option>
 
-                        <div class="mt-3">
-                          <%= for entry <- @uploads.photo.entries do %>
-                            <div class="rounded-lg bg-gray-100 p-3 dark:bg-gray-800">
-                              <div>
-                                File: <%= entry.client_name %>
-                              </div>
+                                <option
+                                  value="1"
+                                  selected={Map.get(@form_params, "category_id") == "1"}
+                                >
+                                  Hardaware
+                                </option>
 
-                              <div>
-                                Progress: <%= entry.progress %>%
-                              </div>
+                                <option
+                                  value="2"
+                                  selected={Map.get(@form_params, "category_id") == "2"}
+                                >
+                                  Software
+                                </option>
+
+                                <option
+                                  value="3"
+                                  selected={Map.get(@form_params, "category_id") == "3"}
+                                >
+                                  Network
+                                </option>
+
+                                <option
+                                  value="4"
+                                  selected={Map.get(@form_params, "category_id") == "4"}
+                                >
+                                  Siakad
+                                </option>
+
+
+                                <option
+                                  value="5"
+                                  selected={Map.get(@form_params, "category_id") == "5"}
+                                >
+                                  Akun & Akses
+                                </option>
+                              </select>
                             </div>
-                          <% end %>
+
+                            <div class="flex-1">
+                              <label
+                                for="priority"
+                                class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300"
+                              >
+                                Priority <span class="text-red-500">*</span>
+                              </label>
+
+                              <select
+                                id="priority"
+                                name="priority"
+                                required
+                                class="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm
+                                      text-gray-900 outline-none transition
+                                      focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20
+                                      dark:border-gray-700 dark:bg-gray-800 dark:text-white"
+                              >
+                                <option
+                                  value="none"
+                                  selected={Map.get(@form_params, "priority", "none") == "none"}
+                                >
+                                  Select priority
+                                </option>
+
+                                <option
+                                  value="low"
+                                  selected={Map.get(@form_params, "priority") == "low"}
+                                >
+                                  Low
+                                </option>
+
+                                <option
+                                  value="medium"
+                                  selected={Map.get(@form_params, "priority") == "medium"}
+                                >
+                                  Medium
+                                </option>
+
+                                <option
+                                  value="high"
+                                  selected={Map.get(@form_params, "priority") == "high"}
+                                >
+                                  High
+                                </option>
+
+                                <option
+                                  value="urgent"
+                                  selected={Map.get(@form_params, "priority") == "urgent"}
+                                >
+                                  Urgent
+                                </option>
+                              </select>
+                            </div>
+                          </div>
+                          <div>
+                            <label
+                              for="description"
+                              class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300"
+                            >
+                              Description <span class="text-red-500">*</span>
+                            </label>
+
+                              <textarea
+                                id="description"
+                                name="description"
+                                rows="5"
+                                placeholder="Describe your problem..."
+                                class="w-full resize-none rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm
+                                      text-gray-900 outline-none transition
+                                      placeholder:text-gray-400
+                                      focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20
+                                      dark:border-gray-700 dark:bg-gray-800 dark:text-white
+                                      dark:placeholder:text-gray-500"
+                              ><%= Map.get(@form_params, "description", "") %></textarea>
+                          </div>
+
+                          <div>
+                            <label
+                              for="photo"
+                              class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300"
+                            >
+                              Attachment
+                            </label>
+                            <.live_file_input
+                              upload={@uploads.photo}
+                            />
+
+                          </div>
+
+                          <div class="mt-3">
+                            <%= for entry <- @uploads.photo.entries do %>
+                              <div class="rounded-lg bg-gray-100 p-3 dark:bg-gray-800">
+                                <div>
+                                  File: <%= entry.client_name %>
+                                </div>
+
+                                <div>
+                                  Progress: <%= entry.progress %>%
+                                </div>
+                              </div>
+                            <% end %>
+                          </div>
+                        </div>
+
+                        <div class="mt-6 flex justify-end gap-3 border-t border-gray-200 pt-5 dark:border-gray-800">
+
+                          <button
+                            type="button"
+                            onclick="history.back()"
+                            class="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium
+                                  text-gray-700 transition hover:bg-gray-50
+                                  dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800"
+                          >
+                            Cancel
+                          </button>
+
+                          <button
+                            type="submit"
+                            class="rounded-lg bg-sky-600 px-5 py-2 text-sm font-medium
+                                  text-white transition hover:bg-sky-700
+                                  focus:outline-none focus:ring-2 focus:ring-sky-500 focus:ring-offset-2"
+                          >
+                            <.icon name="hero-paper-airplane" /> Create Ticket
+                          </button>
+                        </div>
+                      </div>
+                  </form>
+                </div>
+
+                <div class="w-full">
+                  <div class="flex border border-gray-200 w-full bg-white flex-col gap-4 p-4 rounded-md shadow-md
+                  dark:border-gray-800 dark:bg-gray-900">
+                    <div class="text-gray-900 font-semibold text-md dark:text-white">
+                      <p>Tips for a faster response</p>
+                    </div>
+
+                    <div class="divide-y-2 divide-dashed divide-gray-200">
+                      <div class="text-gray-900 flex gap-2 items-start px-2 py-5">
+                        <div class="inline-flex p-2 rounded-full bg-blue-100">
+                          <.icon name="hero-light-bulb-solid" class="size-5 bg-blue-400 font-bold" />
+                        </div>
+                        <div class="flex flex-col">
+                          <p class="text-md font-bold text-blue-400">Be Specific</p>
+                          <p class="text-sm text-justify dark:text-white">Provide as much detail as possible about your issue so technician can
+                          understand the problem better.</p>
                         </div>
                       </div>
 
-                      <div class="mt-6 flex justify-end gap-3 border-t border-gray-200 pt-5 dark:border-gray-800">
+                      <div class="text-gray-900 flex gap-2 items-start px-2 py-5">
+                        <div class="inline-flex p-2 rounded-full bg-blue-100">
+                          <.icon name="hero-camera" class="size-5 bg-blue-400 font-bold" />
+                        </div>
+                        <div class="flex flex-col">
+                          <p class="text-md font-bold text-blue-400">Add a photo</p>
+                          <p class="text-sm text-justify dark:text-white">Screenshot or photo can help us identify issue more quickly.</p>
+                        </div>
+                      </div>
 
-                        <button
-                          type="button"
-                          onclick="history.back()"
-                          class="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium
-                                text-gray-700 transition hover:bg-gray-50
-                                dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800"
-                        >
-                          Cancel
-                        </button>
-
-                        <button
-                          type="submit"
-                          class="rounded-lg bg-sky-600 px-5 py-2 text-sm font-medium
-                                text-white transition hover:bg-sky-700
-                                focus:outline-none focus:ring-2 focus:ring-sky-500 focus:ring-offset-2"
-                        >
-                          Create Ticket
-                        </button>
+                      <div class="text-gray-900 flex gap-2 items-start px-2 py-5">
+                        <div class="inline-flex p-2 rounded-full bg-blue-100">
+                          <.icon name="hero-clock" class="size-5 bg-blue-400 font-bold" />
+                        </div>
+                        <div class="flex flex-col">
+                          <p class="text-md font-bold text-blue-400">We'll get back to you</p>
+                          <p class="text-sm text-justify dark:text-white">
+                          Our technician will review your ticcket and respond as soon as possible.  </p>
+                        </div>
                       </div>
                     </div>
-                </form>
+                  </div>
+                </div>
               </div>
             </main>
           </div>

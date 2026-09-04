@@ -22,11 +22,30 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Index do
 
       tickets = Helpdesk.list_tickets_user(current_user.id)
 
+       if connected?(socket) do
+          Phoenix.PubSub.subscribe(
+            HelpdeskPtik.PubSub,
+            "notifications:user:#{current_user.id}"
+          )
+       end
+
       {:ok,
       socket
       |> assign(:current_user, current_user)
-      |> assign(:tickets, tickets)}
+      |> assign(:tickets, tickets)
+      |> assign(:notifications, [])}
 
+  end
+
+  @impl true
+  def handle_info({:notifications, notifications}, socket) do
+    IO.inspect(notifications, label: "INI ISI NOTIFNYA!!!!!!!!!")
+    {:noreply,
+      socket
+      |> update(:notifications, fn notifications_info ->
+        [notifications | notifications_info]
+      end)
+  }
   end
 
 
@@ -39,7 +58,7 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Index do
 
       <div class="flex min-w-0 flex-1 flex-col">
 
-        <Layouts.navbar title="Tickets" current_user={@current_user} />
+        <Layouts.navbar title="Tickets" current_user={@current_user} notifications={@notifications} />
 
         <main class="flex-1 overflow-y-auto p-6">
 
