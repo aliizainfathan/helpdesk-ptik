@@ -39,7 +39,6 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Index do
 
   @impl true
   def handle_info({:notifications, notifications}, socket) do
-    IO.inspect(notifications, label: "INI ISI NOTIFNYA!!!!!!!!!")
     {:noreply,
       socket
       |> update(:notifications, fn notifications_info ->

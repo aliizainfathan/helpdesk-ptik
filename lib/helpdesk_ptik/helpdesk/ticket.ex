@@ -15,6 +15,7 @@ defmodule HelpdeskPtik.Helpdesk.Ticket do
     field :read_at, :utc_datetime
 
     has_many :ticket_messages, HelpdeskPtik.Helpdesk.TicketMessage
+    has_many :notification_ticket, HelpdeskPtik.Helpdesk.NotificationTicket
 
     timestamps()
 

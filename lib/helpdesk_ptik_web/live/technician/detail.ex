@@ -18,8 +18,6 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Detail do
       end
 
     ticket_id = String.to_integer(id)
-
-    all_tickets = Helpdesk.list_tickets_user(current_user.id)
     ticket_query = Helpdesk.get_ticket!(id)
     history_ticket = Helpdesk.history_ticket(id)
     messages = Helpdesk.list_ticket_messages(id)
@@ -27,13 +25,18 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Detail do
     # update status read ticket
     Helpdesk.read_ticket_status(ticket_id)
 
+    #subscribe pubsub message new ticket
     if connected?(socket) do
       Phoenix.PubSub.subscribe(HelpdeskPtik.PubSub, "ticket:#{ticket_id}")
     end
 
+    # subscribe pubsub notifications
+    if connected?(socket) do
+        Phoenix.PubSub.subscribe(HelpdeskPtik.PubSub, "notifications:technician:#{current_user.id}")
+    end
+
     {:ok, socket
       |> assign(current_user: current_user)
-      |> assign(list_ticket: all_tickets)
       |> assign(ticket: ticket_query)
       |> assign(activities: history_ticket)
       |> assign(messages: messages)
@@ -64,24 +67,27 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Detail do
     else
       case Helpdesk.create_ticket_message(attrs) do
         {:ok, ticket_message} ->
-           ticket_message = Repo.preload(ticket_message, :user)
 
-          # pubsub realtime message notifications
-          Phoenix.PubSub.broadcast(HelpdeskPtik.PubSub, HelperTask.notifications_user(socket.assigns.ticket.user_id),
-          {:notifications,
-          %{type: :ticket_status_updated,
+          notif_data = %{type: "ticket_status_updated",
             ticket_id: ticket_id,
-            ticket_number: socket.assigns.ticket.ticket_number,
-            message: "New Message from technician #{socket.assigns.current_user.name}"}})
-          # pubsub realtime message
-          Phoenix.PubSub.broadcast(HelpdeskPtik.PubSub, "ticket:#{ticket_id}",
-          {:new_message, ticket_message})
+            message: "New Message from technician #{socket.assigns.current_user.name}"}
+
+          case Helpdesk.insert_notifications(notif_data, socket.assigns.ticket.user_id) do
+            {:ok, notif_ticket} ->
+              # pubsub realtime message notifications
+              Phoenix.PubSub.broadcast(HelpdeskPtik.PubSub, HelperTask.notifications_user(socket.assigns.ticket.user_id),
+              {:notifications, notif_ticket})
+
+              ticket_message = Repo.preload(ticket_message, :user)
+              # pubsub realtime message
+              Phoenix.PubSub.broadcast(HelpdeskPtik.PubSub, "ticket:#{ticket_id}",
+              {:new_message, ticket_message})
 
 
-          {:noreply, socket}
 
-        {:error, _changeset} ->
-          {:noreply, socket}
+            {:error, _changeset} -> {:noreply, socket}
+        end
+        {:error, _changeset} -> {:noreply, socket}
       end
     end
   end
@@ -148,6 +154,16 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Detail do
     {:noreply, update(socket, :messages, fn messages ->
       messages ++ [message]
     end)}
+  end
+
+  @impl true
+  def handle_info({:notifications, notifications}, socket) do
+    {:noreply,
+      socket
+      |> update(:notifications, fn notifications_info ->
+        [notifications | notifications_info]
+      end)
+  }
   end
 
   @impl true

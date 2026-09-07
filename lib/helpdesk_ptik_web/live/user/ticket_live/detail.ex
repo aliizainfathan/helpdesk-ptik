@@ -5,6 +5,7 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Detail do
   alias HelpdeskPtikWeb.Layouts
   alias HelpdeskPtik.Repo
   alias HelpdeskPtik.Gallery.Minio
+  alias HelpdeskPtikWeb.Helper.HelperTask
 
   @impl true
   def mount(%{"id" => id}, session, socket) do
@@ -23,6 +24,13 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Detail do
 
     if connected?(socket) do
       Phoenix.PubSub.subscribe(HelpdeskPtik.PubSub, "ticket:#{ticket_id}")
+    end
+
+    if connected?(socket) do
+          Phoenix.PubSub.subscribe(
+            HelpdeskPtik.PubSub,
+            "notifications:user:#{current_user.id}"
+          )
     end
 
     {:ok, socket
@@ -57,17 +65,29 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Detail do
     else
       case Helpdesk.create_ticket_message(attrs) do
         {:ok, ticket_message} ->
-          Phoenix.PubSub.broadcast(HelpdeskPtik.PubSub, "ticket:#{ticket_id}",
-          {:new_message, ticket_message})
 
-          ticket_message = Repo.preload(ticket_message, :user)
-          {:noreply,
-            update(socket, :messages, fn messages ->
-              messages ++ [ticket_message]
-            end)}
+          notif_data = %{type: "new messages",
+            ticket_id: ticket_id,
+            message: "New Message from user #{socket.assigns.current_user.name}"}
 
-        {:error, _changeset} ->
-          {:noreply, socket}
+
+          case Helpdesk.insert_notifications(notif_data, socket.assigns.ticket.technician_id) do
+            {:ok, notif_ticket} ->
+              # pubsub realtime message notifications
+              Phoenix.PubSub.broadcast(HelpdeskPtik.PubSub, HelperTask.notifications_technician(socket.assigns.ticket.technician_id),
+                {:notifications, notif_ticket})
+
+              Phoenix.PubSub.broadcast(HelpdeskPtik.PubSub, "ticket:#{ticket_id}",
+                {:new_message, ticket_message})
+                ticket_message = Repo.preload(ticket_message, :user)
+                {:noreply,
+                  update(socket, :messages, fn messages ->
+                    messages ++ [ticket_message]
+                  end)}
+            {:error, _changeset} -> {:noreply, socket}
+
+          end
+        {:error, _changeset} -> {:noreply, socket}
       end
     end
   end
@@ -90,14 +110,23 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Detail do
   }
   end
 
-
   @impl true
-  def handle_info({:new_message, message}, socket) do
+   def handle_info({:new_message, message}, socket) do
+    message = Repo.preload(message, :user)
     {:noreply, update(socket, :messages, fn messages ->
       messages ++ [message]
     end)}
   end
 
+  @impl true
+  def handle_info({:notifications, notifications}, socket) do
+    {:noreply,
+      socket
+      |> update(:notifications, fn notifications_info ->
+        [notifications | notifications_info]
+      end)
+  }
+  end
 
   @impl true
   def render(assigns) do
@@ -107,7 +136,7 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Detail do
        <Layouts.sidebar current_user={@current_user} />
 
         <div class="flex min-w-0 flex-1 flex-col">
-           <Layouts.navbar title="Detail Ticket" current_user={@current_user} notifications={@notifications} />
+          <Layouts.navbar title="Tickets" current_user={@current_user} notifications={@notifications} />
           <main class="flex-1 overflow-y-auto p-6">
 
           <!-- Breadcrumb -->

@@ -11,6 +11,7 @@ defmodule HelpdeskPtik.Helpdesk do
   alias HelpdeskPtik.Helpdesk.TechnisianSkils
   alias HelpdeskPtik.User
   alias HelpdeskPtik.Helpdesk.TicketMessage
+  alias HelpdeskPtik.Helpdesk.NotificationTicket
 
   def list_tickets_user(user_id) do
     from(t in Ticket,
@@ -201,6 +202,16 @@ def add_history_ticket(ticket_id, attrs) do
 
   %TicketHistory{}
     |> TicketHistory.changeset(attrs)
+    |> Repo.insert()
+end
+
+def insert_notifications(attrs, user_id) do
+  attrs =
+    attrs
+      |> Map.put(:user_id, user_id)
+
+  %NotificationTicket{}
+    |> NotificationTicket.changeset(attrs)
     |> Repo.insert()
 end
 

@@ -7,6 +7,7 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.CreateNewTicket do
   alias HelpdeskPtikWeb.Layouts
   alias HelpdeskPtik.Gallery.Minio
   alias HelpdeskPtik.TicketHistory
+  alias HelpdeskPtikWeb.Helper.HelperTask
 
     @impl true
     def mount(_params, session, socket) do
@@ -17,6 +18,11 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.CreateNewTicket do
             nil -> nil
           end
         end
+
+       # subscribe pubsub notifications
+      if connected?(socket) do
+          Phoenix.PubSub.subscribe(HelpdeskPtik.PubSub, "notifications:technician:#{current_user.id}")
+      end
 
       {:ok,
       socket
@@ -65,38 +71,53 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.CreateNewTicket do
 
       case Helpdesk.create_ticket(params) do
         {:ok, ticket} ->
-          Phoenix.PubSub.broadcast(HelpdeskPtik.PubSub, "technician:#{technisian_id}", {:ticket_created, ticket})
-          consume_uploaded_entries(socket, :photo, fn %{path: path}, entry ->
-            extension = Path.extname(entry.client_name)
-            filename = "#{Ecto.UUID.generate()}#{extension}"
-            object_key = "tickets/#{ticket.id}/#{filename}"
+          notif_data = %{
+              type: "new ticked created",
+              ticket_id: ticket.id,
+              message: "new ticket created #{ticket.ticket_number}"}
 
-            # debugging output
-            IO.inspect(path, label: "=== FILE PATH ===")
-            IO.inspect(entry.client_name, label: "=== FILE NAME ===")
-            IO.inspect(object_key, label: "=== OBJECT KEY ===")
+          case Helpdesk.insert_notifications(notif_data, user_id) do
+            {:ok, notif_ticket} ->
+              # PubSub ticket create notification to page technician
+              Phoenix.PubSub.broadcast(HelpdeskPtik.PubSub, HelperTask.notifications_user(technisian_id), {:notifications,
+                notif_ticket})
 
-            case Minio.upload(path, object_key) do
-              {:ok, response} ->
-                IO.inspect(response, label: "=== MINIO SUCCESS ===")
+              # PubSub interface ke page technician
+              Phoenix.PubSub.broadcast(HelpdeskPtik.PubSub, "technician:#{technisian_id}", {:ticket_created, ticket})
+              # validation, save, and proccess data
+              consume_uploaded_entries(socket, :photo, fn %{path: path}, entry ->
+                extension = Path.extname(entry.client_name)
+                filename = "#{Ecto.UUID.generate()}#{extension}"
+                object_key = "tickets/#{ticket.id}/#{filename}"
 
-                case Helpdesk.update_ticket(ticket, %{
-                      photo_key: object_key
-                    }) do
-                  {:ok, ticket} ->
-                    IO.inspect(ticket.photo_key, label: "=== PHOTO KEY ===")
-                    {:ok, object_key}
+                # debugging output
+                IO.inspect(path, label: "=== FILE PATH ===")
+                IO.inspect(entry.client_name, label: "=== FILE NAME ===")
+                IO.inspect(object_key, label: "=== OBJECT KEY ===")
 
-                  {:error, changeset} ->
-                    IO.inspect(changeset, label: "=== UPDATE ERROR ===")
-                    {:postpone, changeset}
+                case Minio.upload(path, object_key) do
+                  {:ok, response} ->
+                    IO.inspect(response, label: "=== MINIO SUCCESS ===")
+
+                    case Helpdesk.update_ticket(ticket, %{
+                          photo_key: object_key
+                        }) do
+                      {:ok, ticket} ->
+                        IO.inspect(ticket.photo_key, label: "=== PHOTO KEY ===")
+                        {:ok, object_key}
+
+                      {:error, changeset} ->
+                        IO.inspect(changeset, label: "=== UPDATE ERROR ===")
+                        {:postpone, changeset}
+                    end
+
+                  {:error, reason} ->
+                    IO.inspect(reason, label: "=== MINIO ERROR ===")
+                    {:postpone, reason}
                 end
-
-              {:error, reason} ->
-                IO.inspect(reason, label: "=== MINIO ERROR ===")
-                {:postpone, reason}
-            end
-          end)
+              end)
+            {:error, _changeset} -> {:noreply, socket}
+          end
 
           # insert log ticket
           %TicketHistory{
@@ -114,7 +135,17 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.CreateNewTicket do
         {:error, changeset} ->
           {:noreply, assign(socket, :form, to_form(changeset))}
         end
-      end
+    end
+
+    @impl true
+    def handle_info({:notifications, notifications}, socket) do
+      {:noreply,
+        socket
+        |> update(:notifications, fn notifications_info ->
+          [notifications | notifications_info]
+        end)
+    }
+    end
 
     @impl true
     def render(assigns) do

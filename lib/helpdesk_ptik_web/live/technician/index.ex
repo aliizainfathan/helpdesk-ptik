@@ -27,6 +27,11 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Index do
           )
        end
 
+        # subscribe pubsub notifications
+        if connected?(socket) do
+            Phoenix.PubSub.subscribe(HelpdeskPtik.PubSub, "notifications:technician:#{current_user.id}")
+        end
+
       tickets = Helpdesk.list_ticket_technician(current_user.id)
 
       {:ok,
@@ -44,6 +49,15 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Index do
   }
   end
 
+  @impl true
+  def handle_info({:notifications, notifications}, socket) do
+    {:noreply,
+      socket
+      |> update(:notifications, fn notifications_info ->
+        [notifications | notifications_info]
+      end)
+  }
+  end
   @impl true
   def render(assigns) do
     ~H"""
