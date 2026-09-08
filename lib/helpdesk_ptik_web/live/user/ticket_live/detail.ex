@@ -77,13 +77,11 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Detail do
               Phoenix.PubSub.broadcast(HelpdeskPtik.PubSub, HelperTask.notifications_technician(socket.assigns.ticket.technician_id),
                 {:notifications, notif_ticket})
 
-              Phoenix.PubSub.broadcast(HelpdeskPtik.PubSub, "ticket:#{ticket_id}",
-                {:new_message, ticket_message})
                 ticket_message = Repo.preload(ticket_message, :user)
-                {:noreply,
-                  update(socket, :messages, fn messages ->
-                    messages ++ [ticket_message]
-                  end)}
+                # pubsub realtime message
+                Phoenix.PubSub.broadcast(HelpdeskPtik.PubSub, "ticket:#{ticket_id}",
+                {:new_message, ticket_message})
+                {:noreply, socket}
             {:error, _changeset} -> {:noreply, socket}
 
           end

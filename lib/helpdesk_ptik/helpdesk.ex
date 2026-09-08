@@ -215,4 +215,11 @@ def insert_notifications(attrs, user_id) do
     |> Repo.insert()
 end
 
+def get_notifications_by_user(user_id) do
+  from(nt in NotificationTicket,
+  where: nt.user_id == ^user_id,
+  order_by: [desc: nt.inserted_at])
+  |> Repo.all()
+end
+
 end

@@ -82,9 +82,7 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Detail do
               # pubsub realtime message
               Phoenix.PubSub.broadcast(HelpdeskPtik.PubSub, "ticket:#{ticket_id}",
               {:new_message, ticket_message})
-
-
-
+              {:noreply, socket}
             {:error, _changeset} -> {:noreply, socket}
         end
         {:error, _changeset} -> {:noreply, socket}

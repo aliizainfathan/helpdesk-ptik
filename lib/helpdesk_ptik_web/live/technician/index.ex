@@ -33,13 +33,31 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Index do
         end
 
       tickets = Helpdesk.list_ticket_technician(current_user.id)
+      notification_user = Helpdesk.get_notifications_by_user(current_user.id)
 
       {:ok,
       socket
       |> assign(:current_user, current_user)
       |> assign(:tickets, tickets)
-      |> assign(:notifications, [])}
+      |> assign(:notifications, notification_user)
+      |> assign(:show_notifications, false)
+      }
 
+  end
+
+  @impl true
+  def handle_event("notification-button", _, socket) do
+    {:noreply,
+      socket
+        |> assign(show_notifications: true)}
+  end
+
+  @impl true
+  def handle_event("close-notifications", _, socket) do
+    {:noreply,
+      socket
+        |> assign(show_notifications: false)
+    }
   end
 
   @impl true
@@ -67,7 +85,8 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Index do
 
       <div class="flex min-w-0 flex-1 flex-col">
 
-        <Layouts.navbar title="Tickets" current_user={@current_user} notifications={@notifications} />
+        <Layouts.navbar title="Tickets" current_user={@current_user} notifications={@notifications}
+        show_notifications={@show_notifications} />
 
         <main class="flex-1 overflow-y-auto p-6">
 
@@ -246,6 +265,7 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Index do
         </main>
       </div>
     </div>
+
     <Layouts.flash_group flash={@flash} />
     """
   end

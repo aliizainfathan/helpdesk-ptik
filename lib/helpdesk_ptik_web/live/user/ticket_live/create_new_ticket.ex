@@ -397,15 +397,15 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.CreateNewTicket do
 
                         <div class="mt-6 flex justify-end gap-3 border-t border-gray-200 pt-5 dark:border-gray-800">
 
-                          <button
+                          <.link
                             type="button"
-                            onclick="history.back()"
+                           navigate={~p"/tickets"}
                             class="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium
                                   text-gray-700 transition hover:bg-gray-50
                                   dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800"
                           >
                             Cancel
-                          </button>
+                          </.link>
 
                           <button
                             type="submit"

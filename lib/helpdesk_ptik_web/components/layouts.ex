@@ -31,6 +31,8 @@ defmodule HelpdeskPtikWeb.Layouts do
     default: nil,
     doc: "the current [scope](https://phoenix.hexdocs.pm/scopes.html)"
 
+  attr :show_notification, :boolean, default: false
+
   slot :inner_block, required: true
 
   def app(assigns) do
@@ -322,6 +324,7 @@ defmodule HelpdeskPtikWeb.Layouts do
       <!-- Notification -->
       <button
         type="button"
+        phx-click="notification-button"
         class="relative flex size-9 items-center justify-center
                rounded-lg text-gray-500
                hover:bg-gray-100 hover:text-gray-700
@@ -363,7 +366,88 @@ defmodule HelpdeskPtikWeb.Layouts do
       </div>
     </div>
   </header>
+  <.notifications
+    notifications={@notifications}
+    show_notifications={@show_notifications}
+  />
   """
   end
+  def notifications(assigns) do
+    ~H"""
+    <%= if @show_notifications do %>
+    <div class="fixed right-4 top-12 z-50 w-75
+            rounded-xl border border-gray-200 bg-white shadow-xl
+            dark:border-gray-700 dark:bg-gray-900
 
+            before:absolute
+            before:-top-2
+            before:right-28
+            before:border-l-[28px]
+            before:border-r-[28px]
+            before:border-b-[28px]
+            before:border-l-transparent
+            before:border-r-transparent
+            before:border-b-white
+
+            dark:before:border-b-gray-900"
+    >
+
+      <div class="overflow-hidden rounded-xl">
+
+        <!-- Header -->
+        <div
+          class="flex items-center justify-between border-b border-gray-200
+                px-4 py-3 dark:border-gray-700">
+          <div class="flex items-center text-sm text-gray-900 dark:text-white gap-2">
+            <.icon name="hero-bell" class="text-md" />
+            <div class="flex flex-col items-start gap-2">
+              <p class="font-semibold text-md">
+                Notifications
+              </p>
+              <p class="text-xs text-gray-500 dark:text-gray-400">
+                You have {length(@notifications)} notifications!
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            phx-click="close-notifications"
+            class="text-gray-400 hover:text-gray-600
+                  dark:hover:text-gray-200 hover:text-blue-500 hover:rounded-md hover:bg-blue-100 p-1 dark:hover:text-gray-900"
+          >
+            ✕
+          </button>
+        </div>
+
+        <%= for notification <- @notifications do %>
+          <div class="flex gap-3 p-4 border-b border-gray-200 dark:border-gray-950 dark:text-white hover:bg-blue-50 dark:hover:bg-gray-800 transition">
+            <div class="bg-red-200 rounded-full px-1 py-1 shadow-sm border flex items-center">
+              <.icon name="hero-envelope" class="text-sm" />
+            </div>
+            <div class="dark:text-white flex justify-between">
+              <div class="flex flex-col">
+                <span class="text-sm font-semibold"><%= notification.type %></span>
+                <span class="truncate text-xs text-gray-500 dark:text-gray-400"><%= notification.message %></span>
+              </div>
+              <div class="flex flex-col gap-1 items-center">
+                <span class="text-xs font-semibold"><%= Calendar.strftime(notification.inserted_at, "%H:%M") %></span>
+                <span class="relative flex size-3">
+                  <span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-sky-400 opacity-75"></span>
+                  <span class="relative inline-flex size-3 rounded-full bg-sky-500"></span>
+                </span>
+              </div>
+            </div>
+          </div>
+        <% end %>
+        <div class="w-full flex justify-center p-3">
+          <button type="button" class="underline text-xs hover:text-blue-500 hover:cursor-pointer">
+          <.icon name="hero-chevron-double-down" />
+          View all notifications</button>
+        </div>
+      </div>
+    </div>
+    <% end %>
+    """
+  end
 end
