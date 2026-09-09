@@ -218,8 +218,28 @@ end
 def get_notifications_by_user(user_id) do
   from(nt in NotificationTicket,
   where: nt.user_id == ^user_id,
-  order_by: [desc: nt.inserted_at])
+  order_by: [desc: nt.inserted_at],
+  limit: 3)
   |> Repo.all()
+end
+
+def get_all_notification_by_user(user_id) do
+  from(nt in NotificationTicket,
+  where: nt.user_id == ^user_id,
+  order_by: [desc: nt.inserted_at])
+    |> Repo.all()
+end
+
+def read_notification(ticket_id) do
+  ticket = Repo.get!(NotificationTicket, ticket_id)
+
+  if is_nil(ticket.read_at) do
+    ticket
+      |> NotificationTicket.changeset(%{read_at: DateTime.utc_now()})
+      |> Repo.update()
+  else
+    {:ok, ticket}
+  end
 end
 
 end

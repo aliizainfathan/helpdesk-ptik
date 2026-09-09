@@ -4,6 +4,7 @@ defmodule HelpdeskPtikWeb.Layouts do
   used by your application.
   """
   use HelpdeskPtikWeb, :html
+  alias HelpdeskPtikWeb.Helper.Style
 
   # Embed all files in layouts/* within this module.
   # The default root.html.heex file contains the HTML
@@ -333,7 +334,7 @@ defmodule HelpdeskPtikWeb.Layouts do
       >
         <.icon name="hero-bell" class="size-5" />
 
-        <%= if( @notifications != []) do %>
+        <%= if Enum.any?(@notifications, fn n -> is_nil(n.read_at) end) do %>
           <span
             class="absolute right-2 top-2 size-1.5 rounded-full bg-red-500"
           >
@@ -369,6 +370,7 @@ defmodule HelpdeskPtikWeb.Layouts do
   <.notifications
     notifications={@notifications}
     show_notifications={@show_notifications}
+    show_all_notifications={@show_all_notifications}
   />
   """
   end
@@ -405,7 +407,7 @@ defmodule HelpdeskPtikWeb.Layouts do
                 Notifications
               </p>
               <p class="text-xs text-gray-500 dark:text-gray-400">
-                You have {length(@notifications)} notifications!
+                You have {Enum.count(@notifications, fn n -> is_nil(n.read_at) end)} unread notifications!
               </p>
             </div>
           </div>
@@ -420,30 +422,70 @@ defmodule HelpdeskPtikWeb.Layouts do
           </button>
         </div>
 
-        <%= for notification <- @notifications do %>
-          <div class="flex gap-3 p-4 border-b border-gray-200 dark:border-gray-950 dark:text-white hover:bg-blue-50 dark:hover:bg-gray-800 transition">
-            <div class="bg-red-200 rounded-full px-1 py-1 shadow-sm border flex items-center">
-              <.icon name="hero-envelope" class="text-sm" />
+        <%
+          display_notifications =
+            if @show_all_notifications do
+              @notifications
+            else
+              Enum.take(@notifications, 3)
+            end
+          %>
+
+        <%= for notification <- display_notifications do %>
+          <button
+            type="button"
+            phx-click="read-notification"
+            phx-value-id={notification.id}
+            phx-value-ticket-id={notification.ticket_id}
+          class="grid grid-cols-[48px_minmax(0,1fr)_48px] items-center gap-3
+           min-h-20 border-b border-gray-200 p-4
+           dark:border-gray-950 dark:text-white
+           transition hover:bg-blue-50 dark:hover:bg-gray-800">
+
+            <div class={["flex size-10 shrink-0 items-center justify-center
+             rounded-full border shadow-sm", Style.notification_bg_color(notification.type)]}>
+              <.icon name={Style.icon_notification(notification.type)} class="text-sm" />
             </div>
-            <div class="dark:text-white flex justify-between">
-              <div class="flex flex-col">
-                <span class="text-sm font-semibold"><%= notification.type %></span>
-                <span class="truncate text-xs text-gray-500 dark:text-gray-400"><%= notification.message %></span>
-              </div>
-              <div class="flex flex-col gap-1 items-center">
-                <span class="text-xs font-semibold"><%= Calendar.strftime(notification.inserted_at, "%H:%M") %></span>
-                <span class="relative flex size-3">
-                  <span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-sky-400 opacity-75"></span>
-                  <span class="relative inline-flex size-3 rounded-full bg-sky-500"></span>
-                </span>
-              </div>
+            <div class="min-w-0 items-start">
+              <p class="truncate text-sm font-semibold">
+                <%= notification.type %>
+              </p>
+
+              <p class="truncate text-xs text-gray-500 dark:text-gray-400">
+                <%= notification.message %>
+              </p>
             </div>
-          </div>
+
+            <div class="flex flex-col items-center justify-center gap-2">
+              <span class="whitespace-nowrap text-xs font-semibold">
+                <%= Calendar.strftime(notification.inserted_at, "%H:%M") %>
+              </span>
+
+              <%= if is_nil(notification.read_at) do %>
+              <span class="relative flex size-3">
+                <span
+                  class="absolute inline-flex size-full animate-ping
+                        rounded-full bg-sky-400 opacity-75"
+                ></span>
+
+                <span
+                  class="relative inline-flex size-3 rounded-full bg-sky-500"
+                ></span>
+              </span>
+              <% end %>
+            </div>
+          </button>
         <% end %>
         <div class="w-full flex justify-center p-3">
-          <button type="button" class="underline text-xs hover:text-blue-500 hover:cursor-pointer">
-          <.icon name="hero-chevron-double-down" />
-          View all notifications</button>
+          <%= if (@show_all_notifications) do %>
+            <button type="button" phx-click="all-notifications" class="underline text-xs hover:text-blue-500 hover:cursor-pointer">
+            <.icon name="hero-chevron-double-up" />
+            Show less</button>
+          <% else %>
+            <button type="button" phx-click="all-notifications" class="underline text-xs hover:text-blue-500 hover:cursor-pointer">
+            <.icon name="hero-chevron-double-down" />
+            View all notifications</button>
+          <% end %>
         </div>
       </div>
     </div>

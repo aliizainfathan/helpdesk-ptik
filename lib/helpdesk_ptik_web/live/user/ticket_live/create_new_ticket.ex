@@ -26,11 +26,16 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.CreateNewTicket do
           )
        end
 
+       notification_user = Helpdesk.get_notifications_by_user(current_user.id)
+       all_notifications_user = Helpdesk.get_all_notification_by_user(current_user.id)
       {:ok,
       socket
       |> assign(:current_user, current_user)
       |> assign(:form_params, %{})
-      |> assign(:notifications, [])
+      |> assign(:notifications, notification_user)
+      |> assign(:all_notifications_user, all_notifications_user)
+      |> assign(:show_notifications, false)
+      |> assign(:show_all_notifications, false)
       |> allow_upload(:photo,
        accept: ~w(.jpg .jpeg .png .webp),
        max_entries: 1,
@@ -75,7 +80,7 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.CreateNewTicket do
         {:ok, ticket} ->
 
           notif_data = %{
-              type: "new ticket created",
+              type: "ticket_created",
               ticket_id: ticket.id,
               message: "new ticket created #{ticket.ticket_number}"}
 
@@ -140,13 +145,59 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.CreateNewTicket do
         end
       end
 
+      @impl true
+  def handle_event("notification-button", _, socket) do
+    {:noreply,
+      socket
+        |> assign(show_notifications: true)}
+  end
+
+  @impl true
+  def handle_event("close-notifications", _, socket) do
+    {:noreply,
+      socket
+        |> assign(show_notifications: false)
+    }
+  end
+
+  @impl true
+  def handle_event("read-notification", %{"id" => id, "ticket-id" => ticket_id}, socket) do
+    Helpdesk.read_notification(id)
+    {:noreply,
+      socket
+        |> push_navigate(to: ~p"/tickets/#{ticket_id}")
+    }
+  end
+
+
+  @impl true
+  def handle_event("all-notifications", _, socket) do
+    user_id = socket.assigns.current_user.id
+
+    if socket.assigns.show_all_notifications do
+      notifications = Helpdesk.get_notifications_by_user(user_id)
+      {:noreply,
+        socket
+          |> assign(:notifications, notifications)
+          |> assign(:show_all_notifications, false)}
+    else
+      notifications = Helpdesk.get_all_notification_by_user(user_id)
+      {:noreply,
+        socket
+          |> assign(:notifications, notifications)
+          |> assign(:show_all_notifications, true)}
+    end
+  end
+
+
     @impl true
     def render(assigns) do
       ~H"""
         <div class="flex min-h-screen bg-gray-50 text-gray-900 dark:bg-gray-900 dark:text-white">
           <Layouts.sidebar current_user={@current_user} />
           <div class="flex flex-col flex-1 min-w-0">
-            <Layouts.navbar title="Create New Ticket" current_user={@current_user} notifications={@notifications} />
+            <Layouts.navbar title="Create New Ticket" current_user={@current_user} notifications={@notifications}
+            show_notifications={@show_notifications} show_all_notifications={@show_all_notifications} all_notifications_user={@all_notifications_user} />
 
             <main class="flex-1 p-6 overflow-y-auto">
 

@@ -21,6 +21,8 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Detail do
     ticket_query = Helpdesk.get_ticket!(id)
     history_ticket = Helpdesk.history_ticket(id)
     messages = Helpdesk.list_ticket_messages(id)
+    notification_user = Helpdesk.get_notifications_by_user(current_user.id)
+    all_notifications_user = Helpdesk.get_all_notification_by_user(current_user.id)
 
     # update status read ticket
     Helpdesk.read_ticket_status(ticket_id)
@@ -44,7 +46,10 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Detail do
       |> assign(message: [])
       |> assign(:show_photo, false)
       |> assign(:photo_url, nil)
-      |> assign(:notifications, [])
+      |> assign(:notifications, notification_user)
+      |> assign(:all_notifications_user, all_notifications_user)
+      |> assign(:show_notifications, false)
+      |> assign(:show_all_notifications, false)
     }
   end
 
@@ -68,7 +73,7 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Detail do
       case Helpdesk.create_ticket_message(attrs) do
         {:ok, ticket_message} ->
 
-          notif_data = %{type: "ticket_status_updated",
+          notif_data = %{type: "new_messages",
             ticket_id: ticket_id,
             message: "New Message from technician #{socket.assigns.current_user.name}"}
 
@@ -146,6 +151,50 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Detail do
   }
   end
 
+    @impl true
+  def handle_event("notification-button", _, socket) do
+    {:noreply,
+      socket
+        |> assign(show_notifications: true)}
+  end
+
+  @impl true
+  def handle_event("close-notifications", _, socket) do
+    {:noreply,
+      socket
+        |> assign(show_notifications: false)
+    }
+  end
+
+  @impl true
+  def handle_event("read-notification", %{"id" => id, "ticket-id" => ticket_id}, socket) do
+    Helpdesk.read_notification(id)
+    {:noreply,
+      socket
+        |> push_navigate(to: ~p"/tickets/#{ticket_id}")
+    }
+  end
+
+
+  @impl true
+  def handle_event("all-notifications", _, socket) do
+    user_id = socket.assigns.current_user.id
+
+    if socket.assigns.show_all_notifications do
+      notifications = Helpdesk.get_notifications_by_user(user_id)
+      {:noreply,
+        socket
+          |> assign(:notifications, notifications)
+          |> assign(:show_all_notifications, false)}
+    else
+      notifications = Helpdesk.get_all_notification_by_user(user_id)
+      {:noreply,
+        socket
+          |> assign(:notifications, notifications)
+          |> assign(:show_all_notifications, true)}
+    end
+  end
+
   @impl true
   def handle_info({:new_message, message}, socket) do
     message = Repo.preload(message, :user)
@@ -172,7 +221,8 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Detail do
        <Layouts.sidebar current_user={@current_user} />
 
         <div class="flex min-w-0 flex-1 flex-col">
-           <Layouts.navbar title="Detail Ticket" current_user={@current_user} notifications={@notifications} />
+           <Layouts.navbar title="Detail Ticket" current_user={@current_user} notifications={@notifications}
+           show_notifications={@show_notifications} show_all_notifications={@show_all_notifications} all_notifications_user={@all_notifications_user} />
           <main class="flex-1 overflow-y-auto p-6">
 
           <!-- Breadcrumb -->

@@ -33,14 +33,15 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Index do
         end
 
       tickets = Helpdesk.list_ticket_technician(current_user.id)
-      notification_user = Helpdesk.get_notifications_by_user(current_user.id)
+      all_notifications_user = Helpdesk.get_all_notification_by_user(current_user.id)
 
       {:ok,
       socket
       |> assign(:current_user, current_user)
       |> assign(:tickets, tickets)
-      |> assign(:notifications, notification_user)
+      |> assign(:notifications, all_notifications_user)
       |> assign(:show_notifications, false)
+      |> assign(:show_all_notifications, false)
       }
 
   end
@@ -58,6 +59,34 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Index do
       socket
         |> assign(show_notifications: false)
     }
+  end
+
+  @impl true
+  def handle_event("read-notification", %{"id" => id, "ticket-id" => ticket_id}, socket) do
+    Helpdesk.read_notification(id)
+    {:noreply,
+      socket
+        |> push_navigate(to: ~p"/tickets/#{ticket_id}")
+    }
+  end
+
+
+  @impl true
+  def handle_event("all-notifications", _, socket) do
+    user_id = socket.assigns.current_user.id
+    notifications = Helpdesk.get_all_notification_by_user(user_id)
+
+    if socket.assigns.show_all_notifications do
+      {:noreply,
+        socket
+          |> assign(:notifications, notifications)
+          |> assign(:show_all_notifications, false)}
+    else
+      {:noreply,
+        socket
+          |> assign(:notifications, notifications)
+          |> assign(:show_all_notifications, true)}
+    end
   end
 
   @impl true
@@ -86,7 +115,7 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Index do
       <div class="flex min-w-0 flex-1 flex-col">
 
         <Layouts.navbar title="Tickets" current_user={@current_user} notifications={@notifications}
-        show_notifications={@show_notifications} />
+        show_notifications={@show_notifications} show_all_notifications={@show_all_notifications} />
 
         <main class="flex-1 overflow-y-auto p-6">
 

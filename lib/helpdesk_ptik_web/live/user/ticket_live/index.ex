@@ -21,7 +21,8 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Index do
         end
 
       tickets = Helpdesk.list_tickets_user(current_user.id)
-
+      notification_user = Helpdesk.get_notifications_by_user(current_user.id)
+      all_notifications_user = Helpdesk.get_all_notification_by_user(current_user.id)
        if connected?(socket) do
           Phoenix.PubSub.subscribe(
             HelpdeskPtik.PubSub,
@@ -29,11 +30,17 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Index do
           )
        end
 
+       IO.inspect(notification_user, label: "===INI MERUPAKAN DATA NOTIF ALL USERS===")
+
       {:ok,
       socket
       |> assign(:current_user, current_user)
       |> assign(:tickets, tickets)
-      |> assign(:notifications, [])}
+      |> assign(:notifications, notification_user)
+      |> assign(:all_notifications_user, all_notifications_user)
+      |> assign(:show_notifications, false)
+      |> assign(:show_all_notifications, false)
+    }
 
   end
 
@@ -47,6 +54,48 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Index do
   }
   end
 
+  @impl true
+  def handle_event("notification-button", _, socket) do
+    {:noreply,
+      socket
+        |> assign(show_notifications: true)}
+  end
+
+  @impl true
+  def handle_event("close-notifications", _, socket) do
+    {:noreply,
+      socket
+        |> assign(show_notifications: false)
+    }
+  end
+
+  @impl true
+  def handle_event("read-notification", %{"id" => id, "ticket-id" => ticket_id}, socket) do
+    Helpdesk.read_notification(id)
+    {:noreply,
+      socket
+        |> push_navigate(to: ~p"/tickets/#{ticket_id}")
+    }
+  end
+
+  @impl true
+  def handle_event("all-notifications", _, socket) do
+    user_id = socket.assigns.current_user.id
+
+    if socket.assigns.show_all_notifications do
+      notifications = Helpdesk.get_notifications_by_user(user_id)
+      {:noreply,
+        socket
+          |> assign(:notifications, notifications)
+          |> assign(:show_all_notifications, false)}
+    else
+      notifications = Helpdesk.get_all_notification_by_user(user_id)
+      {:noreply,
+        socket
+          |> assign(:notifications, notifications)
+          |> assign(:show_all_notifications, true)}
+    end
+  end
 
   @impl true
   def render(assigns) do
@@ -57,7 +106,8 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Index do
 
       <div class="flex min-w-0 flex-1 flex-col">
 
-        <Layouts.navbar title="Tickets" current_user={@current_user} notifications={@notifications} />
+        <Layouts.navbar title="Tickets" current_user={@current_user} notifications={@notifications}
+        show_notifications={@show_notifications} show_all_notifications={@show_all_notifications} all_notifications_user={@all_notifications_user} />
 
         <main class="flex-1 overflow-y-auto p-6">
 
