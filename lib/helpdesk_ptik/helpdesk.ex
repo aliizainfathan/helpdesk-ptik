@@ -55,6 +55,25 @@ defmodule HelpdeskPtik.Helpdesk do
     |> Repo.all()
   end
 
+  def get_ticket_after_update(ticket_id) do
+     from(t in Ticket,
+      join: c in Category,
+      on: c.id == t.category_id,
+      where: t.id == ^ticket_id,
+      select: %{
+        id: t.id,
+        ticket_number: t.ticket_number,
+        title: t.title,
+        description: t.description,
+        status: t.status,
+        priority: t.priority,
+        category_id: c.name,
+        created_at: t.inserted_at
+      }
+      )
+      |> Repo.one()
+  end
+
   def get_ticket!(id) do
     from(c in Category,
       join: t in Ticket,
@@ -240,6 +259,12 @@ def read_notification(ticket_id) do
   else
     {:ok, ticket}
   end
+end
+
+def delete_notification(id) do
+  notification = Repo.get!(NotificationTicket, id)
+  notification
+    |> Repo.delete()
 end
 
 end

@@ -48,6 +48,8 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Detail do
       |> assign(:all_notifications_user,all_notifications_user)
       |> assign(:show_notifications, false)
       |> assign(:show_all_notifications, false)
+      |> assign(:show_modal_delete, false)
+      |> assign(:delete_notification_id, nil)
     }
   end
 
@@ -157,6 +159,42 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Detail do
     end
   end
 
+  @impl true
+  def handle_event("modal_delete_notification", %{"id" => id}, socket) do
+    {:noreply, socket
+    |> assign(:show_modal_delete, true)
+    |> assign(:delete_notification_id, id)}
+  end
+
+  @impl true
+  def handle_event("cancel", _,socket) do
+    {:noreply,
+      socket
+        |> assign(:show_modal_delete, false)
+        |> assign(:delete_notification_id, nil)}
+  end
+
+  @impl true
+  def handle_event("delete_notification", _, socket) do
+    notification_id = String.to_integer(socket.assigns.delete_notification_id)
+    case Helpdesk.delete_notification(notification_id) do
+      {:ok, _notification} ->
+      {:noreply,
+       socket
+       |> update(:notifications, fn notifications ->
+         Enum.reject(notifications, fn notification ->
+           notification.id == notification_id
+         end)
+       end)
+       |> assign(:show_modal_delete, false)
+       |> assign(:delete_notification_id, nil)
+       |> put_flash(:info, "Delete notification successfully.")}
+
+    {:error, _changeset} ->
+      {:noreply,
+       put_flash(socket, :error, "Gagal menghapus notifikasi")}
+    end
+  end
 
   @impl true
    def handle_info({:new_message, message}, socket) do
@@ -485,6 +523,7 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Detail do
           </div>
       <% end %>
       <Layouts.flash_group flash={@flash} />
+      <Layouts.modal_delete show_modal_delete={@show_modal_delete} />
     """
   end
 end

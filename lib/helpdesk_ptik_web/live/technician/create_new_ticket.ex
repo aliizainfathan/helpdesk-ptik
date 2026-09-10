@@ -35,6 +35,8 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.CreateNewTicket do
       |> assign(:all_notifications_user, all_notifications_user)
       |> assign(:show_notifications, false)
       |> assign(:show_all_notifications, false)
+      |> assign(:show_modal_delete, false)
+      |> assign(:delete_notification_id, nil)
       |> allow_upload(:photo,
        accept: ~w(.jpg .jpeg .png .webp),
        max_entries: 1,
@@ -163,7 +165,7 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.CreateNewTicket do
     Helpdesk.read_notification(id)
     {:noreply,
       socket
-        |> push_navigate(to: ~p"/tickets/#{ticket_id}")
+        |> push_navigate(to: ~p"/technician/tickets/#{ticket_id}")
     }
   end
 
@@ -183,6 +185,43 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.CreateNewTicket do
         socket
           |> assign(:notifications, notifications)
           |> assign(:show_all_notifications, true)}
+    end
+  end
+
+  @impl true
+  def handle_event("modal_delete_notification", %{"id" => id}, socket) do
+    {:noreply, socket
+    |> assign(:show_modal_delete, true)
+    |> assign(:delete_notification_id, id)}
+  end
+
+  @impl true
+  def handle_event("cancel", _,socket) do
+    {:noreply,
+      socket
+        |> assign(:show_modal_delete, false)
+        |> assign(:delete_notification_id, nil)}
+  end
+
+  @impl true
+  def handle_event("delete_notification", _, socket) do
+    notification_id = String.to_integer(socket.assigns.delete_notification_id)
+    case Helpdesk.delete_notification(notification_id) do
+      {:ok, _notification} ->
+      {:noreply,
+       socket
+       |> update(:notifications, fn notifications ->
+         Enum.reject(notifications, fn notification ->
+           notification.id == notification_id
+         end)
+       end)
+       |> assign(:show_modal_delete, false)
+       |> assign(:delete_notification_id, nil)
+       |> put_flash(:info, "Delete notification successfully.")}
+
+    {:error, _changeset} ->
+      {:noreply,
+       put_flash(socket, :error, "Gagal menghapus notifikasi")}
     end
   end
 
@@ -519,6 +558,7 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.CreateNewTicket do
             </main>
           </div>
         </div>
+        <Layouts.modal_delete show_modal_delete={@show_modal_delete} />
       """
     end
 end

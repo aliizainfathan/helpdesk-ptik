@@ -21,8 +21,8 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Index do
         end
 
       tickets = Helpdesk.list_tickets_user(current_user.id)
-      notification_user = Helpdesk.get_notifications_by_user(current_user.id)
       all_notifications_user = Helpdesk.get_all_notification_by_user(current_user.id)
+
        if connected?(socket) do
           Phoenix.PubSub.subscribe(
             HelpdeskPtik.PubSub,
@@ -30,28 +30,24 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Index do
           )
        end
 
-       IO.inspect(notification_user, label: "===INI MERUPAKAN DATA NOTIF ALL USERS===")
+       if connected?(socket) do
+          Phoenix.PubSub.subscribe(
+            HelpdeskPtik.PubSub,
+            "user:#{socket.assigns.current_scope.user.id}"
+          )
+       end
 
       {:ok,
       socket
       |> assign(:current_user, current_user)
       |> assign(:tickets, tickets)
-      |> assign(:notifications, notification_user)
-      |> assign(:all_notifications_user, all_notifications_user)
+      |> assign(:notifications, all_notifications_user)
       |> assign(:show_notifications, false)
       |> assign(:show_all_notifications, false)
+      |> assign(:show_modal_delete, false)
+      |> assign(:delete_notification_id, nil)
     }
 
-  end
-
-  @impl true
-  def handle_info({:notifications, notifications}, socket) do
-    {:noreply,
-      socket
-      |> update(:notifications, fn notifications_info ->
-        [notifications | notifications_info]
-      end)
-  }
   end
 
   @impl true
@@ -98,6 +94,68 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Index do
   end
 
   @impl true
+  def handle_event("modal_delete_notification", %{"id" => id}, socket) do
+    {:noreply, socket
+    |> assign(:show_modal_delete, true)
+    |> assign(:delete_notification_id, id)}
+  end
+
+  @impl true
+  def handle_event("cancel", _,socket) do
+    {:noreply,
+      socket
+        |> assign(:show_modal_delete, false)
+        |> assign(:delete_notification_id, nil)}
+  end
+
+  @impl true
+  def handle_event("delete_notification", _, socket) do
+    notification_id = String.to_integer(socket.assigns.delete_notification_id)
+    case Helpdesk.delete_notification(notification_id) do
+      {:ok, _notification} ->
+      {:noreply,
+       socket
+       |> update(:notifications, fn notifications ->
+         Enum.reject(notifications, fn notification ->
+           notification.id == notification_id
+         end)
+       end)
+       |> assign(:show_modal_delete, false)
+       |> assign(:delete_notification_id, nil)
+       |> put_flash(:info, "Delete notification successfully.")}
+
+    {:error, _changeset} ->
+      {:noreply,
+       put_flash(socket, :error, "Gagal menghapus notifikasi")}
+    end
+  end
+
+  @impl true
+  def handle_info({:notifications, notifications}, socket) do
+    {:noreply,
+      socket
+      |> update(:notifications, fn notifications_info ->
+        [notifications | notifications_info]
+      end)
+  }
+  end
+
+  @impl true
+  def handle_info({:list_ticket_updated, updated_ticket}, socket) do
+    {:noreply,
+    socket
+      |> update(:tickets, fn tickets ->
+        Enum.map(tickets, fn ticket ->
+          if ticket.id == updated_ticket.id do
+            updated_ticket
+          else
+            ticket
+          end
+        end)
+    end)}
+  end
+
+  @impl true
   def render(assigns) do
     ~H"""
     <div class="flex min-h-screen bg-gray-50 text-gray-900 dark:bg-gray-900 dark:text-white">
@@ -107,7 +165,7 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Index do
       <div class="flex min-w-0 flex-1 flex-col">
 
         <Layouts.navbar title="Tickets" current_user={@current_user} notifications={@notifications}
-        show_notifications={@show_notifications} show_all_notifications={@show_all_notifications} all_notifications_user={@all_notifications_user} />
+        show_notifications={@show_notifications} show_all_notifications={@show_all_notifications} />
 
         <main class="flex-1 overflow-y-auto p-6">
 
@@ -280,6 +338,7 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Index do
       </div>
     </div>
     <Layouts.flash_group flash={@flash} />
+    <Layouts.modal_delete show_modal_delete={@show_modal_delete} />
     """
   end
 end

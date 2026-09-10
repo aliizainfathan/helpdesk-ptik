@@ -432,29 +432,33 @@ defmodule HelpdeskPtikWeb.Layouts do
           %>
 
         <%= for notification <- display_notifications do %>
-          <button
-            type="button"
-            phx-click="read-notification"
-            phx-value-id={notification.id}
-            phx-value-ticket-id={notification.ticket_id}
-          class="grid grid-cols-[48px_minmax(0,1fr)_48px] items-center gap-3
+          <div
+          class="group grid grid-cols-[48px_minmax(0,1fr)_38px] items-center gap-3
            min-h-20 border-b border-gray-200 p-4
            dark:border-gray-950 dark:text-white
-           transition hover:bg-blue-50 dark:hover:bg-gray-800">
+           transition hover:bg-blue-50 dark:hover:bg-gray-800 overflow-x-auto">
 
             <div class={["flex size-10 shrink-0 items-center justify-center
              rounded-full border shadow-sm", Style.notification_bg_color(notification.type)]}>
               <.icon name={Style.icon_notification(notification.type)} class="text-sm" />
             </div>
-            <div class="min-w-0 items-start">
+
+            <!-- content -->
+
+            <button
+            type="button"
+            phx-click="read-notification"
+            phx-value-id={notification.id}
+            phx-value-ticket-id={notification.ticket_id}
+            class="min-w-0 w-full flex flex-col items-start">
               <p class="truncate text-sm font-semibold">
                 <%= notification.type %>
               </p>
 
-              <p class="truncate text-xs text-gray-500 dark:text-gray-400">
+              <p class="text-left text-xs text-gray-500 dark:text-gray-400">
                 <%= notification.message %>
               </p>
-            </div>
+            </button>
 
             <div class="flex flex-col items-center justify-center gap-2">
               <span class="whitespace-nowrap text-xs font-semibold">
@@ -473,9 +477,20 @@ defmodule HelpdeskPtikWeb.Layouts do
                 ></span>
               </span>
               <% end %>
+
+               <!-- button delete -->
+              <button
+              type="button"
+              phx-click="modal_delete_notification"
+              phx-value-id={notification.id}
+              class="invisible opacity-0 group-hover:opacity-100 group-hover:visible
+              hover:text-red-500">
+                <.icon name="hero-trash" class="size-4" />
+              </button>
             </div>
-          </button>
+          </div>
         <% end %>
+
         <div class="w-full flex justify-center p-3">
           <%= if (@show_all_notifications) do %>
             <button type="button" phx-click="all-notifications" class="underline text-xs hover:text-blue-500 hover:cursor-pointer">
@@ -490,6 +505,31 @@ defmodule HelpdeskPtikWeb.Layouts do
       </div>
     </div>
     <% end %>
+    """
+  end
+
+  def modal_delete(assigns) do
+    ~H"""
+      <%= if @show_modal_delete do %>
+        <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-6">
+          <div class="relative w-full max-w-md overflow-hidden
+               rounded-lg bg-white shadow-2xl
+               dark:bg-gray-900 flex justify-center p-6">
+            <div class="bg-white flex flex-col justify-center items-center gap-2">
+              <div class="flex size-14 justify-center shrink-0 items-center bg-red-200 rounded-full">
+                <.icon name="hero-trash" class="text-red-500 size-13" />
+              </div>
+
+              <p class="font-bold text-lg">Delete Alert!</p>
+              <p class="text-sm text-center">Are you sure you want to delete this notification?, This action cannot be undone.</p>
+              <div class="w-full gap-2 flex justify-center">
+                <button type="button" phx-click="cancel" class="flex-1 bg-gray-100 rounded-sm shadow-md p-2 hover:bg-gray-200">Cancel</button>
+                <button type="button" phx-click="delete_notification" class="flex-1 bg-red-400 rounded-sm shadow-md p-2 hover:bg-red-500">Yes</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      <% end %>
     """
   end
 end

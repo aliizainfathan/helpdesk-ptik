@@ -50,6 +50,8 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Detail do
       |> assign(:all_notifications_user, all_notifications_user)
       |> assign(:show_notifications, false)
       |> assign(:show_all_notifications, false)
+      |> assign(:show_modal_delete, false)
+      |> assign(:delete_notification_id, nil)
     }
   end
 
@@ -97,39 +99,82 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Detail do
 
   @impl true
   def handle_event("button_status", %{"value" => value}, socket) do
+    ticket_id = socket.assigns.ticket_id
     old_status = socket.assigns.ticket.status
-    ticket = socket.assigns.ticket_id
+    user_id = socket.assigns.ticket.user_id
 
-    case Helpdesk.update_status_ticket(ticket, value) do
-      {:ok, _ticket} ->
-         case Helpdesk.add_history_ticket(ticket, %{
-          action: "technician",
-            old_value: old_status,
-            new_value: value,
-            user_id: socket.assigns.current_user.id,
-            description: "Update status ticket #{old_status} => #{value}"
+    notif_data =
+      case old_status do
+        "open" ->
+          %{
+            type: "ticket_status_updated",
+            ticket_id: ticket_id,
+            message: "Ticket status updated to #{value}."
           }
 
-        ) do
-          {:ok, _history} ->
-            IO.inspect("MASUK HISTORY TICKET ========")
-            activities = Helpdesk.history_ticket(ticket)
-            updated_ticket = Helpdesk.get_ticket!(socket.assigns.ticket_id)
-            {:noreply,
-              socket
-                |> assign(:ticket, updated_ticket)
-                |> assign(activities: activities)
-                |> put_flash(:info, "Status ticket berhasil diubah!")
-            }
+        "on_progress" ->
+          %{
+            type: "ticket_status_completed",
+            ticket_id: ticket_id,
+            message: "Ticket has been resolved"
+          }
 
-          {:error, _changeset} -> {:noreply, socket}
+        _ ->
+          %{
+            type: "ticket_status_updated",
+            ticket_id: ticket_id,
+            message: "Ticket status updated to #{value}."
+          }
+      end
+
+    case Helpdesk.update_status_ticket(ticket_id, value) do
+      {:ok, _updated_ticket} ->
+
+        updated_ticket = Helpdesk.get_ticket_after_update(ticket_id)
+
+        Phoenix.PubSub.broadcast(HelpdeskPtik.PubSub, "user:#{user_id}", {:list_ticket_updated, updated_ticket})
+        # save notification
+        case Helpdesk.insert_notifications(notif_data, user_id) do
+          {:ok, notification} ->
+            IO.inspect(notification, label: "NOTIFICATION")
+            Phoenix.PubSub.broadcast(HelpdeskPtik.PubSub, HelperTask.notifications_user(socket.assigns.ticket.user_id),
+              {:notifications, notification})
+
+          {:error, changeset} ->
+            IO.inspect(changeset, label: "NOTIFICATION ERROR")
         end
 
-      _ ->
+        # Simpan history
+        case Helpdesk.add_history_ticket(ticket_id, %{
+          action: "technician",
+          old_value: old_status,
+          new_value: value,
+          user_id: socket.assigns.current_user.id,
+          description: "Update status ticket #{old_status} => #{value}"
+        }) do
+          {:ok, _history} ->
+            IO.inspect("HISTORY BERHASIL")
+
+          {:error, changeset} ->
+            IO.inspect(changeset, label: "HISTORY ERROR")
+        end
+
+        # read new data ticket
+        updated_ticket = Helpdesk.get_ticket!(ticket_id)
+        activities = Helpdesk.history_ticket(ticket_id)
+
         {:noreply,
         socket
-          |> put_flash(:error, "Gagal memperbarui status ticket!")
-      }
+        |> assign(:ticket, updated_ticket)
+        |> assign(:activities, activities)
+        |> put_flash(:info, "Status ticket berhasil diubah!")}
+
+      {:error, changeset} ->
+        IO.inspect(changeset, label: "UPDATE STATUS ERROR")
+
+        {:noreply,
+        socket
+        |> put_flash(:error, "Gagal memperbarui status ticket!")}
     end
   end
 
@@ -171,7 +216,7 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Detail do
     Helpdesk.read_notification(id)
     {:noreply,
       socket
-        |> push_navigate(to: ~p"/tickets/#{ticket_id}")
+        |> push_navigate(to: ~p"/technician/tickets/#{ticket_id}")
     }
   end
 
@@ -192,6 +237,43 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Detail do
         socket
           |> assign(:notifications, notifications)
           |> assign(:show_all_notifications, true)}
+    end
+  end
+
+  @impl true
+  def handle_event("modal_delete_notification", %{"id" => id}, socket) do
+    {:noreply, socket
+    |> assign(:show_modal_delete, true)
+    |> assign(:delete_notification_id, id)}
+  end
+
+  @impl true
+  def handle_event("cancel", _,socket) do
+    {:noreply,
+      socket
+        |> assign(:show_modal_delete, false)
+        |> assign(:delete_notification_id, nil)}
+  end
+
+  @impl true
+  def handle_event("delete_notification", _, socket) do
+    notification_id = String.to_integer(socket.assigns.delete_notification_id)
+    case Helpdesk.delete_notification(notification_id) do
+      {:ok, _notification} ->
+      {:noreply,
+       socket
+       |> update(:notifications, fn notifications ->
+         Enum.reject(notifications, fn notification ->
+           notification.id == notification_id
+         end)
+       end)
+       |> assign(:show_modal_delete, false)
+       |> assign(:delete_notification_id, nil)
+       |> put_flash(:info, "Delete notification successfully.")}
+
+    {:error, _changeset} ->
+      {:noreply,
+       put_flash(socket, :error, "Gagal menghapus notifikasi")}
     end
   end
 
@@ -513,7 +595,7 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Detail do
                         class="w-full h-full object-cover"
                       />
 
-                      <div class="flex justify-between p-3 bg-white font-semibold text-sm dark:bg-gray-950 dark:border-gray-800">
+                      <div class="flex justify-between p-1 bg-white font-semibold text-sm dark:bg-gray-950 dark:border-gray-800">
                         <p>
                           <%= Path.basename(@ticket.photo_key) %>
                         </p>
