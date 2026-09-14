@@ -6,68 +6,255 @@ defmodule HelpdeskPtikWeb.UserLive.Login do
   @impl true
   def render(assigns) do
     ~H"""
-    <Layouts.app flash={@flash} current_scope={@current_scope}>
-      <div class="mx-auto max-w-sm space-y-4">
-        <div class="text-center">
-          <.header>
-            <p>Log in</p>
-            <:subtitle>
-              <%= if @current_scope do %>
-                You need to reauthenticate to perform sensitive actions on your account.
-              <% else %>
-                Don't have an account? <.link
-                  navigate={~p"/users/register"}
-                  class="font-semibold text-brand hover:underline"
-                  phx-no-format
-                >Sign up</.link> for an account now.
-              <% end %>
-            </:subtitle>
-          </.header>
-        </div>
+      <div class="relative min-h-screen overflow-x-hidden bg-slate-100 lg:h-screen lg:overflow-hidden">
+        <!-- decoration -->
+         <div
+              class="pointer-events-none absolute -left-32 -top-32
+                    size-[420px] rounded-full
+                    bg-blue-100/50"
+            >
+            </div>
+          <div
+            class="pointer-events-none absolute -right-32 -top-40
+                  size-[500px] rounded-full
+                  bg-blue-100/60"
+          >
 
-        <div :if={local_mail_adapter?()} class="alert alert-info">
-          <.icon name="hero-information-circle" class="size-6 shrink-0" />
-          <div>
-            <p>You are running the local mail adapter.</p>
-            <p>
-              To see sent emails, visit <.link href="/dev/mailbox" class="underline">the mailbox page</.link>.
-            </p>
+          <div
+            class="pointer-events-none absolute -bottom-40 -left-20
+                  size-[400px] rounded-full
+                  bg-blue-50"
+          >
+          </div>
+
+          <div
+            class="pointer-events-none absolute -bottom-32 -right-32
+                  size-[450px] rounded-full
+                  bg-blue-100/40"
+          >
+          </div>
+
+           <div
+            class="pointer-events-none absolute -bottom-130 right-290
+                  size-[450px] rounded-full
+                  bg-blue-100/40"
+          >
+          </div>
+
+          <div
+            class="pointer-events-none absolute -left-220 -bottom-160
+                  size-[450px] rounded-full
+                  bg-blue-100/40"
+          >
+          </div>
+
+          </div>
+          <div
+            class="pointer-events-none absolute right-[38%] top-10
+                  grid grid-cols-5 gap-3 opacity-50"
+          >
+            <%= for _ <- 1..25 do %>
+              <span class="size-1.5 rounded-full bg-blue-200"></span>
+            <% end %>
+          </div>
+
+        <div class="relative z-10 min-h-screen lg:grid lg:grid-cols-2">
+          <!--- content information --->
+          <div class="flex min-h-screen items-center px-6 py-6 sm:px-10 lg:px-6 xl:px-16">
+            <div class="mx-auto w-full max-w-2xl">
+              <div class="flex items-center gap-4">
+                  <div
+                    class="flex size-12 items-center justify-center
+                          rounded-2xl bg-blue-600
+                          shadow-lg shadow-blue-600/20"
+                  >
+                    <.icon name="hero-lifebuoy" class="size-8 text-white" />
+                  </div>
+
+                  <div>
+                    <h2 class="text-xl font-bold tracking-tight text-blue-950">
+                      Helpdesk <span class="text-blue-600">PTIK</span>
+                    </h2>
+
+                    <p class="text-sm font-medium text-slate-500">
+                      UPT TIK PUSAT KOMPUTER - UTM
+                    </p>
+                  </div>
+                </div>
+                <div>
+                  <div class="mt-2">
+                    <h1 class="mt-4 text-5xl font-bold leading-tight text-blue-950 sm:text-3xl">
+                      Selamat Datang di
+                      <span class="block text-blue-600">
+                        Helpdesk PTIK
+                      </span>
+                    </h1>
+
+                    <p class="mt-3 max-w-sm text-base leading-7 text-slate-500 sm:text-md">
+                      Solusi cepat dan mudah untuk setiap kendala
+                      teknologi informasi di lingkungan
+                      Universitas Trunojoyo Madura.
+                    </p>
+                  </div>
+                  <div class="mt-4 flex justify-center gap-4 max-w-auto">
+                    <div>
+                      <div
+                        class="flex size-11 items-center justify-center
+                              rounded-2xl bg-blue-100"
+                      >
+                        <.icon name="hero-bolt" class="size-6 text-blue-600" />
+                      </div>
+
+                      <p class="mt-3 text-sm font-bold text-blue-950">
+                        Respon Cepat
+                      </p>
+
+                      <p class="mt-1 text-xs text-slate-500">
+                        Penanganan tiket dengan prioritas
+                      </p>
+                    </div>
+                    <div>
+                      <div
+                        class="flex size-11 items-center justify-center
+                              rounded-2xl bg-blue-100"
+                      >
+                        <.icon name="hero-shield-check" class="size-6 text-blue-600" />
+                      </div>
+
+                      <p class="mt-3 text-sm font-bold text-blue-950">
+                        Profesional
+                      </p>
+
+                      <p class="mt-1 text-xs text-slate-500">
+                        Oleh tim teknisi yang berpengalaman.
+                      </p>
+                    </div>
+                    <div>
+                      <div
+                        class="flex size-11 items-center justify-center
+                              rounded-2xl bg-blue-100"
+                      >
+                        <.icon name="hero-user-group" class="size-6 text-blue-600" />
+                      </div>
+
+                      <p class="mt-3 text-sm font-bold text-blue-950">
+                        Terintegrasi
+                      </p>
+
+                      <p class="mt-1 text-xs text-slate-500">
+                        Terintegrasi dengan akun kampus.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+                <div class="hidden sm:flex items-center justify-start mt-6">
+                  <img
+                    src={~p"/images/remote-worker.svg"}
+                    alt="Ilustrasi Helpdesk PTIK"
+                    class="h-auto w-full max-w-sm drop-shadow-sm"
+                  />
+                </div>
+            </div>
+          </div>
+          <!--- content login --->
+          <div class="flex items-center justify-center px-6 py-6 sm:px-10 lg:px-6 xl:px-16 border">
+            <div class="bg-white py-10 px-4 rounded-md">
+              <div class="flex items-center justify-center flex-col">
+                <div class="flex size-12 items-center justify-center
+                          rounded-2xl bg-blue-600
+                          shadow-lg shadow-blue-600/20"
+                  >
+                  <.icon name="hero-lifebuoy" class="size-8 text-white" />
+                </div>
+                <div class="flex items-center justify-center flex-col">
+                    <h2 class="text-xl font-bold tracking-tight text-blue-950">
+                      Helpdesk <span class="text-blue-600">PTIK</span>
+                    </h2>
+
+                    <p class="text-[10px] font-medium text-slate-500">
+                      UPT TIK PUSAT KOMPUTER - UTM
+                    </p>
+                </div>
+              </div>
+
+              <div class="max-w-sm mt-10">
+                <h2 class="font-bold">Masuk ke Akun Anda</h2>
+                <p class="text-xs max-w-md">Gunakan akun Google
+                Workspace Universitas Trunojoyo untuk mengakses Helpdesk PTIK.</p>
+              </div>
+
+              <div class="flex items-center border justify-center">
+                <div class="flex justify-between mt-4 rounded-full bg-blue-100 border">
+                  <img src={~p"/images/google.png"}
+                  alt="Logo Google"
+                  class="size-6"
+                  />
+                  <.icon name="hero-arrow-long-right" class="flex items-center" />
+                </div>
+              </div>
+
+              <div class="text-center">
+                <.header>
+                  <p>Log in</p>
+                  <:subtitle>
+                    <%= if @current_scope do %>
+                      You need to reauthenticate to perform sensitive actions on your account.
+                    <% else %>
+                      Don't have an account? <.link
+                        navigate={~p"/users/register"}
+                        class="font-semibold text-brand hover:underline"
+                        phx-no-format
+                      >Sign up</.link> for an account now.
+                    <% end %>
+                  </:subtitle>
+                </.header>
+              </div>
+
+              <div :if={local_mail_adapter?()} class="alert alert-info">
+                <.icon name="hero-information-circle" class="size-6 shrink-0" />
+                <div>
+                  <p>You are running the local mail adapter.</p>
+                  <p>
+                    To see sent emails, visit <.link href="/dev/mailbox" class="underline">the mailbox page</.link>.
+                  </p>
+                </div>
+              </div>
+
+              <.form
+                :let={f}
+                for={@form}
+                id="login_form_password"
+                action={~p"/users/log-in"}
+                phx-submit="submit_password"
+                phx-trigger-action={@trigger_submit}
+              >
+                <.input
+                  readonly={!!@current_scope}
+                  field={f[:email]}
+                  type="email"
+                  label="Email"
+                  autocomplete="username"
+                  spellcheck="false"
+                  required
+                />
+                <.input
+                  field={@form[:password]}
+                  type="password"
+                  label="Password"
+                  autocomplete="current-password"
+                  spellcheck="false"
+                />
+                <.button class="btn btn-primary w-full" name={@form[:remember_me].name} value="true">
+                  Log in and stay logged in <span aria-hidden="true">→</span>
+                </.button>
+                <.button class="btn btn-primary btn-soft w-full mt-2">
+                  Log in only this time
+                </.button>
+              </.form>
+            </div>
           </div>
         </div>
-        
-        <.form
-          :let={f}
-          for={@form}
-          id="login_form_password"
-          action={~p"/users/log-in"}
-          phx-submit="submit_password"
-          phx-trigger-action={@trigger_submit}
-        >
-          <.input
-            readonly={!!@current_scope}
-            field={f[:email]}
-            type="email"
-            label="Email"
-            autocomplete="username"
-            spellcheck="false"
-            required
-          />
-          <.input
-            field={@form[:password]}
-            type="password"
-            label="Password"
-            autocomplete="current-password"
-            spellcheck="false"
-          />
-          <.button class="btn btn-primary w-full" name={@form[:remember_me].name} value="true">
-            Log in and stay logged in <span aria-hidden="true">→</span>
-          </.button>
-          <.button class="btn btn-primary btn-soft w-full mt-2">
-            Log in only this time
-          </.button>
-        </.form>
       </div>
-    </Layouts.app>
     """
   end
 

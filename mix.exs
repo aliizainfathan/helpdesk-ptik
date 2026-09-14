@@ -66,7 +66,8 @@ defmodule HelpdeskPtik.MixProject do
        app: false,
        compile: false,
        depth: 1},
-      {:swoosh, "~> 1.16"},
+      {:swoosh, "~> 1.28"},
+      {:gen_smtp, "~> 1.1"},
       {:req, "~> 0.5"},
       {:telemetry_metrics, "~> 1.0"},
       {:telemetry_poller, "~> 1.0"},
@@ -77,7 +78,8 @@ defmodule HelpdeskPtik.MixProject do
       {:ex_aws, "~> 2.6"},
       {:ex_aws_s3, "~> 2.5"},
       {:hackney, "~> 4.0"},
-      {:sweet_xml, "~> 0.7"}
+      {:sweet_xml, "~> 0.7"},
+      {:castore, "~> 1.0"}
     ]
   end
 

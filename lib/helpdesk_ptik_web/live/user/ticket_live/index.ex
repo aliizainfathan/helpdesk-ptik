@@ -45,7 +45,9 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Index do
       |> assign(:show_notifications, false)
       |> assign(:show_all_notifications, false)
       |> assign(:show_modal_delete, false)
+      |> assign(:show_modal_edit, false)
       |> assign(:delete_notification_id, nil)
+      |> assign(:edit_ticket_data, nil)
     }
 
   end
@@ -128,6 +130,24 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Index do
       {:noreply,
        put_flash(socket, :error, "Gagal menghapus notifikasi")}
     end
+  end
+
+  @impl true
+  def handle_event("show_modal_edit", %{"id" => id}, socket) do
+    ticket = Helpdesk.get_ticket!(id)
+    IO.inspect(ticket, label: "=====INI DATA TICKET YANG MAU DIEDIT=====")
+    {:noreply,
+      socket
+        |> assign(:show_modal_edit, true)
+        |> assign(:edit_ticket_data, ticket)
+      }
+  end
+
+  @impl true
+  def handle_event("close_modal_edit", _, socket) do
+    {:noreply,
+      socket
+        |> assign(:show_modal_edit, false)}
   end
 
   @impl true
@@ -294,8 +314,10 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Index do
                               <.icon name="hero-eye" class="size-5" />
                             </.link>
 
-                            <.link
-                              href={~p"/tickets/#{ticket.id}/edit"}
+                            <button
+                              phx-click="show_modal_edit"
+                              phx-value-id={ticket.id}
+                              type="button"
                               class="inline-flex size-9 items-center justify-center rounded-lg
                                     text-gray-500
                                     hover:bg-gray-100 hover:text-yellow-600
@@ -304,7 +326,7 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Index do
                               title="Edit ticket"
                             >
                               <.icon name="hero-pencil-square" class="size-5" />
-                            </.link>
+                            </button>
 
                             <button
                               type="button"
@@ -339,6 +361,7 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Index do
     </div>
     <Layouts.flash_group flash={@flash} />
     <Layouts.modal_delete show_modal_delete={@show_modal_delete} />
+    <Layouts.modal_edit_ticket show_modal_edit={@show_modal_edit} edit_ticket_data={@edit_ticket_data} />
     """
   end
 end

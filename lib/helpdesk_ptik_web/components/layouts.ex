@@ -532,4 +532,173 @@ defmodule HelpdeskPtikWeb.Layouts do
       <% end %>
     """
   end
+
+  def modal_edit_ticket(assigns) do
+    ~H"""
+      <%= if (@show_modal_edit) do %>
+        <div class="fixed inset-0 z-50 bg-black/70 flex items-center justify-center">
+          <div class="w-full flex flex-col gap-2 relative p-3 max-w-sm rounded-lg bg-white shadow-2xl dark:bg-gray-900 dark:text-white animate-[modal-in_0.2s_ease-out] transition">
+            <div class="-m-3 mb-3 px-3 py-3 flex w-auto items-center text-white justify-between rounded-t-lg bg-blue-600">
+              <div class="flex gap-1 dark:text-white items-center">
+                <.icon name="hero-pencil-square" class="font-gray-900 text-lg" />
+                <p class="font-bold text-lg">Edit Ticket</p>
+              </div>
+              <button type="button" phx-click="close_modal_edit" class="hover:bg-blue-100 hover:rounded-md hover:cursor-pointer">
+                <.icon name="hero-x-mark" class="text-lg "/>
+              </button>
+            </div>
+            <form phx-submit="edit_ticket">
+              <div>
+                <label for="title" class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
+                  Judul (Subject) <span class="text-red-500">*</span>
+                </label>
+                <input type="text" name="title" id="title"
+                class="w-full rounded-lg border border-gray-300 bg-white px-3 py-2
+                text-gray-900 outline-none transition placeholder:text-gray-400 focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20
+                dark:border-gray-700 dark:bg-gray-800 dark:text-white
+                dark:placeholder:text-gray-500 placeholder:text-sm"
+                placeholder="Enter yout ticket title"
+                required value={Map.get(@edit_ticket_data, "title", "")}>
+              </div>
+              <div>
+                <label for="category" class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
+                  Category <span class="text-red-500">*</span>
+                </label>
+                <select
+                  id="category"
+                  name="category"
+                  required
+                  class="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm
+                        text-gray-900 outline-none transition
+                        focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20
+                        dark:border-gray-700 dark:bg-gray-800 dark:text-white">
+                <option
+                    value="none"
+
+                  >
+                    Select category
+                  </option>
+
+                  <option
+                    value="1"
+
+                  >
+                    Hardaware
+                  </option>
+
+                  <option
+                    value="2"
+
+                  >
+                    Software
+                  </option>
+
+                  <option
+                    value="3"
+
+                  >
+                    Network
+                  </option>
+
+                  <option
+                    value="4"
+
+                  >
+                    Siakad
+                  </option>
+
+
+                  <option
+                    value="5"
+
+                  >
+                    Akun & Akses
+                  </option>
+                </select>
+              </div>
+              <div>
+                <label
+                  for="priority"
+                  class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300"
+                >
+                  Priority <span class="text-red-500">*</span>
+                </label>
+
+                <select
+                  id="priority"
+                  name="priority"
+                  required
+                  class="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm
+                        text-gray-900 outline-none transition
+                        focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20
+                        dark:border-gray-700 dark:bg-gray-800 dark:text-white"
+                >
+                  <option
+                    value="none"
+                  >
+                    Select priority
+                  </option>
+
+                  <option
+                    value="low"
+                  >
+                    Low
+                  </option>
+
+                  <option
+                    value="medium"
+                  >
+                    Medium
+                  </option>
+
+                  <option
+                    value="high"
+                  >
+                    High
+                  </option>
+
+                  <option
+                    value="urgent"
+                  >
+                    Urgent
+                  </option>
+                </select>
+              </div>
+              <div>
+                  <label
+                    for="description"
+                    class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300"
+                  >
+                    Description <span class="text-red-500">*</span>
+                  </label>
+
+                    <textarea
+                      id="description"
+                      name="description"
+                      rows="5"
+                      placeholder="Describe your problem..."
+                      class="w-full resize-none rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm
+                            text-gray-900 outline-none transition
+                            placeholder:text-gray-400
+                            focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20
+                            dark:border-gray-700 dark:bg-gray-800 dark:text-white
+                            dark:placeholder:text-gray-500"
+                    ></textarea>
+            </div>
+            <div class="flex items-center justify-end gap-2 mt-1">
+              <button type="button" phx-click="close_modal_edit" class="text-sm bg-gray-200 text-gray-900 rounded-md shadow-sm px-5 py-2
+              border border-gray-400 hover:bg-gray-300 hover:cursor-pointer transition">
+                Cancel
+              </button>
+              <button type="submit" class="flex justify-center items-center gap-1 text-sm bg-blue-400 text-white rounded-md shadow-sm px-5 py-2
+              border border-sky-400 hover:bg-blue-500 hover:cursor-pointer transition">
+                <.icon name="hero-document-check" />Save
+              </button>
+            </div>
+            </form>
+          </div>
+        </div>
+      <% end %>
+    """
+  end
 end

@@ -79,6 +79,26 @@ config :logger, :default_formatter,
 # Use Jason for JSON parsing in Phoenix
 config :phoenix, :json_library, Jason
 
+# config swoosh mailer
+config :helpdesk_ptik, HelpdeskPtik.Mailer,
+  adapter: Swoosh.Adapters.SMTP,
+  relay: "smtp.gmail.com",
+  username: System.get_env("SMTP_USERNAME"),
+  password: System.get_env("SMTP_PASSWORD"),
+  port: 587,
+  ssl: false,
+  tls: :always,
+  auth: :always,
+  retries: 2,
+  no_mx_lookups: false,
+  tls_options: [
+    verify: :verify_peer,
+    cacerts: :public_key.cacerts_get(),
+    server_name_indication: ~c"smtp.gmail.com",
+    versions: [:"tlsv1.2", :"tlsv1.3"],
+    depth: 99
+  ]
+
 # Import environment specific config. This must remain at the bottom
 # of this file so it overrides the configuration defined above.
 import_config "#{config_env()}.exs"
