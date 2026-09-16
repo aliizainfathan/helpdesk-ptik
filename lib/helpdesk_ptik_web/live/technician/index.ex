@@ -127,7 +127,7 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Index do
        put_flash(socket, :error, "Gagal menghapus notifikasi")}
     end
   end
-  
+
   @impl true
   def handle_info({:notifications, notifications}, socket) do
     {:noreply,
@@ -137,10 +137,21 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Index do
       end)
   }
   end
+
+  @impl true
+  def handle_info({:ticket_created, ticket}, socket) do
+    ticket = Map.put(ticket, :read_at, nil)
+
+    {:noreply,
+    update(socket, :tickets, fn tickets ->
+      [ticket | tickets]
+    end)}
+  end
+
   @impl true
   def render(assigns) do
     ~H"""
-    <div class="flex min-h-screen bg-gray-50 text-gray-900 dark:bg-gray-900 dark:text-white">
+    <div class="flex min-h-screen bg-gray-50 text-gray-900 dark:bg-gray-900 dark:text-white font-poppins">
 
       <Layouts.sidebar current_user={@current_user} />
 

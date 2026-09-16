@@ -178,7 +178,7 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Index do
   @impl true
   def render(assigns) do
     ~H"""
-    <div class="flex min-h-screen bg-gray-50 text-gray-900 dark:bg-gray-900 dark:text-white">
+    <div class="flex min-h-screen bg-gray-50 text-gray-900 dark:bg-gray-900 dark:text-white font-poppins">
 
       <Layouts.sidebar current_user={@current_user} />
 

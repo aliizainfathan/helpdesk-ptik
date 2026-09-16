@@ -267,4 +267,8 @@ def delete_notification(id) do
     |> Repo.delete()
 end
 
+def get_category_ticket(id) do
+  Repo.get(Category, id)
+end
+
 end

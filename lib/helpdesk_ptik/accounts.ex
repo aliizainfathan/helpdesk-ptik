@@ -26,6 +26,9 @@ defmodule HelpdeskPtik.Accounts do
     Repo.get_by(User, email: email)
   end
 
+  def get_user_by_google_sub(google_sub) do
+    Repo.get_by(User, google_sub: google_sub)
+  end
   @doc """
   Gets a user by email and password.
 
@@ -78,6 +81,12 @@ defmodule HelpdeskPtik.Accounts do
     %User{}
     |> User.registration_changeset(attrs)
     |> Repo.insert()
+  end
+
+  def register_user_google(attrs) do
+    %User{}
+      |> User.google_changeset(attrs)
+      |> Repo.insert()
   end
 
   ## Settings

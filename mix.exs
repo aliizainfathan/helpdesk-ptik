@@ -79,7 +79,9 @@ defmodule HelpdeskPtik.MixProject do
       {:ex_aws_s3, "~> 2.5"},
       {:hackney, "~> 4.0"},
       {:sweet_xml, "~> 0.7"},
-      {:castore, "~> 1.0"}
+      {:castore, "~> 1.0"},
+      {:ueberauth, "~> 0.10"},
+      {:ueberauth_google, "~> 0.12"}
     ]
   end
 

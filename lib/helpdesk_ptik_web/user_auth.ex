@@ -38,10 +38,17 @@ defmodule HelpdeskPtikWeb.UserAuth do
       IO.inspect(get_session(conn, :user_token), label: "=== TOKEN SEBELUM LOGIN ===")
     user_return_to = get_session(conn, :user_return_to)
 
-    conn
-    |> create_or_extend_session(user, params)
-    |> delete_session(:user_return_to)
-    |> redirect(to: user_return_to || signed_in_path(conn))
+    IO.inspect(user_return_to, label: "=== USER RETURN TO ===")
+    IO.inspect(user.role, label: "=== USER ROLE ===")
+    IO.inspect(signed_in_path(user), label: "=== SIGNED IN PATH ===")
+
+    conn =
+      conn
+        |> create_or_extend_session(user, params)
+        |> delete_session(:user_return_to)
+    IO.inspect(conn, label: "INI DATA USER")
+
+    redirect(conn, to: user_return_to || signed_in_path(user))
   end
 
   @doc """
@@ -295,14 +302,8 @@ end
 
   @doc "Returns the path to redirect to after log in."
   # the user was already logged in, redirect to settings
-  def signed_in_path(%Plug.Conn{assigns: %{current_scope: %Scope{user: %Accounts.User{role: role}}}}) do
-    case role do
-      "user" -> ~p"/tickets"
-      "technician" -> ~p"/technician/tickets"
-      _ -> ~p"/"
-    end
-  end
-
+  def signed_in_path(%Accounts.User{role: "user"}), do: ~p"/tickets"
+  def signed_in_path(%Accounts.User{role: "technician"}), do: ~p"/technician/tickets"
   def signed_in_path(_), do: ~p"/"
 
   @doc """

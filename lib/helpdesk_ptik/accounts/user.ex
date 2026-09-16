@@ -10,6 +10,7 @@ defmodule HelpdeskPtik.Accounts.User do
     field :hashed_password, :string, redact: true
     field :confirmed_at, :utc_datetime
     field :authenticated_at, :utc_datetime, virtual: true
+    field :google_sub, :string
 
     timestamps(type: :utc_datetime)
   end
@@ -31,6 +32,14 @@ defmodule HelpdeskPtik.Accounts.User do
     |> validate_required( [:name, :email, :role, :password])
     |> validate_email(opts)
     |> validate_password(opts)
+  end
+
+  def google_changeset(user, attrs) do
+    user
+      |> cast(attrs, [:name, :email, :role, :google_sub])
+      |> validate_required([:name, :email, :role, :google_sub])
+      |> validate_email(validate_unique: true)
+      |> unique_constraint(:google_sub)
   end
 
   def email_changeset(user, attrs, opts \\ []) do

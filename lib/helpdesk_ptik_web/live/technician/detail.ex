@@ -24,6 +24,9 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Detail do
     notification_user = Helpdesk.get_notifications_by_user(current_user.id)
     all_notifications_user = Helpdesk.get_all_notification_by_user(current_user.id)
 
+    IO.inspect(current_user, label: "CURRENT USER DATA")
+    IO.inspect(ticket_query, label: "DATA QUERY TICKET")
+
     # update status read ticket
     Helpdesk.read_ticket_status(ticket_id)
 
@@ -298,7 +301,7 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Detail do
   @impl true
   def render(assigns) do
     ~H"""
-      <div class="flex min-h-screen bg-gray-50 text-gray-900 dark:bg-gray-900 dark:text-white">
+      <div class="flex min-h-screen bg-gray-50 text-gray-900 dark:bg-gray-900 dark:text-white font-poppins">
 
        <Layouts.sidebar current_user={@current_user} />
 

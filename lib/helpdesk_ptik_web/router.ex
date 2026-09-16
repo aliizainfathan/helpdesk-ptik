@@ -23,6 +23,7 @@ defmodule HelpdeskPtikWeb.Router do
 
     # liveview routes
     live "/", Live.LandingPage.LandingPg, :LandingPg
+
   end
 
   # Other scopes may use custom stacks.
@@ -94,5 +95,12 @@ defmodule HelpdeskPtikWeb.Router do
 
     post "/users/log-in", UserSessionController, :create
     delete "/users/log-out", UserSessionController, :delete
+  end
+  
+  scope "/auth", HelpdeskPtikWeb do
+    pipe_through :browser
+
+    get "/:provider", AuthController, :request
+    get "/:provider/callback", AuthController, :callback
   end
 end

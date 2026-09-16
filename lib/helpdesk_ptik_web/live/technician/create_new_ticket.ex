@@ -8,6 +8,8 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.CreateNewTicket do
   alias HelpdeskPtik.Gallery.Minio
   alias HelpdeskPtik.TicketHistory
   alias HelpdeskPtikWeb.Helper.HelperTask
+  alias HelpdeskPtik.Mailer
+  alias HelpdeskPtik.Helpdesk.Email
 
     @impl true
     def mount(_params, session, socket) do
@@ -79,6 +81,9 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.CreateNewTicket do
 
       case Helpdesk.create_ticket(params) do
         {:ok, ticket} ->
+          # notif email ke users
+          Mailer.deliver(Email.ticket_created(ticket.id))
+
           notif_data = %{
               type: "ticket_created",
               ticket_id: ticket.id,
@@ -238,7 +243,7 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.CreateNewTicket do
     @impl true
     def render(assigns) do
       ~H"""
-        <div class="flex min-h-screen bg-gray-50 text-gray-900 dark:bg-gray-900 dark:text-white">
+        <div class="flex min-h-screen bg-gray-50 text-gray-900 dark:bg-gray-900 dark:text-white font-poppins">
           <Layouts.sidebar current_user={@current_user} />
           <div class="flex flex-col flex-1 min-w-0">
             <Layouts.navbar title="Create New Ticket" current_user={@current_user} notifications={@notifications}

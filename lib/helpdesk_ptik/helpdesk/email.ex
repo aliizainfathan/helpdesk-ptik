@@ -1,5 +1,38 @@
 defmodule HelpdeskPtik.Helpdesk.Email do
   import Swoosh.Email
+  alias HelpdeskPtik.Accounts
+  alias HelpdeskPtik.Helpdesk
+
+
+  def ticket_created(ticket) do
+    user = Accounts.get_user!(ticket.user_id)
+
+    new()
+      |> to(user.email)
+      |> from({"Helpdesk TIK", "230411100181@student.trunojoyo.ac.id"})
+      |> subject("Helpdesk PTIK - Ticket #{ticket.ticket_number} Berhasil Dibuat")
+      |> text_body(
+        """
+          Halo #{user.name},
+
+          Ticket kamu berhasil dibuat di Helpdesk PTIK.
+
+          Detail Ticket
+          -------------
+          Nomor Ticket : #{ticket.ticket_number}
+          Judul        : #{ticket.title}
+          Kategori     : #{Helpdesk.get_category_ticket(ticket.category_id).name}
+          Prioritas    : #{ticket.priority}
+          Status       : #{ticket.status}
+
+          Silakan masuk ke aplikasi Helpdesk PTIK untuk melihat perkembangan ticket kamu.
+
+          Terima kasih,
+          Helpdesk PTIK
+          Universitas Trunojoyo Madura
+        """
+      )
+  end
 
   def test_email do
     new()

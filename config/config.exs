@@ -99,6 +99,19 @@ config :helpdesk_ptik, HelpdeskPtik.Mailer,
     depth: 99
   ]
 
+config :ueberauth, Ueberauth,
+  providers: [
+    google: {
+      Ueberauth.Strategy.Google,
+      [
+        default_scope: "email profile",
+        hd: "student.trunojoyo.ac.id",
+        prompt: "select_account"
+      ]
+    }
+  ]
+
+
 # Import environment specific config. This must remain at the bottom
 # of this file so it overrides the configuration defined above.
 import_config "#{config_env()}.exs"
