@@ -3,6 +3,7 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Index do
   alias HelpdeskPtik.Helpdesk
   alias HelpdeskPtik.Accounts
   alias HelpdeskPtikWeb.Layouts
+  alias HelpdeskPtikWeb.Helper.Style
 
   # alias HelpdeskPtik.Helpdesk.Ticket
 
@@ -149,11 +150,18 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Index do
   end
 
   @impl true
+  def handle_params(_params, uri, socket) do
+    {:noreply,
+      socket
+        |> assign(:current_path, URI.parse(uri).path)}
+  end
+
+  @impl true
   def render(assigns) do
     ~H"""
     <div class="flex min-h-screen bg-gray-50 text-gray-900 dark:bg-gray-900 dark:text-white font-poppins">
 
-      <Layouts.sidebar current_user={@current_user} />
+      <Layouts.sidebar current_user={@current_user} current_path={@current_path} />
 
       <div class="flex min-w-0 flex-1 flex-col">
 
@@ -163,176 +171,405 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Index do
         <main class="flex-1 overflow-y-auto p-6">
 
             <!-- Page Header -->
-            <div class="mb-6 flex items-center justify-between">
-              <div>
-                <h3 class="text-xl font-semibold text-gray-900 dark:text-white">
-                   List of Tickets created by user
-                </h3>
+            <div class="mb-6 flex items-center gap-3">
 
-                <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
-                  Manage and monitor support tickets.
-                </p>
+              <div class="relative min-w-0 flex-1">
+              <.icon
+                  name="hero-magnifying-glass"
+                  class="pointer-events-none absolute left-3 top-1/2
+                        size-4 -translate-y-1/2 text-gray-400"
+                />
+                <input
+                  type="text"
+                  name="search_title"
+                  class="h-10 w-full rounded-md
+                        border border-gray-200
+                        bg-white px-9
+                        text-sm text-gray-700
+                        shadow-sm outline-none
+                        placeholder:text-gray-400
+                        focus:border-blue-500
+                        focus:ring-2 focus:ring-blue-500/20"
+                  placeholder="Search ticket number, title, or user.."
+                />
               </div>
 
-            <.link
-              href={~p"/technician/tickets/new"}
-              class="inline-flex items-center gap-2 rounded-lg
-                    bg-blue-600 px-4 py-2
-                    text-sm font-medium text-white
-                    hover:bg-blue-500 transition"
-            >
-              <.icon name="hero-plus" class="size-4" />
-              New Ticket
-            </.link>
-          </div>
+              <div class="flex shrink-0 items-center gap-2">
 
-          <!-- Table -->
-          <div
-            class="overflow-hidden rounded-xl border border-gray-200
-                  bg-white shadow-sm
-                  dark:border-gray-800 dark:bg-gray-950"
-          >
-            <div class="overflow-x-auto">
-              <table class="w-full text-left text-sm">
+                <!-- Category -->
+                <div class="relative w-40 shrink-0">
+                  <select
+                    name="category"
+                    class="h-10 w-full appearance-none rounded-md
+                          border border-gray-200
+                          bg-white px-3 pr-10
+                          text-xs text-gray-700
+                          shadow-sm outline-none
+                          transition
+                          focus:border-blue-500
+                          focus:ring-2 focus:ring-blue-500/20"
+                  >
+                    <option value="">All Categories</option>
+                    <option value="account">Account</option>
+                    <option value="hardware">Hardware</option>
+                    <option value="software">Software</option>
+                    <option value="network">Network</option>
+                  </select>
 
-                <thead
-                  class="border-b border-gray-200 bg-gray-50
-                        text-xs uppercase text-gray-500
-                        dark:border-gray-800 dark:bg-gray-900 dark:text-gray-400"
+                  <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center">
+                    <div class="h-full w-px bg-gray-200"></div>
+
+                    <div class="flex h-full w-9 items-center justify-center">
+                      <.icon
+                        name="hero-chevron-down"
+                        class="size-4 text-gray-400"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Priority -->
+                <div class="relative w-40 shrink-0">
+                  <select
+                    name="priority"
+                    class="h-10 w-full appearance-none rounded-md
+                          border border-gray-200
+                          bg-white px-3 pr-10
+                          text-xs text-gray-700
+                          shadow-sm outline-none
+                          transition
+                          focus:border-blue-500
+                          focus:ring-2 focus:ring-blue-500/20"
+                  >
+                    <option value="">All Priorities</option>
+                    <option value="low">Low</option>
+                    <option value="medium">Medium</option>
+                    <option value="high">High</option>
+                    <option value="urgent">Urgent</option>
+                  </select>
+
+                  <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center">
+                    <div class="h-full w-px bg-gray-200"></div>
+
+                    <div class="flex h-full w-9 items-center justify-center">
+                      <.icon
+                        name="hero-chevron-down"
+                        class="size-4 text-gray-400"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Date Range -->
+                <div class="relative w-40 shrink-0">
+                  <select
+                    name="date_range"
+                    class="h-10 w-full appearance-none rounded-lg
+                          border border-gray-200
+                          bg-white
+                          pl-10 pr-10
+                          text-xs font-medium text-gray-600
+                          shadow-sm outline-none
+                          focus:border-blue-500
+                          focus:ring-2 focus:ring-blue-500/20"
+                  >
+                    <option value="">Date Range</option>
+                    <option value="today">Today</option>
+                    <option value="7_days">Last 7 Days</option>
+                    <option value="30_days">Last 30 Days</option>
+                  </select>
+
+
+                  <div class="pointer-events-none absolute inset-y-0 left-0 flex w-10 items-center justify-center">
+                    <.icon
+                      name="hero-calendar-days"
+                      class="size-4 text-gray-400"
+                    />
+                  </div>
+
+                  <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center">
+                    <div class="h-full w-px bg-gray-200"></div>
+
+                    <div class="flex h-full w-9 items-center justify-center">
+                      <.icon
+                        name="hero-chevron-down"
+                        class="size-4 text-gray-400"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+              </div>
+
+              <!-- New Ticket -->
+              <div class="shrink-0">
+                <.link
+                  href={~p"/technician/tickets/new"}
+                  class="inline-flex h-10 items-center gap-2 rounded-lg
+                        bg-blue-600 px-4
+                        text-sm font-medium text-white
+                        transition hover:bg-blue-500"
                 >
-                  <tr>
-                    <th class="px-5 py-4">ID</th>
-                    <th class="px-5 py-4">Judul</th>
-                    <th class="px-5 py-4">Deskripsi</th>
-                    <th class="px-5 py-4">Kategori</th>
-                    <th class="px-5 py-4">Status</th>
-                    <th class="px-5 py-4">Actions</th>
-                  </tr>
-                </thead>
+                  <.icon name="hero-plus" class="size-4" />
+                  New Ticket
+                </.link>
+              </div>
 
-                <tbody class="divide-y divide-gray-200 dark:divide-gray-800">
+            </div>
+            <div class="grid grid-cols-3 gap-4">
 
-                  <%= if Enum.empty?(@tickets) do %>
+              <!--- All Tickets --->
+              <div class="min-h-[75vh]
+                  bg-gradient-to-b from-blue-50 via-white to-gray-50
+                  dark:from-blue-100 dark:via-gray-400 dark:to-gray-500
+                  rounded-md shadow-sm
+                  border border-gray-200 dark:border-gray-800
+                  flex flex-col">
+                <div class="w-full flex items-center px-3 py-2 text-md gap-2 dark:text-gray-900">
+                  <.icon name="hero-ticket" class="text-blue-500" />
+                  <p class="font-semibold">All Tickets</p>
+                  <%= if @tickets != [] do %>
+                    <span class="font-bold text-blue-500 rounded-full bg-blue-100 border border-blue-200 px-2"><%= length(@tickets) %></span>
+                  <% end %>
+                </div>
 
-                    <tr>
-                      <td
-                        colspan="5"
-                        class="px-5 py-12 text-center text-gray-500 dark:text-gray-400"
-                      >
-                        <div class="flex flex-col items-center gap-2">
-
-                          <.icon
-                            name="hero-ticket"
-                            class="size-10 text-gray-300 dark:text-gray-700"
-                          />
-
-                          <p class="font-medium">
-                            No tickets found
-                          </p>
-
-                          <p class="text-xs">
-                            Create a new ticket to get started.
-                          </p>
-
-                        </div>
-                      </td>
-                    </tr>
-
-                  <% else %>
-
-                    <%= for ticket <- @tickets do %>
-                      <tr
-                        class="hover:bg-gray-50
-                              dark:hover:bg-gray-900/50 transition"
-                      >
-                        <td class="px-5 py-4 font-mono text-xs text-gray-500">
-                          #{ticket.id}
-                        </td>
-
-                        <td class="px-5 py-4 font-medium text-gray-900 dark:text-white">
-                          {ticket.title}
-                        </td>
-
-                        <td class="max-w-md truncate px-5 py-4 text-gray-500 dark:text-gray-400">
-                          {ticket.description}
-                        </td>
-
-                        <td class="px-5 py-4 text-gray-600 dark:text-gray-400">
-                          {ticket.category_id}
-                        </td>
-
-                        <td class="px-5 py-4">
-                          <span
-                            class="inline-flex rounded-full px-2.5 py-1
-                                  text-xs font-medium
-                                  bg-blue-100 text-blue-700
-                                  dark:bg-blue-900/40 dark:text-blue-300"
-                          >
-                            {ticket.status}
-                          </span>
-                        </td>
-
-                        <td class="px-5 py-4">
-                          <div class="flex items-center justify-start gap-2">
-                            <.link
-                              href={~p"/technician/tickets/#{ticket.id}"}
-                              class="inline-flex size-9 items-center justify-center rounded-lg
-                                    text-gray-500
-                                    hover:bg-gray-100 hover:text-blue-600
-                                    dark:text-gray-400
-                                    dark:hover:bg-gray-800 dark:hover:text-blue-400"
-                              title="Lihat detail"
-                            >
-                              <.icon name="hero-eye" class="size-5" />
-                            </.link>
-
-                            <.link
-                              href={~p"/technician/tickets/#{ticket.id}/edit"}
-                              class="inline-flex size-9 items-center justify-center rounded-lg
-                                    text-gray-500
-                                    hover:bg-gray-100 hover:text-yellow-600
-                                    dark:text-gray-400
-                                    dark:hover:bg-gray-800 dark:hover:text-yellow-400"
-                              title="Edit ticket"
-                            >
-                              <.icon name="hero-pencil-square" class="size-5" />
-                            </.link>
-
-                            <button
-                              type="button"
-                              phx-click="delete_ticket"
-                              phx-value-id={ticket.id}
-                              data-confirm="Apakah kamu yakin ingin menghapus ticket ini?"
-                              class="inline-flex size-9 items-center justify-center rounded-lg
-                                    text-gray-500
-                                    hover:bg-gray-100 hover:text-red-600
-                                    dark:text-gray-400
-                                    dark:hover:bg-gray-800 dark:hover:text-red-400"
-                              title="Hapus ticket"
-                            >
-                              <.icon name="hero-trash" class="size-5" />
-                            </button>
-
-                            <%= if ticket.read_at == nil do %>
+                <%= for ticket <- @tickets do %>
+                <.link href={~p"/technician/tickets/#{ticket.id}"}>
+                <div class="flex-1 overflow-y-auto p-3">
+                  <div class="bg-white rounded-lg border border-gray-200 p-2 dark:bg-gray-800
+                  hover:cursor-pointer hover:-translate-y-2 hover:ring-2 hover:ring-blue-200 transition-transform">
+                    <div class="flex justify-between shrink-0">
+                      <div class={["rounded-full font-semibold text-xs px-2 py-1 shadow-xs", Style.color_priority(ticket.priority)]}><%= ticket.priority %></div>
+                      <div class="flex">
+                        <div class={["rounded-full font-semibold text-xs px-2 py-1 shadow-xs", Style.color_status(ticket.status)]}><%= ticket.status %></div>
+                        <%= if ticket.read_at == nil do %>
                               <span class="animate-pulse shadow-lginline-flex rounded-xl px-2.5 py-1 text-xs font-medium
                                   bg-green-100 text-blue-700
                                   dark:bg-blue-900/40 dark:text-blue-300">
                               NEW
                               </span>
                             <% end %>
+                      </div>
+                    </div>
+                    <div class="flex flex-col mt-1">
+                      <div class="w-[80%]">
+                        <p class="text-sm font-semibold"><%= ticket.title %></p>
+                      </div>
+                      <div class="mt-2 flex justify-between text-gray-500  dark:text-white">
+                        <div class="flex gap-1 items-center">
+                          <%= case ticket.category_id do %>
+                            <% "Hardware" -> %>
+                              <iconify-icon icon="tabler:device-3d-camera" class="text-blue-500"></iconify-icon>
 
+                            <% "Software" -> %>
+                              <.icon name="hero-computer-desktop" class="size-5 text-blue-500" />
+
+                            <% "Network" -> %>
+                              <iconify-icon icon="tabler:network" class="text-blue-500"></iconify-icon>
+
+                            <% "SIAKAD" -> %>
+                              <.icon name="hero-document-chart-bar" class="size-5 text-blue-500" />
+
+                            <% _ -> %>
+                              <iconify-icon icon="tabler:user-screen" class="text-blue-500"></iconify-icon>
+                          <% end %>
+                          <p class="text-xs"><%= ticket.category_id %></p>
+                        </div>
+                        <.icon name="hero-arrow-right" class="font-semibold size-4" />
+                      </div>
+                      <div class="text-gray-500 text-xs flex justify-between items-center mt-2  dark:text-white">
+                        <div class="flex flex-col gap-1">
+                          <p><%= ticket.ticket_number %></p>
+                          <div class="flex items-center gap-1">
+                            <.icon name="hero-clock" />
+                            <p>2 jam yang lalu</p>
                           </div>
-                        </td>
-                      </tr>
+                        </div>
+                        <div class="flex gap-1 items-center text-xs">
+                          <.icon name="hero-user-circle" class="size-6 text-blue-500 font-semibold" />
+                          <div class="flex flex-col">
+                            <p class="font-semibold">Robert</p>
+                            <p>User</p>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
 
-                    <% end %>
+                  </div>
+                </div>
+                </.link>
+                <% end %>
+              </div>
 
+              <!--- On progress --->
+
+              <div class="min-h-[75vh] bg-gradient-to-b from-yellow-50
+                via-white to-gray-50 dark:from-yellow-100 dark:via-gray-400 dark:to-gray-500
+                rounded-md shadow-sm border-gray-200 flex flex-col">
+                <% on_progress_tickets = Enum.filter(@tickets, fn ticket -> ticket.status == "on_progress" end) %>
+                <div class="w-full flex items-center px-3 py-2 text-md gap-2 dark:text-gray-900">
+                  <.icon name="hero-clock" class="text-yellow-500 size-7" />
+                  <p class="font-semibold">On Progress</p>
+                   <%= if on_progress_tickets != [] do %>
+                    <span class="font-bold text-yellow-500 rounded-full bg-yellow-100 border border-yellow-200 px-2"><%= length(@tickets) %></span>
                   <% end %>
+                </div>
 
-                </tbody>
-              </table>
+
+                  <%= if on_progress_tickets == []  do %>
+                    <div class="h-full w-full flex flex-col items-center justify-center">
+                        <.icon name="hero-clock" class="size-30 text-gray-200" />
+                        <div class="flex flex-col items-center text-gray-300">
+                          <p class="text-sm">Semua ticket sudah ditangani</p>
+                          <p class="text-xs">Tidak ada ticket lain di kategori ini</p>
+                        </div>
+                    </div>
+                  <% else %>
+                  <%= for ticket <- on_progress_tickets do %>
+                    <.link href={~p"/technician/tickets/#{ticket.id}"}>
+                    <div class="flex-1 overflow-y-auto p-3">
+                      <div class="bg-white rounded-lg border border-gray-200 p-2 dark:bg-gray-800
+                      hover:cursor-pointer hover:-translate-y-2 hover:ring-2 hover:ring-blue-200 transition-transform">
+                        <div class="flex justify-between shrink-0">
+                          <div class={["rounded-full font-semibold text-xs px-2 py-1 shadow-xs", Style.color_priority(ticket.priority)]}><%= ticket.priority %></div>
+                          <div class={["rounded-full font-semibold text-xs px-2 py-1 shadow-xs", Style.color_status(ticket.status)]}><%= ticket.status %></div>
+                        </div>
+                        <div class="flex flex-col mt-1">
+                          <div class="w-[80%]">
+                            <p class="text-sm font-semibold"><%= ticket.title %></p>
+                          </div>
+                          <div class="mt-2 flex justify-between text-gray-500 dark:text-white">
+                            <div class="flex gap-1 items-center">
+                              <%= case ticket.category_id do %>
+                                <% "Hardware" -> %>
+                                  <iconify-icon icon="tabler:device-3d-camera" class="text-blue-500"></iconify-icon>
+
+                                <% "Software" -> %>
+                                  <.icon name="hero-computer-desktop" class="size-5 text-blue-500" />
+
+                                <% "Network" -> %>
+                                  <iconify-icon icon="tabler:network" class="text-blue-500"></iconify-icon>
+
+                                <% "SIAKAD" -> %>
+                                  <.icon name="hero-document-chart-bar" class="size-5 text-blue-500" />
+
+                                <% _ -> %>
+                                  <iconify-icon icon="tabler:user-screen" class="text-blue-500"></iconify-icon>
+                              <% end %>
+                              <p class="text-xs"><%= ticket.category_id %></p>
+                            </div>
+                            <.icon name="hero-arrow-right" class="font-semibold size-4" />
+                          </div>
+                          <div class="text-gray-500 text-xs flex justify-between items-center mt-2 dark:text-white">
+                            <div class="flex flex-col gap-1">
+                              <p><%= ticket.ticket_number %></p>
+                              <div class="flex items-center gap-1">
+                                <.icon name="hero-clock" />
+                                <p>2 jam yang lalu</p>
+                              </div>
+                            </div>
+                            <div class="flex gap-1 items-center text-xs">
+                              <.icon name="hero-user-circle" class="size-6 text-blue-500 font-semibold" />
+                              <div class="flex flex-col">
+                                <p class="font-semibold">Robert</p>
+                                <p>User</p>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+
+                      </div>
+                    </div>
+                    </.link>
+                  <% end %>
+                <% end %>
+
+              </div>
+
+             <div class="min-h-[75vh] bg-gradient-to-b from-green-50 via-white to-gray-50
+                dark:from-green-100 dark:via-gray-400 dark:to-gray-500
+                rounded-md shadow-sm
+                border-gray-200 flex flex-col">
+                <% done_tickets = Enum.filter(@tickets, fn ticket -> ticket.status == "done" end) %>
+                <div class="w-full flex items-center px-3 py-2 text-md gap-2 dark:text-gray-900">
+                  <.icon name="hero-check-circle" class="text-green-500 size-7" />
+                  <p class="font-semibold">Done</p>
+                   <%= if done_tickets != [] do %>
+                    <span class="font-bold text-green-500 rounded-full bg-green-100 border border-green-200 px-2"><%= length(@tickets) %></span>
+                  <% end %>
+                </div>
+
+
+                  <%= if done_tickets == []  do %>
+                    <div class="h-full w-full flex flex-col items-center justify-center">
+                        <.icon name="hero-check-badge" class="size-30 text-gray-200" />
+                        <div class="flex flex-col items-center text-gray-300">
+                          <p class="text-sm">Semua ticket telah selesai</p>
+                          <p class="text-xs">Tidak ada ticket lain di kategori ini</p>
+                        </div>
+                    </div>
+                  <% else %>
+                  <%= for ticket <- done_tickets do %>
+                    <.link href={~p"/technician/tickets/#{ticket.id}"}>
+                    <div class="flex-1 overflow-y-auto p-3">
+                      <div class="bg-white rounded-lg border border-gray-200 p-2 dark:bg-gray-800
+                      hover:cursor-pointer hover:-translate-y-2 hover:ring-2 hover:ring-blue-200 transition-transform">
+                        <div class="flex justify-between shrink-0">
+                          <div class={["rounded-full font-semibold text-xs px-2 py-1 shadow-xs", Style.color_priority(ticket.priority)]}><%= ticket.priority %></div>
+                          <div class={["rounded-full font-semibold text-xs px-2 py-1 shadow-xs", Style.color_status(ticket.status)]}><%= ticket.status %></div>
+                        </div>
+                        <div class="flex flex-col mt-1">
+                          <div class="w-[80%]">
+                            <p class="text-sm font-semibold"><%= ticket.title %></p>
+                          </div>
+                          <div class="mt-2 flex justify-between text-gray-500 dark:text-white">
+                            <div class="flex gap-1 items-center">
+                              <%= case ticket.category_id do %>
+                                <% "Hardware" -> %>
+                                  <iconify-icon icon="tabler:device-3d-camera" class="text-blue-500"></iconify-icon>
+
+                                <% "Software" -> %>
+                                  <.icon name="hero-computer-desktop" class="size-5 text-blue-500" />
+
+                                <% "Network" -> %>
+                                  <iconify-icon icon="tabler:network" class="text-blue-500"></iconify-icon>
+
+                                <% "SIAKAD" -> %>
+                                  <.icon name="hero-document-chart-bar" class="size-5 text-blue-500" />
+
+                                <% _ -> %>
+                                  <iconify-icon icon="tabler:user-screen" class="text-blue-500"></iconify-icon>
+                              <% end %>
+                              <p class="text-xs"><%= ticket.category_id %></p>
+                            </div>
+                            <.icon name="hero-arrow-right" class="font-semibold size-4" />
+                          </div>
+                          <div class="text-gray-500 text-xs flex justify-between items-center mt-2 dark:text-white">
+                            <div class="flex flex-col gap-1">
+                              <p><%= ticket.ticket_number %></p>
+                              <div class="flex items-center gap-1">
+                                <.icon name="hero-clock" />
+                                <p>2 jam yang lalu</p>
+                              </div>
+                            </div>
+                            <div class="flex gap-1 items-center text-xs">
+                              <.icon name="hero-user-circle" class="size-6 text-blue-500 font-semibold" />
+                              <div class="flex flex-col">
+                                <p class="font-semibold">Robert</p>
+                                <p>User</p>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+
+                      </div>
+                    </div>
+                    </.link>
+                  <% end %>
+                <% end %>
+
+              </div>
             </div>
-          </div>
 
         </main>
       </div>

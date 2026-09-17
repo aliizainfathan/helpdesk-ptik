@@ -6,6 +6,8 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Detail do
   alias HelpdeskPtik.Repo
   alias HelpdeskPtik.Gallery.Minio
   alias HelpdeskPtikWeb.Helper.HelperTask
+  alias HelpdeskPtik.Mailer
+  alias HelpdeskPtik.Helpdesk.Email
 
   @impl true
   def mount(%{"id" => id}, session, socket) do
@@ -134,6 +136,8 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Detail do
       {:ok, _updated_ticket} ->
 
         updated_ticket = Helpdesk.get_ticket_after_update(ticket_id)
+        # send email updated ticket
+        Mailer.deliver(Email.update_status(updated_ticket))
 
         Phoenix.PubSub.broadcast(HelpdeskPtik.PubSub, "user:#{user_id}", {:list_ticket_updated, updated_ticket})
         # save notification
@@ -299,11 +303,18 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Detail do
   end
 
   @impl true
+  def handle_params(_params, uri, socket) do
+    {:noreply,
+      socket
+        |> assign(:current_path, URI.parse(uri).path)}
+  end
+
+  @impl true
   def render(assigns) do
     ~H"""
       <div class="flex min-h-screen bg-gray-50 text-gray-900 dark:bg-gray-900 dark:text-white font-poppins">
 
-       <Layouts.sidebar current_user={@current_user} />
+       <Layouts.sidebar current_user={@current_user} current_path={@current_path}/>
 
         <div class="flex min-w-0 flex-1 flex-col">
            <Layouts.navbar title="Detail Ticket" current_user={@current_user} notifications={@notifications}

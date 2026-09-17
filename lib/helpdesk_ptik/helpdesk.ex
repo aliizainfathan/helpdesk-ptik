@@ -65,6 +65,8 @@ defmodule HelpdeskPtik.Helpdesk do
         ticket_number: t.ticket_number,
         title: t.title,
         description: t.description,
+        user_id: t.user_id,
+        technician_id: t.technician_id,
         status: t.status,
         priority: t.priority,
         category_id: c.name,

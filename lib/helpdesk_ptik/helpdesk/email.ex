@@ -34,6 +34,46 @@ defmodule HelpdeskPtik.Helpdesk.Email do
       )
   end
 
+  def update_status(ticket) do
+    user = Accounts.get_user!(ticket.user_id)
+
+    message =
+      cond do
+      ticket.status == "on_progress" ->
+        "Ticket kamu sedang ditangani oleh teknisi Helpdesk PTIK."
+      ticket.status == "done" ->
+        "Ticket kamu telah selesai ditangani oleh teknisi Helpdesk PTIK."
+      true ->
+        "Status ticket kamu telah diperbarui."
+
+    end
+    new()
+      |> to(user.email)
+      |> from({"Helpdesk TIK", "230411100181@student.trunojoyo.ac.id"})
+      |> subject("Helpdesk PTIK - Status Ticket #{ticket.ticket_number} Telah Berubah")
+      |> text_body(
+        """
+          Halo #{user.name},
+
+          #{message}
+
+          Detail Ticket
+          -------------
+          Nomor Ticket : #{ticket.ticket_number}
+          Judul        : #{ticket.title}
+          Kategori     : #{Helpdesk.get_category_ticket(ticket.category_id).name}
+          Prioritas    : #{ticket.priority}
+          Status       : #{ticket.status}
+
+          Silakan masuk ke aplikasi Helpdesk PTIK untuk melihat perkembangan ticket kamu.
+
+          Terima kasih,
+          Helpdesk PTIK
+          Universitas Trunojoyo Madura
+        """
+      )
+  end
+
   def test_email do
     new()
     |> to("230411100181@student.trunojoyo.ac.id")
