@@ -70,9 +70,21 @@ defmodule HelpdeskPtik.Helpdesk do
         status: t.status,
         priority: t.priority,
         category_id: c.name,
+        c_id: c.id,
         created_at: t.inserted_at
       }
       )
+      |> Repo.one()
+  end
+
+  def get_user_ticket(ticket_id) do
+    from(t in Ticket, join: u in User,
+    on: u.id == t.user_id,
+    where: t.id == ^ticket_id,
+    select: %{
+      id: u.id,
+      name: u.name,
+      role: u.role})
       |> Repo.one()
   end
 
@@ -273,4 +285,58 @@ def get_category_ticket(id) do
   Repo.get(Category, id)
 end
 
+def filter_ticket(all__ticket, search) do
+  search = String.downcase(search)
+
+  Enum.filter(all__ticket, fn ticket ->
+    String.contains?(
+      String.downcase(ticket.ticket_number), search
+    ) or
+    String.contains?(
+      String.downcase(ticket.title), search
+    ) or
+    String.contains?(
+      String.downcase(ticket.description), search
+    ) or
+    String.contains?(
+      String.downcase(get_user_ticket(ticket.id).name), search
+    )
+  end)
+end
+
+  def filter_ticket_dropdown(tickets, category, priority, date_range) do
+    tickets
+      |> filter_category(category)
+      |> filter_priority(priority)
+      |> filter_date(date_range)
+  end
+
+  defp filter_category(tickets, ""), do: tickets
+  defp filter_category(tickets, category) do
+    Enum.filter(tickets, fn ticket ->
+      String.downcase(ticket.category_id) == String.downcase(category)
+    end)
+  end
+
+  defp filter_priority(tickets, ""), do: tickets
+  defp filter_priority(tickets, priority) do
+    Enum.filter(tickets, fn ticket ->
+      String.downcase(ticket.priority) == String.downcase(priority)
+    end)
+  end
+
+  defp filter_date(tickets, ""), do: tickets
+  defp filter_date(tickets, date_range) do
+    days = String.to_integer(date_range)
+    now = DateTime.utc_now()
+
+    Enum.filter(tickets, fn ticket ->
+      created_at =
+        DateTime.from_naive!(ticket.created_at, "Etc/UTC")
+
+      diff = DateTime.diff(now, created_at, :second)
+
+      diff <= days * 86_400
+    end)
+  end
 end

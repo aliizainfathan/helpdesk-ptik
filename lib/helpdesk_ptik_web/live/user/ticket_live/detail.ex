@@ -215,11 +215,18 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Detail do
   end
 
   @impl true
+  def handle_params(_params, uri, socket) do
+    {:noreply,
+      socket
+        |> assign(:current_path, URI.parse(uri).path)}
+  end
+
+  @impl true
   def render(assigns) do
     ~H"""
       <div class="flex min-h-screen bg-gray-50 text-gray-900 dark:bg-gray-900 dark:text-white font-poppins">
 
-       <Layouts.sidebar current_user={@current_user} />
+       <Layouts.sidebar current_user={@current_user} current_path={@current_path} />
 
         <div class="flex min-w-0 flex-1 flex-col">
           <Layouts.navbar title="Tickets" current_user={@current_user} notifications={@notifications}

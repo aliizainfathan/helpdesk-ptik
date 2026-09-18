@@ -92,7 +92,7 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.CreateNewTicket do
 
           case Helpdesk.insert_notifications(notif_data, technisian_id) do
             {:ok, notif_ticket} ->
-              
+
               # PubSub ticket create notification to page technician
               Phoenix.PubSub.broadcast(HelpdeskPtik.PubSub, HelperTask.notifications_technician(technisian_id), {:notifications,
                 notif_ticket})
@@ -233,12 +233,18 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.CreateNewTicket do
     end
   end
 
+  @impl true
+  def handle_params(_params, uri, socket) do
+    {:noreply,
+      socket
+        |> assign(:current_path, URI.parse(uri).path)}
+  end
 
     @impl true
     def render(assigns) do
       ~H"""
         <div class="flex min-h-screen bg-gray-50 text-gray-900 dark:bg-gray-900 dark:text-white font-poppins">
-          <Layouts.sidebar current_user={@current_user} />
+          <Layouts.sidebar current_user={@current_user} current_path={@current_path} />
           <div class="flex flex-col flex-1 min-w-0">
             <Layouts.navbar title="Create New Ticket" current_user={@current_user} notifications={@notifications}
             show_notifications={@show_notifications} show_all_notifications={@show_all_notifications} all_notifications_user={@all_notifications_user} />

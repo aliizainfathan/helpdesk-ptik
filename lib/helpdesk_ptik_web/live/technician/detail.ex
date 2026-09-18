@@ -6,6 +6,7 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Detail do
   alias HelpdeskPtik.Repo
   alias HelpdeskPtik.Gallery.Minio
   alias HelpdeskPtikWeb.Helper.HelperTask
+  alias HelpdeskPtikWeb.Helper.Style
   alias HelpdeskPtik.Mailer
   alias HelpdeskPtik.Helpdesk.Email
 
@@ -107,6 +108,7 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Detail do
     ticket_id = socket.assigns.ticket_id
     old_status = socket.assigns.ticket.status
     user_id = socket.assigns.ticket.user_id
+    IO.inspect(ticket_id, label: "INI TICKET ID GUYSS=====")
 
     notif_data =
       case old_status do
@@ -136,8 +138,6 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Detail do
       {:ok, _updated_ticket} ->
 
         updated_ticket = Helpdesk.get_ticket_after_update(ticket_id)
-        # send email updated ticket
-        Mailer.deliver(Email.update_status(updated_ticket))
 
         Phoenix.PubSub.broadcast(HelpdeskPtik.PubSub, "user:#{user_id}", {:list_ticket_updated, updated_ticket})
         # save notification
@@ -169,6 +169,9 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Detail do
         # read new data ticket
         updated_ticket = Helpdesk.get_ticket!(ticket_id)
         activities = Helpdesk.history_ticket(ticket_id)
+
+         # send email updated ticket
+        Mailer.deliver(Email.update_status(updated_ticket))
 
         {:noreply,
         socket
@@ -407,15 +410,11 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Detail do
                   <p>Created at <%= Calendar.strftime(@ticket.created_at, "%d %b %Y, %H:%M") %></p>
                 </div>
                 <div class="text-sm text-gray-900 dark:text-white gap-2 flex mt-2">
-                  <span class="inline-flex rounded-full px-2.5 py-1
-                                  text-xs font-medium
-                                  bg-blue-100 text-blue-700
-                                  dark:bg-blue-900/40 dark:text-blue-300">
+                  <span class={["inline-flex rounded-full px-2.5 py-1
+                                  text-xs font-medium", Style.color_status(@ticket.status)]}>
                                   • <%= @ticket.status %></span>
-                  <span class="inline-flex rounded-full px-2.5 py-1
-                                  text-xs font-medium
-                                  bg-red-100 text-red-700
-                                  dark:bg-red-800 dark:text-red-300">
+                  <span class={["inline-flex rounded-full px-2.5 py-1
+                                  text-xs font-medium", Style.color_priority(@ticket.priority)]}>
                                   • <%= @ticket.priority %></span>
                 </div>
               </div>

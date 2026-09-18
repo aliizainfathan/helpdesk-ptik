@@ -21,8 +21,8 @@ defmodule HelpdeskPtikWeb.Helper.Style do
   end
 
   def active_path(current_path, path) do
-      if current_path == path do
-        "bg-blue-50 text-blue-600 dark:bg-blue-950/40 dark:text-blue-400"
+      if String.starts_with?(current_path, path) do
+        "bg-blue-50 text-blue-600 dark:bg-blue-950/40 dark:text-blue-400 transform scale-105"
       else
         "text-gray-600 hover:bg-blue-50 hover:text-blue-600 dark:text-gray-400 dark:hover:bg-blue-950/40 dark:hover:text-blue-400"
       end
@@ -45,4 +45,25 @@ defmodule HelpdeskPtikWeb.Helper.Style do
     end
   end
 
+  def time_ago(datetime) do
+    inserted_at = DateTime.from_naive!(datetime, "Etc/UTC")
+    diff = DateTime.diff(DateTime.utc_now(), inserted_at, :second)
+
+    cond do
+      diff < 60 ->
+        "#{diff} detik yang lalu"
+      diff < 3600 ->
+        "#{div(diff, 60)} menit yang lalu"
+      diff < 86_400 ->
+        "#{div(diff, 3600)} jam yang lalu"
+      diff < 2_592_000 ->
+      "#{div(diff, 86_400)} hari yang lalu"
+
+      diff < 31_536_000 ->
+        "#{div(diff, 2_592_000)} bulan yang lalu"
+
+      true ->
+        "#{div(diff, 31_536_000)} tahun yang lalu"
+    end
+  end
 end

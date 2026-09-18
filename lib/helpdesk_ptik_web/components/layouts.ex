@@ -192,12 +192,12 @@ defmodule HelpdeskPtikWeb.Layouts do
           Menu
         </p>
         <div class="space-y-1">
-          <%= if @current_user == "user" do %>
+          <%= if @current_user.role == "user" do %>
 
             <.link
               href={~p"/tickets"}
               class={["group flex items-center gap-3 rounded-lg px-3 py-2.5
-                    text-sm font-medium text-gray-600 transition",
+                    text-sm font-medium transition",
                     Style.active_path(@current_path, "/tickets")]}
             >
               <.icon
@@ -212,15 +212,15 @@ defmodule HelpdeskPtikWeb.Layouts do
           <.link
               href={~p"/technician/tickets"}
               class={["group flex items-center gap-3 rounded-lg px-3 py-2.5
-                    text-sm font-medium text-gray-600 transition",
+                    text-sm font-medium transition",
                     Style.active_path(@current_path, "/technician/tickets")]}
-            >
+          >
               <.icon
                 name="hero-ticket"
                 class="size-5 text-gray-400 group-hover:text-blue-600 dark:group-hover:text-blue-400"
               />
               <span>Tickets</span>
-            </.link>
+          </.link>
         <% end %>
 
           <.link
