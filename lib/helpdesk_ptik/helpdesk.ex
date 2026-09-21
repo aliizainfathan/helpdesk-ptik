@@ -36,7 +36,7 @@ defmodule HelpdeskPtik.Helpdesk do
     from(t in Ticket,
     join: c in Category,
     on: c.id == t.category_id,
-    where: t.technician_id == ^technician_id,
+    where: t.technician_id == ^technician_id and is_nil(t.archive_at),
      order_by: [
       asc: fragment("CASE WHEN ? IS NULL THEN 0 ELSE 1 END", t.read_at),
       desc: t.inserted_at
@@ -338,5 +338,17 @@ end
 
       diff <= days * 86_400
     end)
+  end
+
+  def add_data_archive(ticket_id) do
+    ticket = Repo.get!(Ticket, ticket_id)
+
+    if (is_nil(ticket.archive_at)) do
+      ticket
+        |> Ticket.changeset(%{archive_at: DateTime.utc_now()})
+        |> Repo.update()
+    else
+      {:ok, ticket}
+    end
   end
 end

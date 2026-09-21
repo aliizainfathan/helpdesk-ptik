@@ -45,8 +45,13 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Index do
       |> assign(:show_notifications, false)
       |> assign(:show_all_notifications, false)
       |> assign(:show_modal_delete, false)
+      |> assign(:show_modal_edit, false)
       |> assign(:delete_notification_id, false)
+      |> assign(:archive_ticket_data, nil)
+      |> assign(:show_modal_archive, false)
+      |> assign(:edit_ticket_data, nil)
       |> assign(:filtered_tickets, tickets)
+      |> assign(:open_ticket_menu, nil)
       |> assign(:search, "")
       |> assign(:category, "")
       |> assign(:priority, "")
@@ -135,6 +140,24 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Index do
     end
   end
 
+   @impl true
+  def handle_event("show_modal_edit", %{"id" => id}, socket) do
+    ticket = Helpdesk.get_ticket!(id)
+    IO.inspect(ticket, label: "=====INI DATA TICKET YANG MAU DIEDIT=====")
+    {:noreply,
+      socket
+        |> assign(:show_modal_edit, true)
+        |> assign(:edit_ticket_data, ticket)
+      }
+  end
+
+  @impl true
+  def handle_event("close_modal_edit", _, socket) do
+    {:noreply,
+      socket
+        |> assign(:show_modal_edit, false)}
+  end
+
   @impl true
   def handle_event("search", %{"search" => search}, socket) do
     search = String.trim(search)
@@ -151,6 +174,23 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Index do
       |> assign(:filtered_tickets, filtered_tickets)
   }
   end
+
+  @impl true
+  def handle_event("open_ticket_menu", %{"ticket_id" => ticket_id, "column" => column}, socket) do
+    ticket_id = String.to_integer(ticket_id)
+
+    map = %{
+      ticket_id: ticket_id,
+      column: column
+    }
+
+    if socket.assigns.open_ticket_menu == map do
+      {:noreply, assign(socket, :open_ticket_menu, nil)}
+    else
+      {:noreply, assign(socket, :open_ticket_menu, map)}
+    end
+  end
+
   @impl true
   def handle_event("clear-search", _, socket) do
     {:noreply,
@@ -181,6 +221,40 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Index do
     }
   end
 
+  @impl true
+  def handle_event("show_modal_archive", %{"id" => id}, socket) do
+    ticket = Helpdesk.get_ticket!(id)
+    {:noreply,
+      socket
+        |> assign(:archive_ticket_data, ticket)
+        |> assign(:show_modal_archive, true)}
+  end
+
+  @impl true
+  def handle_event("close-modal-archive", _, socket) do
+    {:noreply, assign(socket, :show_modal_archive, false)}
+  end
+
+  @impl true
+  def handle_event("archive-ticket-submit", %{"id" => id}, socket) do
+    case Helpdesk.add_data_archive(id) do
+      {:ok, _ticket} ->
+        ticket_id = String.to_integer(id)
+        tickets =
+          Enum.reject(socket.assigns.tickets, fn ticket ->
+            ticket.id == ticket_id end)
+        {:noreply,
+          socket
+            |> put_flash(:info, "Success move data to archive!")
+            |> assign(:tickets, tickets)
+            |> assign(:filtered_tickets, tickets)
+            |> assign(:show_modal_archive, false)
+      }
+      {:error, _changeset} ->
+        {:noreply, socket
+          |> put_flash(:info, "Failed move ticket to archive!")}
+    end
+  end
 
   @impl true
   def handle_info({:notifications, notifications}, socket) do
@@ -263,7 +337,6 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Index do
                 <div class="relative w-40 shrink-0">
                   <select
                     name="category"
-                    value={@category}
                     class="h-10 w-full appearance-none rounded-md
                           border border-gray-200
                           bg-white px-3 pr-10
@@ -273,11 +346,11 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Index do
                           focus:border-blue-500
                           focus:ring-2 focus:ring-blue-500/20"
                   >
-                    <option value="">All Categories</option>
-                    <option value="account">Account</option>
-                    <option value="hardware">Hardware</option>
-                    <option value="software">Software</option>
-                    <option value="network">Network</option>
+                    <option value="" selected={@category == ""}>All Categories</option>
+                    <option value="account" selected={@category == "account"}>Account</option>
+                    <option value="hardware" selected={@category == "hardware"}>Hardware</option>
+                    <option value="software" selected={@category == "software"}>Software</option>
+                    <option value="network" selected={@category == "network"}>Network</option>
                   </select>
 
                   <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center">
@@ -296,7 +369,6 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Index do
                 <div class="relative w-40 shrink-0">
                   <select
                     name="priority"
-                    value={@priority}
                     class="h-10 w-full appearance-none rounded-md
                           border border-gray-200
                           bg-white px-3 pr-10
@@ -306,11 +378,11 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Index do
                           focus:border-blue-500
                           focus:ring-2 focus:ring-blue-500/20"
                   >
-                    <option value="">All Priorities</option>
-                    <option value="low">Low</option>
-                    <option value="medium">Medium</option>
-                    <option value="high">High</option>
-                    <option value="urgent">Urgent</option>
+                    <option value="" selected={@priority == ""}>All Priorities</option>
+                    <option value="low" selected={@priority == "low"}>Low</option>
+                    <option value="medium" selected={@priority == "medium"}>Medium</option>
+                    <option value="high" selected={@priority == "high"}>High</option>
+                    <option value="urgent" selected={@priority == "urgent"}>Urgent</option>
                   </select>
 
                   <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center">
@@ -339,10 +411,10 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Index do
                           focus:border-blue-500
                           focus:ring-2 focus:ring-blue-500/20"
                   >
-                    <option value="">Date Range</option>
-                    <option value="1">Today</option>
-                    <option value="7">Last 7 Days</option>
-                    <option value="30">Last 30 Days</option>
+                    <option value="" selected={@date_range == ""}>Date Range</option>
+                    <option value="1" selected={@date_range == "1"}>Today</option>
+                    <option value="7" selected={@date_range == "7"}>Last 7 Days</option>
+                    <option value="30" selected={@date_range == "30"}>Last 30 Days</option>
                   </select>
 
 
@@ -398,25 +470,45 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Index do
                     <span class="font-bold text-blue-500 rounded-full bg-blue-100 border border-blue-200 px-2"><%= length(@filtered_tickets) %></span>
                   <% end %>
                 </div>
+                <%= if @filtered_tickets == []  do %>
+                    <div class="h-full w-full flex flex-col items-center justify-center">
+                        <.icon name="hero-ticket" class="size-30 text-gray-200" />
+                        <div class="flex flex-col items-center text-gray-300">
+                          <p class="text-sm">Semua ticket sudah ditangani</p>
+                          <p class="text-xs">Tidak ada ticket lain di kategori ini</p>
+                        </div>
+                    </div>
+                <% else %>
                  <div class="flex-1 min-h-0 overflow-y-auto px-2 pb-2">
                   <%= for ticket <- @filtered_tickets do %>
-                  <.link href={~p"/technician/tickets/#{ticket.id}"}>
-                    <div class="bg-white rounded-lg border border-gray-200 p-2 dark:bg-gray-800 mb-2
-                    hover:cursor-pointer hover:-translate-y-2 hover:ring-2 hover:ring-blue-200 transition-transform">
-                      <div class="flex justify-between shrink-0">
-                        <div class={["rounded-full font-semibold text-xs px-2 py-1 shadow-xs", Style.color_priority(ticket.priority)]}><%= ticket.priority %></div>
-                        <div class="flex gap-1">
-                          <div class={["rounded-full font-semibold text-xs px-2 py-1 shadow-xs", Style.color_status(ticket.status)]}><%= ticket.status %></div>
+                  <div class="relative bg-white rounded-lg border border-gray-200 p-2 dark:bg-gray-800 mb-2
+                  hover:cursor-pointer hover:-translate-y-2 hover:ring-2 hover:ring-blue-200 transition-transform">
+                      <div class="flex justify-between items-center">
+                        <div class={["w-fit shrink-0 rounded-full font-semibold text-xs px-2 py-1 shadow-xs", Style.color_priority(ticket.priority)]}><%= ticket.priority %></div>
+                        <div class="flex items-center gap-1">
+                          <div class={["w-fit shrink-0 rounded-full font-semibold text-xs px-2 py-1 shadow-xs", Style.color_status(ticket.status)]}><%= ticket.status %></div>
                           <%= if ticket.read_at == nil do %>
                                 <span class="animate-pulse shadow-lginline-flex rounded-xl px-2.5 py-1 text-xs font-medium
                                     bg-green-100 text-blue-700
                                     dark:bg-blue-500/40 dark:text-blue-300">
                                 NEW
                                 </span>
-                              <% end %>
+                          <% end %>
+                          <button
+                            type="button"
+                            phx-click="open_ticket_menu"
+                            phx-value-ticket_id={ticket.id}
+                            phx-value-column="all"
+                            class="flex size-8 shrink-0 items-center justify-center
+                                  rounded-md text-gray-500 hover:cursor-pointer
+                                  hover:bg-gray-100 hover:text-gray-700 dark:text-white"
+                          >
+                            <.icon name="hero-ellipsis-vertical" class="size-5" />
+                          </button>
                         </div>
                       </div>
                       <div class="flex flex-col mt-1">
+                        <.link href={~p"/technician/tickets/#{ticket.id}"}>
                         <div class="w-[80%]">
                           <p class="text-sm font-semibold"><%= ticket.title %></p>
                         </div>
@@ -458,11 +550,40 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Index do
                             </div>
                           </div>
                         </div>
+                        </.link>
                       </div>
+
+                      <%= if @open_ticket_menu == %{ticket_id: ticket.id, column: "all"} do %>
+                        <div
+                          class="absolute right-1 top-10 z-50
+                                w-44 rounded-lg border border-gray-200
+                                bg-white p-1 shadow-lg flex flex-col dark:bg-gray-800"
+                        >
+                           <button class="flex w-full items-center gap-2 rounded-md px-3 py-1 text-xs hover:bg-gray-50
+                            dark:hover:bg-gray-900 hover:cursor-pointer">
+                            <.icon name="hero-star" class="size-4" />
+                            Started Ticket
+                          </button>
+
+                           <button phx-click="show_modal_edit" phx-value-id={ticket.id}
+                           class="flex w-full items-center gap-2 rounded-md px-3 py-1 text-xs hover:bg-gray-50
+                            dark:hover:bg-gray-900 hover:cursor-pointer">
+                            <.icon name="hero-pencil" class="size-4" />
+                            Edit Ticket
+                          </button>
+
+                          <button phx-click="show_modal_archive" phx-value-id={ticket.id}
+                            class="flex w-full items-center gap-2 rounded-md px-3 py-1 text-xs hover:bg-gray-50
+                            dark:hover:bg-gray-900 hover:cursor-pointer">
+                            <.icon name="hero-archive-box" class="size-4" />
+                            Archive
+                          </button>
+                        </div>
+                      <% end %>
                     </div>
-                  </.link>
                   <% end %>
                  </div>
+                <% end %>
               </div>
 
               <!--- On progress --->
@@ -491,14 +612,27 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Index do
                   <% else %>
                   <div class="flex-1 overflow-y-auto px-2 pb-2">
                     <%= for ticket <- on_progress_tickets do %>
-                      <.link href={~p"/technician/tickets/#{ticket.id}"}>
-                        <div class="bg-white rounded-lg border border-gray-200 p-2 dark:bg-gray-800 mb-2
+                      <div class="relative bg-white rounded-lg border border-gray-200 p-2 dark:bg-gray-800 mb-2
                         hover:cursor-pointer hover:-translate-y-2 hover:ring-2 hover:ring-blue-200 transition-transform">
-                          <div class="flex justify-between shrink-0">
-                            <div class={["rounded-full font-semibold text-xs px-2 py-1 shadow-xs", Style.color_priority(ticket.priority)]}><%= ticket.priority %></div>
-                            <div class={["rounded-full font-semibold text-xs px-2 py-1 shadow-xs", Style.color_status(ticket.status)]}><%= ticket.status %></div>
+                          <div class="flex justify-between items-center">
+                            <div class={["w-fit shrink-0 rounded-full font-semibold text-xs px-2 py-1 shadow-xs", Style.color_priority(ticket.priority)]}><%= ticket.priority %></div>
+                            <div class="flex items-center gap-1">
+                              <div class={["w-fit shrink-0 rounded-full font-semibold text-xs px-2 py-1 shadow-xs", Style.color_status(ticket.status)]}><%= ticket.status %></div>
+                                <button
+                                  type="button"
+                                  phx-click="open_ticket_menu"
+                                  phx-value-column="on_progress"
+                                  phx-value-ticket_id={ticket.id}
+                                  class="flex size-8 shrink-0 items-center justify-center
+                                        rounded-md text-gray-500 hover:cursor-pointer
+                                        hover:bg-gray-100 hover:text-gray-700 dark:text-white"
+                                >
+                                  <.icon name="hero-ellipsis-vertical" class="size-5" />
+                                </button>
+                            </div>
                           </div>
                           <div class="flex flex-col mt-1">
+                            <.link href={~p"/technician/tickets/#{ticket.id}"}>
                             <div class="w-[80%]">
                               <p class="text-sm font-semibold"><%= ticket.title %></p>
                             </div>
@@ -540,10 +674,35 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Index do
                                 </div>
                               </div>
                             </div>
+                            </.link>
                           </div>
+                           <%= if @open_ticket_menu == %{ticket_id: ticket.id, column: "on_progress"} do %>
+                          <div
+                            class="absolute right-1 top-10 z-50
+                                  w-44 rounded-lg border border-gray-200
+                                  bg-white p-1 shadow-lg flex flex-col dark:bg-gray-800"
+                          >
+                            <button class="flex w-full items-center gap-2 rounded-md px-3 py-1 text-xs hover:bg-gray-50
+                              dark:hover:bg-gray-900 hover:cursor-pointer">
+                              <.icon name="hero-star" class="size-4" />
+                              Started Ticket
+                            </button>
 
-                        </div>
-                      </.link>
+                            <button phx-click="show_modal_edit" phx-value-id={ticket.id}
+                            class="flex w-full items-center gap-2 rounded-md px-3 py-1 text-xs hover:bg-gray-50
+                              dark:hover:bg-gray-900 hover:cursor-pointer">
+                              <.icon name="hero-pencil" class="size-4" />
+                              Edit Ticket
+                            </button>
+
+                            <button class="flex w-full items-center gap-2 rounded-md px-3 py-1 text-xs hover:bg-gray-50
+                              dark:hover:bg-gray-900 hover:cursor-pointer">
+                              <.icon name="hero-archive-box" class="size-4" />
+                              Archive
+                            </button>
+                          </div>
+                      <% end %>
+                      </div>
                     <% end %>
                   </div>
                 <% end %>
@@ -575,15 +734,27 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Index do
                   <% else %>
                   <div class="flex-1 overflow-y-auto px-2 pb-2">
                     <%= for ticket <- done_tickets do %>
-                    <.link href={~p"/technician/tickets/#{ticket.id}"}>
-
-                      <div class="bg-white rounded-lg border border-gray-200 p-2 dark:bg-gray-800 mb-2
+                      <div class="relative bg-white rounded-lg border border-gray-200 p-2 dark:bg-gray-800 mb-2
                       hover:cursor-pointer hover:-translate-y-2 hover:ring-2 hover:ring-blue-200 transition-transform">
-                        <div class="flex justify-between shrink-0">
-                          <div class={["rounded-full font-semibold text-xs px-2 py-1 shadow-xs", Style.color_priority(ticket.priority)]}><%= ticket.priority %></div>
-                          <div class={["rounded-full font-semibold text-xs px-2 py-1 shadow-xs", Style.color_status(ticket.status)]}><%= ticket.status %></div>
+                        <div class="flex justify-between items-center">
+                          <div class={["w-fit shrink-0 rounded-full font-semibold text-xs px-2 py-1 shadow-xs", Style.color_priority(ticket.priority)]}><%= ticket.priority %></div>
+                          <div class="flex items-center gap-1">
+                              <div class={["w-fit shrink-0 rounded-full font-semibold text-xs px-2 py-1 shadow-xs", Style.color_status(ticket.status)]}><%= ticket.status %></div>
+                                <button
+                                  type="button"
+                                  phx-click="open_ticket_menu"
+                                  phx-value-column="done"
+                                  phx-value-ticket_id={ticket.id}
+                                  class="flex size-8 shrink-0 items-center justify-center
+                                        rounded-md text-gray-500 hover:cursor-pointer
+                                        hover:bg-gray-100 hover:text-gray-700 dark:text-white"
+                                >
+                                  <.icon name="hero-ellipsis-vertical" class="size-5" />
+                                </button>
+                            </div>
                         </div>
                         <div class="flex flex-col mt-1">
+                          <.link href={~p"/technician/tickets/#{ticket.id}"}>
                           <div class="w-[80%]">
                             <p class="text-sm font-semibold"><%= ticket.title %></p>
                           </div>
@@ -625,10 +796,35 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Index do
                               </div>
                             </div>
                           </div>
+                          </.link>
                         </div>
+                         <%= if @open_ticket_menu == %{ticket_id: ticket.id, column: "done"} do %>
+                          <div
+                            class="absolute right-1 top-10 z-50
+                                  w-44 rounded-lg border border-gray-200
+                                  bg-white p-1 shadow-lg flex flex-col dark:bg-gray-800"
+                          >
+                            <button class="flex w-full items-center gap-2 rounded-md px-3 py-1 text-xs hover:bg-gray-50
+                              dark:hover:bg-gray-900 hover:cursor-pointer">
+                              <.icon name="hero-star" class="size-4" />
+                              Started Ticket
+                            </button>
 
-                      </div>
-                    </.link>
+                            <button phx-click="show_modal_edit" phx-value-id={ticket.id}
+                            class="flex w-full items-center gap-2 rounded-md px-3 py-1 text-xs hover:bg-gray-50
+                              dark:hover:bg-gray-900 hover:cursor-pointer">
+                              <.icon name="hero-pencil" class="size-4" />
+                              Edit Ticket
+                            </button>
+
+                            <button class="flex w-full items-center gap-2 rounded-md px-3 py-1 text-xs hover:bg-gray-50
+                              dark:hover:bg-gray-900 hover:cursor-pointer">
+                              <.icon name="hero-archive-box" class="size-4" />
+                              Archive
+                            </button>
+                          </div>
+                      <% end %>
+                    </div>
                   <% end %>
                   </div>
                 <% end %>
@@ -642,6 +838,8 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Index do
 
     <Layouts.flash_group flash={@flash} />
     <Layouts.modal_delete show_modal_delete={@show_modal_delete} />
+    <Layouts.modal_edit_ticket show_modal_edit={@show_modal_edit} edit_ticket_data={@edit_ticket_data} />
+    <Layouts.modal_archive_ticket show_modal_archive={@show_modal_archive} archive_ticket_data={@archive_ticket_data} />
     """
   end
 end
