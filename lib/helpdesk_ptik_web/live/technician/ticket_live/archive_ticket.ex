@@ -1,0 +1,502 @@
+defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.ArchiveTicket do
+  use HelpdeskPtikWeb, :live_view
+  alias HelpdeskPtik.Helpdesk
+  alias HelpdeskPtik.Accounts
+  alias HelpdeskPtikWeb.Layouts
+  alias HelpdeskPtik.Repo
+  alias HelpdeskPtik.Gallery.Minio
+  alias HelpdeskPtikWeb.Helper.HelperTask
+  alias HelpdeskPtikWeb.Helper.Style
+  alias HelpdeskPtik.Mailer
+  alias HelpdeskPtik.Helpdesk.Email
+
+   @impl true
+  def mount(_params, session, socket) do
+    IO.inspect(session, label: "SESSION")
+    IO.inspect(socket.assigns, label: "ASSIGNS")
+      current_user =
+        if user_token = session["user_token"] do
+          case Accounts.get_user_by_session_token(user_token) do
+            {user, _timestap} -> user
+            nil -> nil
+          end
+
+        end
+
+        if connected?(socket) do
+          Phoenix.PubSub.subscribe(
+            HelpdeskPtik.PubSub,
+            "technician:#{socket.assigns.current_scope.user.id}"
+          )
+       end
+
+        # subscribe pubsub notifications
+        if connected?(socket) do
+            Phoenix.PubSub.subscribe(HelpdeskPtik.PubSub, "notifications:technician:#{current_user.id}")
+        end
+
+      tickets = Helpdesk.list_ticket_archive_by_id_technician(current_user.id)
+      all_notifications_user = Helpdesk.get_all_notification_by_user(current_user.id)
+
+      {:ok,
+      socket
+      |> assign(:current_user, current_user)
+      |> assign(:tickets, tickets)
+      |> assign(:notifications, all_notifications_user)
+      |> assign(:show_notifications, false)
+      |> assign(:show_all_notifications, false)
+      |> assign(:filtered_tickets, tickets)
+      |> assign(:show_modal_restore, false)
+      |> assign(:ticket_data, nil)
+      |> assign(:search, "")
+      |> assign(:category, "")
+      |> assign(:priority, "")
+      |> assign(:date_range, "")
+      }
+  end
+
+  @impl true
+  def handle_event("search", %{"search" => search}, socket) do
+    search = String.trim(search)
+
+    filtered_tickets =
+      if search == "" do
+        socket.assigns.tickets
+      else
+        Helpdesk.filter_ticket(socket.assigns.tickets, search)
+      end
+    {:noreply,
+    socket
+      |> assign(:search, search)
+      |> assign(:filtered_tickets, filtered_tickets)
+  }
+  end
+
+  @impl true
+  def handle_event("clear-search", _, socket) do
+    {:noreply,
+      socket
+        |> assign(:search, "")
+        |> assign(:filtered_tickets, socket.assigns.tickets)
+  }
+  end
+
+  @impl true
+  def handle_event("filter-dropdown",
+    %{"category" => category,
+    "priority" => priority,
+    "date_range" => date_range}, socket ) do
+      category = String.downcase(category)
+      priority = String.downcase(priority)
+      date_range = String.downcase(date_range)
+
+    filtered_tickets =
+      Helpdesk.filter_ticket_dropdown(socket.assigns.tickets,
+      category, priority, date_range)
+    {:noreply,
+      socket
+        |> assign(:filtered_tickets, filtered_tickets)
+        |> assign(:category, category)
+        |> assign(:priority, priority)
+        |> assign(:date_range, date_range)
+    }
+  end
+
+  def handle_event("reset-filter-dropdown", _, socket) do
+    {:noreply,
+      socket
+        |> assign(:filtered_tickets, socket.assign.tickets)
+        |> assign(:category, "")
+        |> assign(:priority, "")
+        |> assign(:date_range, "")
+      }
+  end
+
+  def handle_event("modal-restore", %{"id" => id}, socket) do
+    ticket = Helpdesk.get_ticket!(id)
+    {:noreply,
+      socket
+        |> assign(:show_modal_restore, true)
+        |> assign(:ticket_data, ticket)
+    }
+  end
+
+  def handle_event("close-modal-archive", _, socket) do
+    {:noreply,
+      socket
+        |> assign(:show_modal_restore, false)
+        |> assign(:ticket_data, nil)
+    }
+  end
+
+  @impl true
+  def handle_params(_params, uri, socket) do
+    {:noreply,
+      socket
+        |> assign(:current_path, URI.parse(uri).path)}
+  end
+
+
+  @impl true
+  def render(assigns) do
+    ~H"""
+      <div class="flex min-h-screen bg-blue-50/40 text-gray-900 dark:bg-gray-900 dark:text-white font-poppins">
+
+       <Layouts.sidebar current_user={@current_user} current_path={@current_path}/>
+
+        <div class="flex min-w-0 flex-1 flex-col">
+           <Layouts.navbar title="Archive Ticket" current_user={@current_user} notifications={@notifications}
+           show_notifications={@show_notifications} show_all_notifications={@show_all_notifications} />
+          <main class="flex-1 overflow-y-auto p-4 sm:p-6">
+            <!-- Hero -->
+            <div class="w-full flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+
+              <!-- Title -->
+              <div class="flex items-start gap-3 min-w-0">
+                <div class="flex shrink-0 items-center rounded-xl bg-blue-100 p-2">
+                  <.icon name="hero-archive-box" class="size-8 sm:size-10 bg-blue-500" />
+                </div>
+
+                <div class="flex min-w-0 flex-col space-y-1">
+                  <p class="text-lg sm:text-xl font-semibold text-gray-900 dark:text-white">
+                    Archive Tickets
+                  </p>
+
+                  <p class="text-xs sm:text-sm text-gray-500 dark:text-white">
+                    Lihat dan kelola tiket helpdesk yang sudah diarsipkan.
+                  </p>
+                </div>
+              </div>
+
+              <div class="
+                w-full sm:w-auto
+                flex shrink-0 items-center
+                rounded-lg border-2 border-blue-100
+                bg-blue-50 p-3
+              ">
+                <div class="flex items-center gap-3">
+                  <div class="flex shrink-0 items-center rounded-xl bg-blue-100 p-2">
+                    <.icon name="hero-archive-box" class="size-7 sm:size-8 bg-blue-500" />
+                  </div>
+
+                  <div class="flex flex-col">
+                    <p class="text-xs text-gray-500">
+                      Ticket Diarsipkan
+                    </p>
+
+                    <p class="text-lg sm:text-xl font-semibold text-gray-900">
+                      <%= length(@tickets) %>
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="mb-6 grid grid-cols-1 sm:grid-cols-2 mt-4 gap-2 bg-white rounded-md p-3 shadow-xs dark:bg-gray-950">
+              <div class="relative min-w-0">
+                <form phx-change="search">
+                <.icon
+                    name="hero-magnifying-glass"
+                    class="pointer-events-none absolute left-3 top-1/2
+                          size-4 -translate-y-1/2 text-gray-400"
+                  />
+                  <input
+                    type="text"
+                    name="search"
+                    value={@search}
+                    class="h-10 w-full rounded-md
+                          border border-gray-200
+                          bg-white px-9
+                          text-sm text-gray-700 outline-none
+                          placeholder:text-gray-400
+                          focus:border-blue-500
+                          focus:ring-2 focus:ring-blue-500/20"
+                    placeholder="Search ticket number, title, or user.."
+                    autocomplete="off"
+                  />
+                  <%= if @search != "" do %>
+                    <button type="button" phx-click="clear-search" class="absolute size-4 h-full right-3
+                     px-1 border-gray-300 text-gray-400 hover:cursor-pointer">
+                      <.icon name="hero-x-mark" />
+                    </button>
+                  <% end %>
+                </form>
+              </div>
+
+              <form phx-change="filter-dropdown" class="min-w-0">
+              <div class="grid grid-cols-2 gap-2 sm:flex sm:items-center">
+                <!-- Category -->
+                <div class="relative min-w-0">
+                  <select
+                    name="category"
+                    class="h-10 w-full appearance-none rounded-md
+                          border border-gray-200
+                          bg-white px-3 pr-10
+                          text-xs text-gray-700
+                          outline-none
+                          transition
+                          focus:border-blue-500
+                          focus:ring-2 focus:ring-blue-500/20"
+                  >
+                    <option value="" selected={@category == ""}>All Categories</option>
+                    <option value="account" selected={@category == "account"}>Account</option>
+                    <option value="hardware" selected={@category == "hardware"}>Hardware</option>
+                    <option value="software" selected={@category == "software"}>Software</option>
+                    <option value="network" selected={@category == "network"}>Network</option>
+                  </select>
+
+                  <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center">
+                    <div class="h-full w-px bg-gray-200"></div>
+
+                    <div class="flex h-full w-9 items-center justify-center">
+                      <.icon
+                        name="hero-chevron-down"
+                        class="size-4 text-gray-400"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Priority -->
+                <div class="relative min-w-0">
+                  <select
+                    name="priority"
+                    class="h-10 w-full appearance-none rounded-md
+                          border border-gray-200
+                          bg-white px-3 pr-10
+                          text-xs text-gray-700
+                          outline-none
+                          transition
+                          focus:border-blue-500
+                          focus:ring-2 focus:ring-blue-500/20"
+                  >
+                    <option value="" selected={@priority == ""}>All Priorities</option>
+                    <option value="low" selected={@priority == "low"}>Low</option>
+                    <option value="medium" selected={@priority == "medium"}>Medium</option>
+                    <option value="high" selected={@priority == "high"}>High</option>
+                    <option value="urgent" selected={@priority == "urgent"}>Urgent</option>
+                  </select>
+
+                  <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center">
+                    <div class="h-full w-px bg-gray-200"></div>
+
+                    <div class="flex h-full w-9 items-center justify-center">
+                      <.icon
+                        name="hero-chevron-down"
+                        class="size-4 text-gray-400"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Date Range -->
+                <div class="relative min-w-0">
+                  <select
+                    name="date_range"
+                    value={@date_range}
+                    class="h-10 w-full appearance-none rounded-lg
+                          border border-gray-200
+                          bg-white
+                          pl-10 pr-10
+                          text-xs font-medium text-gray-600
+                          outline-none
+                          focus:border-blue-500
+                          focus:ring-2 focus:ring-blue-500/20"
+                  >
+                    <option value="" selected={@date_range == ""}>Date Range</option>
+                    <option value="1" selected={@date_range == "1"}>Today</option>
+                    <option value="7" selected={@date_range == "7"}>Last 7 Days</option>
+                    <option value="30" selected={@date_range == "30"}>Last 30 Days</option>
+                  </select>
+
+
+                  <div class="pointer-events-none absolute inset-y-0 left-0 flex w-10 items-center justify-center">
+                    <.icon
+                      name="hero-calendar-days"
+                      class="size-4 text-gray-400"
+                    />
+                  </div>
+
+                  <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center">
+                    <div class="h-full w-px bg-gray-200"></div>
+
+                    <div class="flex h-full w-9 items-center justify-center">
+                      <.icon
+                        name="hero-chevron-down"
+                        class="size-4 text-gray-400"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                <div class="flex min-w-0 items-center justify-center rounded-lg border border-gray-300 px-1">
+                  <button title="reset" type="button" phx-click="reset-filter-dropdown">
+                    <.icon name="hero-arrow-path" />
+                  </button>
+                </div>
+              </div>
+             </form>
+           </div>
+
+            <!--- content --->
+              <div class="overflow-x-auto rounded-md bg-white p-2 dark:bg-gray-950">
+              <%= if (@filtered_tickets == []) do %>
+                <div class="h-50 w-full flex items-center justify-center flex-col">
+                  <.icon name="hero-archive-box" class="size-25 bg-gray-200 dark:bg-gray-600"/>
+                  <p class="text-sm dark:text-gray-600 text-gray-200">There are no tickets found in archive.</p>
+                </div>
+              <% else %>
+                <table class="w-full min-w-[1000px] table-fixed lg:min-w-0">
+                  <colgroup>
+                    <col class="w-[11%]" />
+                    <col class="w-[20%]" />
+                    <col class="w-[11%]" />
+                    <col class="w-[11%]" />
+                    <col class="w-[10%]" />
+                    <col class="w-[10%]" />
+                    <col class="w-[17%]" />
+                    <col class="w-[10%]" />
+                  </colgroup>
+
+                  <thead class="bg-gray-100 dark:bg-gray-900">
+                    <tr class="text-left text-xs uppercase font-semibold">
+                      <th class="px-4 py-3 font-medium text-gray-500 dark:text-white">
+                        NO. Ticket
+                      </th>
+
+                      <th class="px-4 py-3 font-medium text-gray-500 dark:text-white">
+                        Judul
+                      </th>
+
+                      <th class="px-4 py-3 font-medium text-gray-500 dark:text-white">
+                        Pengguna
+                      </th>
+
+                      <th class="px-4 py-3 font-medium text-gray-500 dark:text-white">
+                        Kategori
+                      </th>
+
+                      <th class="px-4 py-3 font-medium text-gray-500 dark:text-white">
+                        Prioritas
+                      </th>
+
+                      <th class="px-4 py-3 font-medium text-gray-500 dark:text-white">
+                        Status
+                      </th>
+
+                      <th class="px-4 py-3 font-medium text-gray-500 dark:text-white">
+                        Diarsipkan Pada
+                      </th>
+
+                      <th class="px-4 py-3 font-medium text-gray-500 dark:text-white">
+                        Actions
+                      </th>
+                    </tr>
+                  </thead>
+
+                  <tbody>
+                    <%= for ticket <- @filtered_tickets do %>
+                      <tr class="text-left text-xs border-b border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:bg-gray-800
+                        dark:hover:bg-gray-900">
+
+                        <td class="px-4 py-3 font-medium text-blue-500">
+                          <%= ticket.ticket_number %>
+                        </td>
+
+                        <td class="px-4 py-3">
+                          <p class="truncate font-semibold text-gray-900 dark:text-white">
+                            <%= ticket.title %>
+                          </p>
+
+                          <p class="line-clamp-2 text-gray-500 dark:text-gray-400">
+                            <%= ticket.description %>
+                          </p>
+                        </td>
+
+                        <td class="px-4 py-3 font-medium text-gray-500">
+                          <div class="flex items-center gap-2">
+                            <div class="w-fit shrink-0 rounded-full
+                             shadow-xs bg-gray-300 px-3 py-2 text-gray-900 border border-gray-900 dark:border-gray-200">
+                              <%= Helpdesk.initials_name(
+                                Helpdesk.get_user_ticket(ticket.user_id).name
+                              ) %>
+                            </div>
+
+                            <div class="min-w-0">
+                              <p class="truncate font-semibold text-gray-900 dark:text-white">
+                                <%= Helpdesk.get_user_ticket(ticket.user_id).name %>
+                              </p>
+
+                              <p class="dark:text-gray-400">
+                                <%= Helpdesk.get_user_ticket(ticket.user_id).role %>
+                              </p>
+                            </div>
+                          </div>
+                        </td>
+
+                        <td class="px-4 py-3 font-medium text-gray-500">
+                          <%= case ticket.category_id do %>
+                                <% "Hardware" -> %>
+                                  <iconify-icon icon="tabler:device-3d-camera" class="text-blue-500"></iconify-icon>
+
+                                <% "Software" -> %>
+                                  <.icon name="hero-computer-desktop" class="size-5 text-blue-500" />
+
+                                <% "Network" -> %>
+                                  <iconify-icon icon="tabler:network" class="text-blue-500"></iconify-icon>
+
+                                <% "SIAKAD" -> %>
+                                  <.icon name="hero-document-chart-bar" class="size-5 text-blue-500" />
+
+                                <% _ -> %>
+                                  <iconify-icon icon="tabler:user-screen" class="text-blue-500"></iconify-icon>
+                          <% end %>
+                          <span class="dark:text-white">
+                            <%= ticket.category_id %>
+                          </span>
+                        </td>
+
+                        <td class="px-4 py-3 font-medium">
+                          <span class={["w-fit rounded-full px-2 py-1 capitalize", Style.color_priority(ticket.priority)]}> <%= ticket.priority  %> </span>
+                        </td>
+
+                        <td class="px-4 py-3 font-medium text-gray-500">
+                          <span class={["w-fit rounded-full px-2 py-1 capitalize", Style.color_status(ticket.status)]}> <%= ticket.status  %> </span>
+                        </td>
+
+                        <td class="px-4 py-3 font-medium text-gray-500">
+                          <% {tanggal, jam} = HelperTask.convert_utc_datetime(ticket.archive_at) %>
+
+                          <div class="flex flex-col text-xs leading-tight">
+                            <span class="text-gray-700 dark:text-white"><%= tanggal %></span>
+                            <span class="text-gray-400"><%= jam %></span>
+                          </div>
+                        </td>
+
+                        <td class="px-4 py-3 font-medium text-gray-500">
+                          <div class="flex shrink-0 gap-2">
+                            <button type="button" phx-click="modal-restore" phx-value-id={ticket.id}
+                              class="bg-blue-200
+                              p-2 rounded-lg shadow-sm hover:bg-blue-300 hover:cursor-pointer" title="restore ticket">
+                              <.icon name="hero-arrow-uturn-left" />
+                            </button>
+                             <button type="button" class="bg-gray-100
+                              p-2 rounded-lg hover:cursor-not-allowed" disabled title="only admin can delete ticket">
+                              <.icon name="hero-trash" />
+                            </button>
+                          </div>
+                        </td>
+
+                      </tr>
+                    <% end %>
+                  </tbody>
+                </table>
+              <% end %>
+              </div>
+          </main>
+        </div>
+      </div>
+    <Layouts.modal_restore_ticket show_modal_restore={@show_modal_restore} ticket_data={@ticket_data} />
+    """
+  end
+end

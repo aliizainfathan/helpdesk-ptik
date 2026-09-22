@@ -55,6 +55,27 @@ defmodule HelpdeskPtik.Helpdesk do
     |> Repo.all()
   end
 
+  def list_ticket_archive_by_id_technician(technician_id) do
+   from(t in Ticket,
+    join: c in Category,
+    on: c.id == t.category_id,
+    where: t.technician_id == ^technician_id and not  is_nil(t.archive_at),
+    select: %{
+      id: t.id,
+      ticket_number: t.ticket_number,
+      title: t.title,
+      description: t.description,
+      status: t.status,
+      priority: t.priority,
+      user_id: t.user_id,
+      category_id: c.name,
+      created_at: t.inserted_at,
+      read_at: t.read_at,
+      archive_at: t.archive_at
+    })
+    |> Repo.all()
+  end
+
   def get_ticket_after_update(ticket_id) do
      from(t in Ticket,
       join: c in Category,

@@ -80,6 +80,7 @@ defmodule HelpdeskPtikWeb.Router do
       live "/tickets", Live.Technician.TicketLive.Index, :index
       live "/tickets/new", Live.Technician.TicketLive.CreateNewTicket, :create_new_ticket
       live "/tickets/:id", Live.Technician.TicketLive.Detail, :detail
+      live "/archive", Live.Technician.TicketLive.ArchiveTicket, :archive_ticket
     end
   end
 
@@ -96,7 +97,7 @@ defmodule HelpdeskPtikWeb.Router do
     post "/users/log-in", UserSessionController, :create
     delete "/users/log-out", UserSessionController, :delete
   end
-  
+
   scope "/auth", HelpdeskPtikWeb do
     pipe_through :browser
 

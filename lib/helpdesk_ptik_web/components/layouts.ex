@@ -223,6 +223,21 @@ defmodule HelpdeskPtikWeb.Layouts do
           </.link>
         <% end %>
 
+        <%= if(@current_user.role == "technician") do %>
+           <.link
+              href={~p"/technician/archive"}
+              class={["group flex items-center gap-3 rounded-lg px-3 py-2.5
+                    text-sm font-medium transition",
+                    Style.active_path(@current_path, "/technician/archive")]}
+          >
+              <.icon
+                name="hero-archive-box"
+                class="size-5 text-gray-400 group-hover:text-blue-600 dark:group-hover:text-blue-400"
+              />
+              <span>Archive Ticket</span>
+          </.link>
+        <% end %>
+
           <.link
             href={~p"/categories"}
             class="group flex items-center gap-3 rounded-lg px-3 py-2.5
@@ -749,6 +764,54 @@ defmodule HelpdeskPtikWeb.Layouts do
                 class="flex-1 gap-1 text-sm bg-blue-400 text-white rounded-md shadow-sm px-5 py-2
                 border border-sky-400 hover:bg-blue-500 hover:cursor-pointer transition">
                 Archive
+              </button>
+            </div>
+            <button
+                type="button"
+                phx-click="close-modal-archive"
+                class="absolute shrink-0 rounded-md p-1 top-6 right-5 hover:bg-gray-100
+                      dark:hover:bg-gray-800 hover:cursor-pointer"
+              >
+                <.icon name="hero-x-mark" class="size-6 text-2xl" />
+            </button>
+          </div>
+        </div>
+      <% end %>
+    """
+  end
+
+  def modal_restore_ticket(assigns) do
+    ~H"""
+      <%= if(@show_modal_restore) do %>
+        <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-10">
+          <div
+            class="relative w-full max-w-sm rounded-lg bg-white p-6 shadow-2xl
+                  dark:bg-gray-900"
+          >
+            <div class="w-full flex justify-center">
+              <div class="w-fit bg-amber-200 rounded-full p-3 shadow border-3 border-gray-900 dark:border-white
+              dark:text-gray-900">
+                <.icon name="hero-arrow-path-rounded-square" class="size-13"/>
+              </div>
+            </div>
+            <div class="flex w-full items-center mt-4">
+              <span class="font-semibold text-lg">
+                Are you sure want to restore #<%= @ticket_data.ticket_number %> tickets?
+              </span>
+            </div>
+            <div>
+              <span class="dark:text-white text-xs">The restored ticket will return to the ticket list, and you can archive it again.
+              </span>
+            </div>
+            <div class="flex items-center justify-end gap-2 mt-4">
+              <button type="button" phx-click="close-modal-archive" class="flex-1 text-sm bg-gray-200 text-gray-900 rounded-md shadow-sm px-5 py-2
+              border border-gray-400 hover:bg-gray-300 hover:cursor-pointer transition">
+                Cancel
+              </button>
+              <button type="button" phx-click="archive-ticket-submit" phx-value-id={@ticket_data.id}
+                class="flex-1 gap-1 text-sm bg-blue-400 text-white rounded-md shadow-sm px-5 py-2
+                border border-sky-400 hover:bg-blue-500 hover:cursor-pointer transition">
+                Restore
               </button>
             </div>
             <button
