@@ -360,7 +360,7 @@ defmodule HelpdeskPtikWeb.Layouts do
                rounded-lg text-gray-500
                hover:bg-gray-100 hover:text-gray-700
                dark:text-gray-400 dark:hover:bg-gray-900 dark:hover:text-white
-               transition"
+               transition hover:cursor-pointer"
       >
         <.icon name="hero-bell" class="size-5" />
 
@@ -407,20 +407,9 @@ defmodule HelpdeskPtikWeb.Layouts do
   def notifications(assigns) do
     ~H"""
     <%= if @show_notifications do %>
-    <div class="fixed right-4 top-12 z-50 w-75
+    <div class="fixed right-4 top-12 z-50 w-75  overflow-y-auto h-100
             rounded-xl border border-gray-200 bg-white shadow-xl
             dark:border-gray-700 dark:bg-gray-900
-
-            before:absolute
-            before:-top-2
-            before:right-28
-            before:border-l-[28px]
-            before:border-r-[28px]
-            before:border-b-[28px]
-            before:border-l-transparent
-            before:border-r-transparent
-            before:border-b-white
-
             dark:before:border-b-gray-900"
     >
 
@@ -429,8 +418,8 @@ defmodule HelpdeskPtikWeb.Layouts do
         <!-- Header -->
         <div
           class="flex items-center justify-between border-b border-gray-200
-                px-4 py-3 dark:border-gray-700">
-          <div class="flex items-center text-sm text-gray-900 dark:text-white gap-2">
+                px-4 py-3 dark:border-gray-700 shrink-0">
+          <div class="flex items-center text-sm text-gray-900 dark:text-white gap-2 shrink-0">
             <.icon name="hero-bell" class="text-md" />
             <div class="flex flex-col items-start gap-2">
               <p class="font-semibold text-md">
@@ -445,7 +434,7 @@ defmodule HelpdeskPtikWeb.Layouts do
           <button
             type="button"
             phx-click="close-notifications"
-            class="text-gray-400 hover:text-gray-600
+            class="text-gray-400 hover:text-gray-600 px-2 hover:cursor-pointer
                   dark:hover:text-gray-200 hover:text-blue-500 hover:rounded-md hover:bg-blue-100 p-1 dark:hover:text-gray-900"
           >
             ✕
@@ -808,7 +797,7 @@ defmodule HelpdeskPtikWeb.Layouts do
               border border-gray-400 hover:bg-gray-300 hover:cursor-pointer transition">
                 Cancel
               </button>
-              <button type="button" phx-click="archive-ticket-submit" phx-value-id={@ticket_data.id}
+              <button type="button" phx-click="restore-ticket-submit" phx-value-id={@ticket_data.id}
                 class="flex-1 gap-1 text-sm bg-blue-400 text-white rounded-md shadow-sm px-5 py-2
                 border border-sky-400 hover:bg-blue-500 hover:cursor-pointer transition">
                 Restore

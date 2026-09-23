@@ -29,4 +29,30 @@ defmodule HelpdeskPtikWeb.Helper.HelperTask do
 
     {tanggal, jam}
   end
+
+  def pagination_pages(current_page, last_page) do
+    cond do
+      last_page <= 3 -> 1..last_page
+      current_page == 1 -> 1..last_page
+      current_page >= last_page -> (current_page - 2)..last_page
+      true -> (current_page - 1)..(current_page + 1)
+    end
+  end
+
+  def pagination_tickets(tickets, page, per_page) do
+    count_ticket = length(tickets)
+
+    count_pages =
+      count_ticket
+      |> Kernel./(per_page)
+      |> Float.ceil()
+      |> trunc()
+
+    offset = (page - 1) * per_page
+    filtered_tickets =
+      Enum.slice(tickets, offset, per_page)
+
+    {filtered_tickets, count_ticket, count_pages}
+  end
+
 end

@@ -55,7 +55,7 @@ defmodule HelpdeskPtik.Helpdesk do
     |> Repo.all()
   end
 
-  def list_ticket_archive_by_id_technician(technician_id) do
+  def all_ticket_archive(technician_id) do
    from(t in Ticket,
     join: c in Category,
     on: c.id == t.category_id,
@@ -359,6 +359,13 @@ end
 
       diff <= days * 86_400
     end)
+  end
+
+  def restore_ticket_archived(ticket_id) do
+    Ticket
+      |> Repo.get!(ticket_id)
+      |> Ticket.changeset(%{archive_at: nil})
+      |> Repo.update()
   end
 
   def add_data_archive(ticket_id) do

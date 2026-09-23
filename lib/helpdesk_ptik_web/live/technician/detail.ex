@@ -138,6 +138,8 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Detail do
       {:ok, _updated_ticket} ->
 
         updated_ticket = Helpdesk.get_ticket_after_update(ticket_id)
+        # send email updated ticket
+        Mailer.deliver(Email.update_status(updated_ticket))
 
         Phoenix.PubSub.broadcast(HelpdeskPtik.PubSub, "user:#{user_id}", {:list_ticket_updated, updated_ticket})
         # save notification
@@ -169,9 +171,6 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Detail do
         # read new data ticket
         updated_ticket = Helpdesk.get_ticket!(ticket_id)
         activities = Helpdesk.history_ticket(ticket_id)
-
-         # send email updated ticket
-        Mailer.deliver(Email.update_status(updated_ticket))
 
         {:noreply,
         socket
@@ -573,11 +572,11 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Detail do
                   <div class="bg-white w-auto p-4 dark:bg-gray-800 gap-2 rounded-b rounded-lg flex flex-col gap-1">
                     <div class="flex justify-between p-2 text-sm bg-gray-50 rounded-lg dark:bg-gray-950">
                       <p class="text-gray-500">Customer</p>
-                      <p><%= @current_user.name %></p>
+                      <p><%= Helpdesk.get_user_ticket(@ticket.id).name %></p>
                     </div>
                     <div class="flex justify-between p-2 text-sm bg-gray-50 rounded-lg dark:bg-gray-950">
                       <p class="text-gray-500">Assigned to</p>
-                      <p><%= @ticket.name_technician %></p>
+                      <p><%= HelperTask.slice_fullname(@ticket.name_technician) %></p>
                     </div>
                     <div class="flex justify-between p-2 text-sm bg-gray-50 rounded-lg dark:bg-gray-950">
                       <p class="text-gray-500">Department</p>
