@@ -128,7 +128,8 @@ defmodule HelpdeskPtik.Helpdesk do
         technician_id: t.technician_id,
         user_id: t.user_id,
         created_at: t.inserted_at,
-        photo_key: t.photo_key
+        photo_key: t.photo_key,
+        category_id: t.category_id
       }
     )
     |> Repo.one()
@@ -378,5 +379,18 @@ end
     else
       {:ok, ticket}
     end
+  end
+
+  def edit_ticket(ticket_id, attrs) do
+    Ticket
+      |> Repo.get(ticket_id)
+      |> Ticket.changeset(attrs)
+      |> Repo.update()
+  end
+
+  def insert_log_activities_ticket(attrs) do
+    %TicketHistory{}
+      |> TicketHistory.changeset(attrs)
+      |> Repo.insert()
   end
 end

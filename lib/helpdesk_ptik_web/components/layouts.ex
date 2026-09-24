@@ -566,7 +566,7 @@ defmodule HelpdeskPtikWeb.Layouts do
                 <.icon name="hero-x-mark" class="text-lg "/>
               </button>
             </div>
-            <form phx-submit="edit_ticket">
+            <form phx-submit="edit_ticket" phx-change="validate">
               <div>
                 <label for="title" class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
                   Judul (Subject) <span class="text-red-500">*</span>
@@ -577,43 +577,38 @@ defmodule HelpdeskPtikWeb.Layouts do
                 dark:border-gray-700 dark:bg-gray-800 dark:text-white
                 dark:placeholder:text-gray-500 placeholder:text-sm"
                 placeholder="Enter yout ticket title"
-                required value={Map.get(@edit_ticket_data, "title", "")}>
+                required value={@edit_ticket_data.title}>
               </div>
               <div>
-                <label for="category" class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
+                <label for="category_id" class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
                   Category <span class="text-red-500">*</span>
                 </label>
                 <select
-                  id="category"
-                  name="category"
+                  id="category_id"
+                  name="category_id"
                   required
                   class="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm
                         text-gray-900 outline-none transition
                         focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20
                         dark:border-gray-700 dark:bg-gray-800 dark:text-white">
-                <option
-                    value="none"
-
-                  >
-                    Select category
-                  </option>
 
                   <option
                     value="1"
-
+                    selected={@edit_ticket_data.category_id == 1}
                   >
                     Hardaware
                   </option>
 
                   <option
                     value="2"
-
+                    selected={@edit_ticket_data.category_id == 2}
                   >
                     Software
                   </option>
 
                   <option
                     value="3"
+                    selected={@edit_ticket_data.category_id == 3}
 
                   >
                     Network
@@ -621,7 +616,7 @@ defmodule HelpdeskPtikWeb.Layouts do
 
                   <option
                     value="4"
-
+                    selected={@edit_ticket_data.category_id == 4}
                   >
                     Siakad
                   </option>
@@ -629,7 +624,7 @@ defmodule HelpdeskPtikWeb.Layouts do
 
                   <option
                     value="5"
-
+                    selected={@edit_ticket_data.category_id == 5}
                   >
                     Akun & Akses
                   </option>
@@ -652,32 +647,31 @@ defmodule HelpdeskPtikWeb.Layouts do
                         focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20
                         dark:border-gray-700 dark:bg-gray-800 dark:text-white"
                 >
-                  <option
-                    value="none"
-                  >
-                    Select priority
-                  </option>
 
                   <option
                     value="low"
+                    selected={@edit_ticket_data.priority == "low"}
                   >
                     Low
                   </option>
 
                   <option
                     value="medium"
+                    selected={@edit_ticket_data.priority == "medium"}
                   >
                     Medium
                   </option>
 
                   <option
                     value="high"
+                    selected={@edit_ticket_data.priority == "high"}
                   >
                     High
                   </option>
 
                   <option
                     value="urgent"
+                    selected={@edit_ticket_data.priority == "urgent"}
                   >
                     Urgent
                   </option>
@@ -702,9 +696,89 @@ defmodule HelpdeskPtikWeb.Layouts do
                             focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20
                             dark:border-gray-700 dark:bg-gray-800 dark:text-white
                             dark:placeholder:text-gray-500"
-                    ></textarea>
+                    ><%= @edit_ticket_data.description %></textarea>
             </div>
-            <div class="flex items-center justify-end gap-2 mt-1">
+            <div>
+              <label
+                for="photo"
+                class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300"
+              >
+                Attachment
+                <span class="font-normal text-gray-400">(optional)</span>
+              </label>
+
+              <div
+                class="relative flex min-h-32 flex-col items-center justify-center
+                      rounded-lg border-2 border-dashed border-gray-300
+                      bg-gray-50 px-4 py-5
+                      dark:border-gray-700 dark:bg-gray-800/50"
+              >
+
+                <.live_file_input
+                  upload={@uploads.photo}
+                  class="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+                />
+
+                <%= if @uploads.photo.entries == [] do %>
+
+                  <div class="flex flex-col items-center justify-center pointer-events-none">
+
+                    <div
+                      class="mb-3 flex h-11 w-11 items-center justify-center rounded-full
+                            bg-blue-100 text-blue-500
+                            dark:bg-blue-900/40 dark:text-blue-400"
+                    >
+                      <.icon name="hero-cloud-arrow-up" class="h-6 w-6" />
+                    </div>
+
+                    <p class="text-sm font-medium text-gray-700 dark:text-gray-200">
+                      Upload Attachment
+                    </p>
+
+                    <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                      JPG, JPEG, PNG, atau WEBP
+                    </p>
+
+                    <p class="mt-1 text-xs text-gray-400 dark:text-gray-500">
+                      Maksimal 10 MB
+                    </p>
+
+                  </div>
+
+                <% else %>
+
+                  <%= for entry <- @uploads.photo.entries do %>
+
+                    <div class="flex w-full flex-col items-center justify-center">
+
+                      <p class="text-sm text-gray-700 dark:text-gray-200">
+                        <%= entry.client_name %>
+                      </p>
+
+                      <p class="mt-2 text-xs text-gray-500">
+                        Progress: <%= entry.progress %>%
+                      </p>
+
+                      <button
+                        type="button"
+                        phx-click="reset-photo"
+                        phx-value-ref={entry.ref}
+                        class="mt-2 rounded-md px-2 py-1
+                              hover:cursor-pointer hover:bg-gray-100"
+                      >
+                        <.icon name="hero-x-mark" class="size-5 text-blue-400" />
+                      </button>
+
+                    </div>
+
+                  <% end %>
+
+                <% end %>
+
+              </div>
+            </div>
+
+            <div class="flex items-center justify-end gap-2 mt-2">
               <button type="button" phx-click="close_modal_edit" class="text-sm bg-gray-200 text-gray-900 rounded-md shadow-sm px-5 py-2
               border border-gray-400 hover:bg-gray-300 hover:cursor-pointer transition">
                 Cancel

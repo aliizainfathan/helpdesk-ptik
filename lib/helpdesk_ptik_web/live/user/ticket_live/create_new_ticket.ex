@@ -134,16 +134,15 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.CreateNewTicket do
               end)
             {:error, _changeset} -> {:noreply, socket}
           end
+          
           # insert log ticket
-          %TicketHistory{
-            action: "system",
+          data_log_ticket = %{action: "system",
             old_value: "-",
             new_value: "-",
             ticket_id: ticket.id,
             user_id: ticket.user_id,
-            description: "Create ticket"
-            }
-          |> Repo.insert()
+            description: "Create ticket"}
+          Helpdesk.insert_log_activities_ticket(data_log_ticket)
 
           {:noreply, socket}
 
@@ -152,7 +151,7 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.CreateNewTicket do
         end
       end
 
-      @impl true
+  @impl true
   def handle_event("notification-button", _, socket) do
     {:noreply,
       socket

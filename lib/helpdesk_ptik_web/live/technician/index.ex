@@ -140,7 +140,7 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Index do
     end
   end
 
-   @impl true
+  @impl true
   def handle_event("show_modal_edit", %{"id" => id}, socket) do
     ticket = Helpdesk.get_ticket!(id)
     IO.inspect(ticket, label: "=====INI DATA TICKET YANG MAU DIEDIT=====")

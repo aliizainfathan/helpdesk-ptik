@@ -58,6 +58,13 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Detail do
       |> assign(:show_all_notifications, false)
       |> assign(:show_modal_delete, false)
       |> assign(:delete_notification_id, nil)
+      |> assign(:show_modal_edit, false)
+      |> assign(:edit_ticket_data, nil)
+      |> allow_upload(:photo,
+       accept: ~w(.jpg .jpeg .png .webp),
+       max_entries: 1,
+       max_file_size: 10_000_000
+     )
     }
   end
 
@@ -187,6 +194,108 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Detail do
     end
   end
 
+  def handle_event("validate", params, socket) do
+    {:noreply, assign(socket, :form_params, params)}
+  end
+
+  @impl true
+  def handle_event("edit_ticket", params, socket) do
+    user_id = socket.assigns.ticket.user_id
+
+    all_technician_id =
+      Helpdesk.get_technicians_by_category(params["category_id"])
+
+    technician_id =
+      Enum.random(all_technician_id).technician_id
+
+    params =
+      params
+      |> Map.put("user_id", user_id)
+      |> Map.put("technician_id", technician_id)
+
+    case Helpdesk.edit_ticket(socket.assigns.ticket_id, params) do
+      {:ok, ticket} ->
+
+        # Notification
+        notif_data = %{
+          type: "ticket_updated",
+          ticket_id: ticket.id,
+          message: "ticket #{ticket.ticket_number} updated succesfully"
+        }
+
+        case Helpdesk.insert_notifications(notif_data, user_id) do
+          {:ok, notif_ticket} ->
+            Phoenix.PubSub.broadcast(
+              HelpdeskPtik.PubSub,
+              HelperTask.notifications_user(user_id),
+              {:notifications, notif_ticket}
+            )
+
+          {:error, changeset} ->
+            IO.inspect(changeset, label: "NOTIFICATION ERROR")
+        end
+
+        entries = socket.assigns.uploads.photo.entries
+        IO.inspect(entries, label: "SUDAH MASUK KE CONSUME DAN INI NAMA CLIENTNYA")
+
+        if Enum.any?(entries, & &1.done?) do
+          consume_uploaded_entries(socket, :photo, fn %{path: path}, entry ->
+            extension = Path.extname(entry.client_name)
+            filename = "#{Ecto.UUID.generate()}#{extension}"
+            object_key = "tickets/#{ticket.id}/#{filename}"
+
+            case Minio.upload(path, object_key) do
+              {:ok, _response} ->
+                case Helpdesk.update_ticket(ticket, %{photo_key: object_key}) do
+                  {:ok, _ticket} ->
+                    {:ok, object_key}
+
+                  {:error, changeset} ->
+                    {:postpone, changeset}
+                end
+
+              {:error, reason} ->
+                {:postpone, reason}
+            end
+          end)
+        end
+
+        # Log
+        data_log_ticket = %{
+          action: "user",
+          old_value: "-",
+          new_value: "-",
+          ticket_id: ticket.id,
+          user_id: ticket.technician_id,
+          description: "Update information ticket"
+        }
+
+        Helpdesk.insert_log_activities_ticket(data_log_ticket)
+
+        {:noreply,
+        socket
+        |> assign(:ticket, Helpdesk.get_ticket!(ticket.id))
+        |> assign(:show_modal_edit, false)
+        |> assign(:edit_ticket_data, nil)
+        |> put_flash(:info, "Ticket berhasil diperbarui!")}
+
+      {:error, changeset} ->
+        IO.inspect(changeset, label: "EDIT TICKET ERROR")
+
+        {:noreply,
+        socket
+        |> put_flash(:error, "Gagal memperbarui ticket!")}
+    end
+  end
+
+  @impl true
+  def handle_event("reset-photo", %{"ref" => ref}, socket) do
+    {:noreply,
+      socket
+        |> cancel_upload(:photo, ref)
+    }
+  end
+
   @impl true
   def handle_event("detail-photo", %{"url" => url}, socket) do
     IO.inspect(label: "masuk ke event detail_event.=======")
@@ -284,6 +393,24 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Detail do
       {:noreply,
        put_flash(socket, :error, "Gagal menghapus notifikasi")}
     end
+  end
+
+  @impl true
+  def handle_event("show_modal_edit", %{"id" => id}, socket) do
+    ticket = Helpdesk.get_ticket!(id)
+    IO.inspect(ticket, label: "=====INI DATA TICKET YANG MAU DIEDIT=====")
+    {:noreply,
+      socket
+        |> assign(:show_modal_edit, true)
+        |> assign(:edit_ticket_data, ticket)
+      }
+  end
+
+  @impl true
+  def handle_event("close_modal_edit", _, socket) do
+    {:noreply,
+      socket
+        |> assign(:show_modal_edit, false)}
   end
 
   @impl true
@@ -394,11 +521,14 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Detail do
                           <p class="text-xs">Done</p>
                         </button>
                   <% end %>
-                    <div class="flex items-center rounded-md bg-blue-800 text-white
-                        shadow-sm dark:text-white dark:bg-gray-400 p-1 font-semibold">
+                    <button
+                      phx-click="show_modal_edit"
+                      phx-value-id={@ticket_id}
+                      class="flex items-center rounded-md bg-blue-800 text-white
+                        shadow-sm dark:text-white dark:bg-gray-400 p-1 font-semibold hover:cursor-pointer">
                       <.icon name="hero-pencil-square" />
                       <p class="text-xs">Edit Ticket</p>
-                    </div>
+                    </button>
                   </div>
                 </div>
               </div>
@@ -651,6 +781,7 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Detail do
             </div>
           </div>
       <% end %>
+      <Layouts.modal_edit_ticket show_modal_edit={@show_modal_edit} edit_ticket_data={@edit_ticket_data} uploads={@uploads} />
       <Layouts.flash_group flash={@flash} />
     """
   end
