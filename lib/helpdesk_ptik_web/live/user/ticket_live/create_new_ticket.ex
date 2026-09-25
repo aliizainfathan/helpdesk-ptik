@@ -58,12 +58,6 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.CreateNewTicket do
     # event create ticket
     @impl true
     def handle_event("create_ticket", params, socket) do
-      IO.inspect(params, label: "=== PARAMS ===")
-
-      IO.inspect(
-        socket.assigns.uploads.photo.entries,
-        label: "=== PHOTO ENTRIES ==="
-      )
 
       # get user_id to params
       user_id = socket.assigns.current_user.id
@@ -94,14 +88,24 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.CreateNewTicket do
             {:ok, notif_ticket} ->
 
               # PubSub ticket create notification to page technician
-              Phoenix.PubSub.broadcast(HelpdeskPtik.PubSub, HelperTask.notifications_technician(technisian_id), {:notifications,
-                notif_ticket})
+              Phoenix.PubSub.broadcast(HelpdeskPtik.PubSub,
+                HelperTask.notifications_technician(technisian_id), {:notifications, notif_ticket})
+
               # new ticket query broadcast to page technician
               new_ticket = Helpdesk.get_ticket_after_update(ticket.id)
               # PubSub interface ke page technician
-              Phoenix.PubSub.broadcast(HelpdeskPtik.PubSub, "technician:#{technisian_id}", {:ticket_created, new_ticket})
+              Phoenix.PubSub.broadcast(HelpdeskPtik.PubSub,
+                "technician:#{technisian_id}", {:ticket_created, new_ticket})
+
               # validation, save, and proccess data
-              consume_uploaded_entries(socket, :photo, fn %{path: path}, entry ->
+
+            {:error, _changeset} -> {:noreply, socket}
+          end
+
+          entries = socket.assigns.uploads.photo.entries
+
+          if Enum.any?(entries, & &1.done?) do
+            consume_uploaded_entries(socket, :photo, fn %{path: path}, entry ->
                 extension = Path.extname(entry.client_name)
                 filename = "#{Ecto.UUID.generate()}#{extension}"
                 object_key = "tickets/#{ticket.id}/#{filename}"
@@ -118,23 +122,19 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.CreateNewTicket do
                     case Helpdesk.update_ticket(ticket, %{
                           photo_key: object_key
                         }) do
-                      {:ok, ticket} ->
-                        IO.inspect(ticket.photo_key, label: "=== PHOTO KEY ===")
+                      {:ok, _ticket} ->
                         {:ok, object_key}
 
                       {:error, changeset} ->
-                        IO.inspect(changeset, label: "=== UPDATE ERROR ===")
                         {:postpone, changeset}
                     end
 
                   {:error, reason} ->
-                    IO.inspect(reason, label: "=== MINIO ERROR ===")
                     {:postpone, reason}
                 end
               end)
-            {:error, _changeset} -> {:noreply, socket}
           end
-          
+
           # insert log ticket
           data_log_ticket = %{action: "system",
             old_value: "-",
@@ -144,7 +144,9 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.CreateNewTicket do
             description: "Create ticket"}
           Helpdesk.insert_log_activities_ticket(data_log_ticket)
 
-          {:noreply, socket}
+          {:noreply, socket
+            |> put_flash(:info, "Ticket created successfully!")
+        }
 
         {:error, changeset} ->
           {:noreply, assign(socket, :form, to_form(changeset))}

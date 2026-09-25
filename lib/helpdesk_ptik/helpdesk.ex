@@ -129,7 +129,8 @@ defmodule HelpdeskPtik.Helpdesk do
         user_id: t.user_id,
         created_at: t.inserted_at,
         photo_key: t.photo_key,
-        category_id: t.category_id
+        category_id: t.category_id,
+        photo_name: t.photo_name
       }
     )
     |> Repo.one()

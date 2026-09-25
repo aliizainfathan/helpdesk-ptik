@@ -5,6 +5,7 @@ defmodule HelpdeskPtikWeb.Layouts do
   """
   use HelpdeskPtikWeb, :html
   alias HelpdeskPtikWeb.Helper.Style
+  alias HelpdeskPtik.Helpdesk
 
   # Embed all files in layouts/* within this module.
   # The default root.html.heex file contains the HTML
@@ -888,6 +889,112 @@ defmodule HelpdeskPtikWeb.Layouts do
           </div>
         </div>
       <% end %>
+    """
+  end
+
+  def modal_communication_center(assigns) do
+    ~H"""
+    <%= if (@show_modal_communication) do %>
+      <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-10">
+        <div class="shadow-md rounded-lg bg-white dark:bg-gray-900">
+          <div class="w-full bg-gray-40 p-3 font-bold flex items-center gap-1 border-b border-gray-200 rounded-lg dark:bg-gray-950 dark:border-gray-800">
+            <.icon class="text-lg" name="hero-chat-bubble-left-right" />
+            <h2>Communication Center</h2>
+          </div>
+          <div class="bg-white p-4 flex dark:bg-gray-800 ">
+            <div class="h-[400px] p-2 w-full flex flex-col justify-between">
+              <div class="space-y-4 overflow-y-auto h-[300px]">
+                <%= if Enum.empty?(@messages) do %>
+                  <div class="flex flex-col items-center gap-2 mt-20">
+                    <.icon name="hero-chat-bubble-left-right" class="size-10 text-gray-300 dark:text-gray-700" />
+                    <p class="font-medium text-gray-500 dark:text-gray-400">No messages yet</p>
+                  </div>
+                <% else %>
+                  <%= for message <- @messages do %>
+                    <%= if message.user_id != @current_user.id do %>
+                      <!-- technician message -->
+                      <div class="flex items-start gap-3">
+
+                        <!-- Avatar -->
+                        <div class="flex-shrink-0 w-9 h-9 rounded-full bg-blue-500 text-white flex items-center justify-center font-semibold text-sm">
+                          <%= Helpdesk.initials_name(message.user.name) %>
+                        </div>
+
+                        <!-- Message -->
+                        <div class="max-w-[75%]">
+                          <div class="flex items-center gap-2 mb-1">
+                            <span class="text-sm font-semibold">
+                            <%= message.user.name %>
+                            </span>
+
+                            <span class="text-xs text-gray-400">
+                              <%= Calendar.strftime(message.inserted_at, "%H:%M %p") %>
+                            </span>
+                          </div>
+
+                          <div class="bg-gray-100 dark:bg-gray-700 rounded-2xl rounded-tl-sm px-4 py-3 text-sm">
+                            <%= message.message%>
+                          </div>
+                        </div>
+
+                      </div>
+
+                    <% else %>
+
+                      <!-- customer message -->
+                      <div class="flex items-start justify-end gap-3">
+
+                        <!-- Message -->
+                        <div class="max-w-[75%]">
+                          <div class="flex items-center justify-end gap-2 mb-1">
+                            <span class="text-xs text-gray-400">
+                              <%= Calendar.strftime(message.inserted_at, "%H:%M %p") %>
+                            </span>
+
+                            <span class="text-sm font-semibold">
+                              <%= message.user.name %>
+                            </span>
+                          </div>
+
+                          <div class="bg-blue-500 text-white rounded-2xl rounded-tr-sm px-4 py-3 text-sm">
+                            <%= message.message %>
+                          </div>
+                        </div>
+
+                        <!-- Avatar -->
+                        <div class="flex-shrink-0 w-9 h-9 rounded-full bg-gray-600 text-white flex items-center justify-center font-semibold text-sm">
+                          <%= Helpdesk.initials_name(@current_user.name) %>
+                        </div>
+                      </div>
+                    <% end %>
+                  <% end %>
+                <% end %>
+              </div>
+
+              <!---field input message --->
+              <div class="border-t border-gray-200 dark:border-gray-700 mt-3 pt-4">
+                <form phx-submit="send_message" class="flex gap-2">
+                  <div class="flex-1">
+                    <textarea
+                        name="message"
+                        rows="2"
+                        placeholder="Type your message..."
+                        class="w-full resize-none rounded-lg border border-gray-300 bg-gray-50 p-3 text-sm
+                        focus:border-blue-500 focus:ring-blue-900 focus:outline-none dark:border-gray-600 dark:bg-gray-700 dark:text-white"
+                      ></textarea>
+                  </div>
+                  <div class="flex items-center p-2">
+                    <button type="submit" class="w-full flex p-3 items-center justify-center gap-2 rounded-full bg-blue-600 text-sm font-semibold text-white hover:bg-blue-700">
+                        <.icon name="hero-paper-airplane" />
+                    </button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    <% end %>
     """
   end
 end

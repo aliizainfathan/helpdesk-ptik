@@ -20,11 +20,21 @@ defmodule HelpdeskPtikWeb.Helper.HelperTask do
     end
   end
 
-  def convert_utc_datetime(utc_datetime) do
-    wib_datetime = DateTime.add(utc_datetime, 7, :hour)
+  def convert_utc_datetime(%NaiveDateTime{} = utc_datetime) do
+    utc_datetime
+    |> DateTime.from_naive!("Etc/UTC")
+    |> DateTime.add(7, :hour)
+    |> format_datetime()
+  end
 
+  def convert_utc_datetime(%DateTime{} = utc_datetime) do
+    utc_datetime
+    |> DateTime.add(7, :hour)
+    |> format_datetime()
+  end
+
+  defp format_datetime(wib_datetime) do
     tanggal = Calendar.strftime(wib_datetime, "%d %b %Y")
-
     jam = Calendar.strftime(wib_datetime, "%H:%M")
 
     {tanggal, jam}
