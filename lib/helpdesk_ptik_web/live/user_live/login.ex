@@ -255,10 +255,14 @@ defmodule HelpdeskPtikWeb.UserLive.Login do
                   </div>
                 </div>
 
-                <div class="flex items-center justify-center mt-4">
+                <div class="flex flex-col items-center justify-center mt-4">
+                  <div class="text-xs flex justify-between min-w-0 gap-2">
+                    <p>Don't have an Account?</p>
+                    <.link navigate={~p"/users/register"} class="text-blue-600 dark:text-blue-400"> Sign Up </.link>
+                  </div>
                   <.button class="btn bg-blue-100 btn-soft w-[300px] mt-2 hover:ring-2 hover:ring-blue-300
                   hover:bg-blue-300 border-1 border-gray-900 dark:bg-gray-200 dark:text-black dark:hover:bg-gray-300
-                 dark:hover:ring-gray-500">
+                  dark:hover:ring-gray-500">
                   Log in
                     <.icon name="hero-arrow-long-right" class="flex items-center size-5" />
                   </.button>

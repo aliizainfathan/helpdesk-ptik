@@ -12,6 +12,7 @@ defmodule HelpdeskPtik.Helpdesk do
   alias HelpdeskPtik.User
   alias HelpdeskPtik.Helpdesk.TicketMessage
   alias HelpdeskPtik.Helpdesk.NotificationTicket
+  alias HelpdeskPtik.Helpdesk.TicketMessage
 
   def list_tickets_user(user_id) do
     from(t in Ticket,
@@ -393,5 +394,11 @@ end
     %TicketHistory{}
       |> TicketHistory.changeset(attrs)
       |> Repo.insert()
+  end
+
+  def read_message(id_ticket) do
+    from(tm in TicketMessage,
+    where: tm.ticket_id == ^id_ticket and is_nil(tm.read_at))
+      |> Repo.update_all(set: [read_at: DateTime.utc_now()])
   end
 end

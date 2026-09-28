@@ -3,6 +3,7 @@ defmodule HelpdeskPtikWeb.Layouts do
   This module holds layouts and related functionality
   used by your application.
   """
+alias HelpdeskPtikWeb.Helper.HelperTask
   use HelpdeskPtikWeb, :html
   alias HelpdeskPtikWeb.Helper.Style
   alias HelpdeskPtik.Helpdesk
@@ -895,13 +896,33 @@ defmodule HelpdeskPtikWeb.Layouts do
   def modal_communication_center(assigns) do
     ~H"""
     <%= if (@show_modal_communication) do %>
-      <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-10">
-        <div class="shadow-md rounded-lg bg-white dark:bg-gray-900">
-          <div class="w-full bg-gray-40 p-3 font-bold flex items-center gap-1 border-b border-gray-200 rounded-lg dark:bg-gray-950 dark:border-gray-800">
-            <.icon class="text-lg" name="hero-chat-bubble-left-right" />
-            <h2>Communication Center</h2>
+      <div class="fixed inset-0 z-50 flex items-center h-auto justify-center bg-black/70 p-10 sm:justify-end sm:items-end">
+        <div class="shadow-md rounded-lg bg-white dark:bg-gray-900 w-100 border border-gray-200 dark:border-gray-400">
+          <div class="w-full bg-blue-500 rounded-t-md text-white px-5 py-3 font-bold flex justify-between items-center gap-1 border-b border-gray-200 dark:bg-gray-950 dark:border-gray-800">
+            <div>
+              <div class="flex gap-2 items-center">
+                <.icon class="text-lg" name="hero-chat-bubble-left-right" />
+                <div class="flex shrink-0 flex-col">
+                  <h2>Communication Center</h2>
+                  <p class="text-xs"><%= @ticket.ticket_number %></p>
+                </div>
+              </div>
+            </div>
+            <div phx-click="close-modal-communication-center" class="rounded-md hover:bg-gray-100 dark:hover:bg-gray-400 hover:cursor-pointer
+              hover:text-gray-900 dark:text-white px-1 py-1 flex items-center justify-center">
+                <.icon name="hero-x-mark" class="size-5" />
+            </div>
           </div>
-          <div class="bg-white p-4 flex dark:bg-gray-800 ">
+          <div class="w-full flex bg-gray-50 dark:bg-gray-900 px-7 py-3 gap-3 items-center border-b border-gray-200 dark:border-gray-400/40">
+            <div class="w-fit rounded-full text-white bg-blue-500 px-4 py-2 shrink-0">
+              <span class="font-semibold"><%= Helpdesk.initials_name(Helpdesk.get_user_ticket(@ticket.id).name) %></span>
+            </div>
+            <div>
+              <div class="rounded-full text-sm"><%= HelperTask.get_full_name_user(Helpdesk.get_user_ticket(@ticket.id).name) %></div>
+              <div class="text-xs"><%= String.capitalize(Helpdesk.get_user_ticket(@ticket.id).role) %></div>
+            </div>
+          </div>
+          <div class="bg-gray-100 p-4 flex dark:bg-gray-800 rounded-md">
             <div class="h-[400px] p-2 w-full flex flex-col justify-between">
               <div class="space-y-4 overflow-y-auto h-[300px]">
                 <%= if Enum.empty?(@messages) do %>
@@ -915,24 +936,20 @@ defmodule HelpdeskPtikWeb.Layouts do
                       <!-- technician message -->
                       <div class="flex items-start gap-3">
 
-                        <!-- Avatar -->
-                        <div class="flex-shrink-0 w-9 h-9 rounded-full bg-blue-500 text-white flex items-center justify-center font-semibold text-sm">
-                          <%= Helpdesk.initials_name(message.user.name) %>
-                        </div>
-
                         <!-- Message -->
                         <div class="max-w-[75%]">
                           <div class="flex items-center gap-2 mb-1">
                             <span class="text-sm font-semibold">
-                            <%= message.user.name %>
+                              <%= message.user.name %>
                             </span>
 
+                            <% {tanggal, jam} = HelperTask.convert_utc_datetime(message.inserted_at) %>
                             <span class="text-xs text-gray-400">
-                              <%= Calendar.strftime(message.inserted_at, "%H:%M %p") %>
+                              <%= tanggal %>, <%= jam %>
                             </span>
                           </div>
 
-                          <div class="bg-gray-100 dark:bg-gray-700 rounded-2xl rounded-tl-sm px-4 py-3 text-sm">
+                          <div class="bg-gray-200 dark:bg-gray-700 rounded-2xl rounded-tl-sm px-4 py-3 text-sm">
                             <%= message.message%>
                           </div>
                         </div>
@@ -947,23 +964,19 @@ defmodule HelpdeskPtikWeb.Layouts do
                         <!-- Message -->
                         <div class="max-w-[75%]">
                           <div class="flex items-center justify-end gap-2 mb-1">
+                            <% {tanggal, jam} = HelperTask.convert_utc_datetime(message.inserted_at) %>
                             <span class="text-xs text-gray-400">
-                              <%= Calendar.strftime(message.inserted_at, "%H:%M %p") %>
+                              <%= tanggal %>, <%= jam %>
                             </span>
 
                             <span class="text-sm font-semibold">
-                              <%= message.user.name %>
+                              me
                             </span>
                           </div>
 
                           <div class="bg-blue-500 text-white rounded-2xl rounded-tr-sm px-4 py-3 text-sm">
                             <%= message.message %>
                           </div>
-                        </div>
-
-                        <!-- Avatar -->
-                        <div class="flex-shrink-0 w-9 h-9 rounded-full bg-gray-600 text-white flex items-center justify-center font-semibold text-sm">
-                          <%= Helpdesk.initials_name(@current_user.name) %>
                         </div>
                       </div>
                     <% end %>

@@ -65,4 +65,9 @@ defmodule HelpdeskPtikWeb.Helper.HelperTask do
     {filtered_tickets, count_ticket, count_pages}
   end
 
+ def get_full_name_user(fname) do
+    fname
+    |> String.replace(~r/\d+/, "")
+    |> String.trim()
+  end
 end

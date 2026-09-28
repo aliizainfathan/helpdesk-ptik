@@ -416,9 +416,36 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Detail do
   end
 
   def handle_event("show-modal-communication", _, socket) do
+
+    cond_read_message = Enum.any?(socket.assigns.messages, fn msg -> is_nil(msg.read_at) end)
+
+    if (cond_read_message) do
+      # read message
+      case Helpdesk.read_message(socket.assigns.ticket_id) do
+        {_, _} ->
+          messages = Helpdesk.list_ticket_messages(socket.assigns.ticket_id)
+
+          {:noreply,
+            socket
+            |> assign(:show_modal_communication, true)
+            |> assign(:messages, messages)}
+
+         _ ->
+          {:noreply,
+          socket
+          |> assign(:show_modal_communication, true)}
+      end
+    else
+      {:noreply, socket
+        |> assign(:show_modal_communication, true)
+        |> assign(:messages, socket.assigns.messages)
+      }
+    end
+  end
+
+  def handle_event("close-modal-communication-center", _, socket) do
     {:noreply, socket
-      |> assign(:show_modal_communication, true)
-      |> assign(:messages, socket.assigns.messages)
+      |> assign(:show_modal_communication, false)
     }
   end
 
@@ -642,7 +669,7 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Detail do
                     </div>
                   </div>
 
-                  <div class="shadow-xs bg-white dark:bg-gray-900 rounded-b-lg">
+                  <div class="bg-white dark:bg-gray-900 rounded-b-lg p-2 mb-3">
                     <div class="w-full bg-gray-40 p-3 font-bold flex items-center gap-1  border-t border-b border-gray-200 dark:bg-gray-950 dark:border-gray-800">
                       <.icon class="h-4 w-4" name="hero-chat-bubble-oval-left" />
                       <h2 class="text-sm">Ticket Activity Log</h2>
@@ -714,10 +741,24 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Detail do
                   </div>
                 </div>
 
-                <div class="flex items-center justify-between text-sm rounded-lg bg-white
-                  border-gray-100 dark:border-gray-400 shadow-xs py-2 px-4 font-medium">
-                  <div class="flex items-center gap-1">
-                    <.icon name="hero-chat-bubble-left-right" class="text-gray-900" />
+                <div class="relative flex items-center justify-between text-sm rounded-lg bg-white dark:bg-gray-950
+                  border border-gray-100 dark:border-gray-400 shadow-xs py-2 px-4 font-medium">
+                  <%= if Enum.any?(@messages, fn msg -> is_nil(msg.read_at) and msg.user_id != @current_user.id end) do %>
+                    <div class="absolute top-0 left-0">
+                      <span class="relative flex size-3">
+                        <span
+                          class="absolute inline-flex size-full animate-ping
+                                rounded-full bg-red-400 opacity-75"
+                        ></span>
+
+                        <span
+                          class="relative inline-flex size-3 rounded-full bg-red-500"
+                        ></span>
+                      </span>
+                    </div>
+                  <% end %>
+                  <div class="flex items-center gap-1 font-bold">
+                    <.icon name="hero-chat-bubble-left-right" class="text-gray-900 dark:bg-white" />
                     <p>Communication Center</p>
                   </div>
                   <button
@@ -756,7 +797,7 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Detail do
             </div>
           </div>
       <% end %>
-      <Layouts.modal_communication_center current_user={@current_user} messages={@messages} show_modal_communication={@show_modal_communication} />
+      <Layouts.modal_communication_center current_user={@current_user} messages={@messages} show_modal_communication={@show_modal_communication} ticket={@ticket} />
       <Layouts.modal_edit_ticket show_modal_edit={@show_modal_edit} edit_ticket_data={@edit_ticket_data} uploads={@uploads} />
       <Layouts.flash_group flash={@flash} />
     """
