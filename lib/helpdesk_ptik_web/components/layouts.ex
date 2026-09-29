@@ -1010,4 +1010,126 @@ alias HelpdeskPtikWeb.Helper.HelperTask
     <% end %>
     """
   end
+
+  def registration_intro(assigns) do
+    ~H"""
+      <div class="bg-white py-10 px-13 rounded-md shadow-md max-h-180
+        shadow-blue-400/50 dark:bg-gray-800 dark:shadow-gray-500/50 max-w-md">
+        <div class="flex items-center justify-center flex-col">
+          <div class="flex size-12 items-center justify-center
+                    rounded-2xl bg-blue-600
+                    shadow-lg shadow-blue-600/20"
+            >
+            <.icon name="hero-lifebuoy" class="size-8 text-white" />
+          </div>
+          <div class="flex items-center justify-center flex-col">
+              <h2 class="text-xl font-bold tracking-tight text-blue-950 dark:text-white">
+                Helpdesk <span class="text-blue-600">PTIK</span>
+              </h2>
+
+              <p class="text-[10px] font-medium text-slate-500 dark:text-white">
+                UPT TIK PUSAT KOMPUTER - UTM
+              </p>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-center">
+          <div class="w-full mt-10 flex items-center justify-center flex-col gap-2">
+            <h2 class="font-semibold">Registrasi Alternatif Mahasiswa</h2>
+            <p class="text-xs max-w-md">
+              Jika anda memiliki kendala login menggunakan akun kampus, anda dapat melakukan registrasi
+              menggunakan akun pribadi dengan verifikasi data Mahasiswa UTM.
+            </p>
+          </div>
+        </div>
+
+        <div class="w-full p-5">
+          <div class="w-auto flex gap-2 bg-blue-200 rounded-sm border border-blue-300 px-5 py-2">
+            <div class=" flex items-center">
+              <.icon name="hero-information-circle" class="size-6 bg-blue-400" />
+            </div>
+            <div class="text-xs text-blue-400 leading-5">
+              <p>Pastikan Anda menyiapkan data diri yang sesuai dengan data SIAKAD dan foto KTM untuk proses
+              verifikasi.</p>
+            </div>
+          </div>
+        </div>
+
+        <.button phx-click="next-page" class="btn btn-primary w-full">
+          Start Registration
+        </.button>
+
+        <div class="flex items-center justify-center">
+          <div class="relative my-6 flex items-center justify-center w-[300px]">
+            <div class="absolute inset-x-0 h-px bg-gray-200"></div>
+
+            <span class="relative bg-white px-4 text-xs font-medium text-gray-400 dark:bg-gray-800">
+              Sudah punya akun? <.link navigate={~p"/users/log-in"}>Masuk di sini</.link>
+            </span>
+          </div>
+        </div>
+      </div>
+    """
+  end
+
+  def profile_verification(assigns) do
+    ~H"""
+      <div class="bg-white py-10 px-13 rounded-md shadow-md max-h-180
+        shadow-blue-400/50 dark:bg-gray-800 dark:shadow-gray-500/50 max-w-md">
+        <div class="flex items-center justify-between w-full">
+          <button type="button" phx-click="previous-page" class="text-xs hover:cursor-pointer font-semibold
+            text-blue-400">
+            <.icon name="hero-arrow-left"  class="size-3 bg-blue-400" />
+            <span>Kembali</span>
+          </button>
+          <p class="text-xs text-gray-400 font-semibold">Langkah 1 dari 3</p>
+        </div>
+
+        <div class="w-full flex items-center justify-center mt-5">
+          <div class="relative flex items-center justify-between w-[300px] border">
+            <div class="absolute inset-x-0 h-0.5 bg-gray-200"></div>
+            <div class="relative left-0 top-0 flex flex-col">
+              <div class="bg-blue-500 w-fit rounded-full px-3 py-0.5 text-white">
+                <span>1</span>
+              </div>
+               <span>Data Mahasiswa</span>
+            </div>
+
+            <div class="relative left-0 top-0 bg-blue-500 w-fit rounded-full px-2.5 py-0.5 text-white">
+              <span>2</span>
+            </div>
+            <div class="relative left-0 top-0 bg-blue-500 w-fit rounded-full px-2.5 py-0.5 text-white">
+              <span>3</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="w-full p-5">
+          <div class="w-auto flex gap-2 bg-blue-200 rounded-sm border border-blue-300 px-5 py-2">
+            <div class=" flex items-center">
+              <.icon name="hero-information-circle" class="size-6 bg-blue-400" />
+            </div>
+            <div class="text-xs text-blue-400 leading-5">
+              <p>Pastikan Anda menyiapkan data diri yang sesuai dengan data SIAKAD dan foto KTM untuk proses
+              verifikasi.</p>
+            </div>
+          </div>
+        </div>
+
+        <.button phx-click="next-page" class="btn btn-primary w-full">
+          Start Registration
+        </.button>
+
+        <div class="flex items-center justify-center">
+          <div class="relative my-6 flex items-center justify-center w-[300px]">
+            <div class="absolute inset-x-0 h-px bg-gray-200"></div>
+
+            <span class="relative bg-white px-4 text-xs font-medium text-gray-400 dark:bg-gray-800">
+              Sudah punya akun? <.link navigate={~p"/users/log-in"}>Masuk di sini</.link>
+            </span>
+          </div>
+        </div>
+      </div>
+    """
+  end
 end

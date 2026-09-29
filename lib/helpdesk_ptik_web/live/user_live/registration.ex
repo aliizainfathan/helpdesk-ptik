@@ -3,6 +3,7 @@ defmodule HelpdeskPtikWeb.UserLive.Registration do
 
   alias HelpdeskPtik.Accounts
   alias HelpdeskPtik.Accounts.User
+  alias HelpdeskPtikWeb.Layouts
 
   @impl true
   def render(assigns) do
@@ -158,99 +159,19 @@ defmodule HelpdeskPtikWeb.UserLive.Registration do
                 </div>
             </div>
           </div>
+
           <!--- content login --->
           <div class="flex items-center justify-center px-6 py-6 sm:px-10 lg:px-6 xl:px-16">
-            <div class="bg-white py-10 px-13 rounded-md shadow-md
-              shadow-blue-400/50 dark:bg-gray-800 dark:shadow-gray-500/50 max-w-md">
-              <div class="flex items-center justify-center flex-col">
-                <div class="flex size-12 items-center justify-center
-                          rounded-2xl bg-blue-600
-                          shadow-lg shadow-blue-600/20"
-                  >
-                  <.icon name="hero-lifebuoy" class="size-8 text-white" />
-                </div>
-                <div class="flex items-center justify-center flex-col">
-                    <h2 class="text-xl font-bold tracking-tight text-blue-950 dark:text-white">
-                      Helpdesk <span class="text-blue-600">PTIK</span>
-                    </h2>
-
-                    <p class="text-[10px] font-medium text-slate-500 dark:text-white">
-                      UPT TIK PUSAT KOMPUTER - UTM
-                    </p>
-                </div>
-              </div>
-
-              <div class="flex items-center justify-center">
-                <div class="w-full mt-10">
-                  <h2 class="font-semibold">Buat Akun Baru</h2>
-                  <p class="text-xs max-w-md">Isi data lengkap anda untuk melanjutkan pendaftaran dan pastikan data
-                  sesuai dengan informasi profile SIAKAD.</p>
-                </div>
-              </div>
-
-              <.form for={@form} id="registration_form" phx-submit="save" phx-change="validate">
-                <.input
-                  field={@form[:fullname]}
-                  type="text"
-                  label= "Full Name"
-                  autocomplete="fullname"
-                  spellcheck="false"
-                  required
-                />
-                <div class="w-full flex gap-2">
-                  <div class="flex-1">
-                    <.input
-                    field={@form[:nim]}
-                    type="text"
-                    label="NIM"
-                    autocomplete="nim"
-                    spellcheck="false"
-                    required
-                    />
-                  </div>
-
-                  <div class="flex-1">
-                    <.input
-                    field={@form[:datebirth]}
-                    type="text"
-                    label="Date of Birth"
-                    required
-                    />
-
-                  </div>
-                </div>
-                 <.input
-                  field={@form[:name_parent]}
-                  type="text"
-                  label="Full Name Parent"
-                  autocomplete="name_parent"
-                  spellcheck="false"
-                  required
-                />
-                <.input
-                  field={@form[:password]}
-                  type="password"
-                  label="Password"
-                  autocomplete="password"
-                  spellcheck="false"
-                  required
-                />
-
-                <.button phx-disable-with="Creating account..." class="btn btn-primary w-full">
-                  Create an account
-                </.button>
-              </.form>
-
-              <div class="flex items-center justify-center">
-                <div class="relative my-6 flex items-center justify-center w-[300px]">
-                  <div class="absolute inset-x-0 h-px bg-gray-200"></div>
-
-                  <span class="relative bg-white px-4 text-xs font-medium text-gray-400 dark:bg-gray-800">
-                    Sudah punya akun? <.link navigate={~p"/users/log-in"}>Masuk di sini</.link>
-                  </span>
-                </div>
-              </div>
-            </div>
+            <%= cond do %>
+            <% @step == 0 -> %>
+              <Layouts.registration_intro  />
+            <% @step == 1 -> %>
+              <Layouts.profile_verification />
+            <% @step == 2 -> %>
+              <Layouts.store_data_registration />
+            <% @step == 3 -> %>
+              <Layouts.upload_ktm />
+            <% end %>
           </div>
         </div>
       </div>
@@ -266,7 +187,12 @@ defmodule HelpdeskPtikWeb.UserLive.Registration do
   def mount(_params, _session, socket) do
     changeset = Accounts.change_user_email(%User{}, %{}, validate_unique: false)
 
-    {:ok, assign_form(socket, changeset), temporary_assigns: [form: nil]}
+    {:ok,
+      socket
+        |> assign(:step, 0)
+        |> assign(:registration_started, false)
+        |> assign_form( changeset)
+    }
   end
 
   @impl true
@@ -295,6 +221,40 @@ defmodule HelpdeskPtikWeb.UserLive.Registration do
   def handle_event("validate", %{"user" => user_params}, socket) do
     changeset = Accounts.change_user_email(%User{}, user_params, validate_unique: false)
     {:noreply, assign_form(socket, Map.put(changeset, :action, :validate))}
+  end
+
+  def handle_event("next-page", _, socket) do
+    next_step = socket.assigns.step + 1
+
+    {:noreply,
+    push_patch(socket, to: ~p"/users/register?step=#{next_step}")}
+  end
+
+  def handle_event("previous-page", _, socket) do
+     previous_page = socket.assigns.step - 1
+
+     if (previous_page == 0) do
+       {:noreply,
+        socket
+          |> assign(step: 0)
+          |> push_patch(to: ~p"/users/register")}
+     else
+      {:noreply,
+        push_patch(socket, to: ~p"/users/register?step=#{previous_page}")}
+     end
+
+
+  end
+
+  @impl true
+  def handle_params(%{"step" => step}, _uri, socket) do
+    step = String.to_integer(step)
+    {:noreply, assign(socket, :step, step)}
+  end
+
+  @impl true
+  def handle_params(_params, _uri, socket) do
+    {:noreply, assign(socket, :step, 0)}
   end
 
   defp assign_form(socket, %Ecto.Changeset{} = changeset) do
