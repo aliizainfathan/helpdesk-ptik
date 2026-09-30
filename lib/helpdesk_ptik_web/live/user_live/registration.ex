@@ -4,6 +4,7 @@ defmodule HelpdeskPtikWeb.UserLive.Registration do
   alias HelpdeskPtik.Accounts
   alias HelpdeskPtik.Accounts.User
   alias HelpdeskPtikWeb.Layouts
+  alias HelpdeskPtik.Siakad
 
   @impl true
   def render(assigns) do
@@ -166,7 +167,8 @@ defmodule HelpdeskPtikWeb.UserLive.Registration do
             <% @step == 0 -> %>
               <Layouts.registration_intro  />
             <% @step == 1 -> %>
-              <Layouts.profile_verification />
+              <Layouts.profile_verification
+                verification_status={@verification_status} verification_data={@verification_data} form={@form} />
             <% @step == 2 -> %>
               <Layouts.store_data_registration />
             <% @step == 3 -> %>
@@ -190,8 +192,11 @@ defmodule HelpdeskPtikWeb.UserLive.Registration do
     {:ok,
       socket
         |> assign(:step, 0)
+        |> assign(:form, %{})
         |> assign(:registration_started, false)
         |> assign_form( changeset)
+        |> assign(:verification_status, :form)
+        |> assign(:verification_data, nil)
     }
   end
 
@@ -218,9 +223,10 @@ defmodule HelpdeskPtikWeb.UserLive.Registration do
     end
   end
 
-  def handle_event("validate", %{"user" => user_params}, socket) do
-    changeset = Accounts.change_user_email(%User{}, user_params, validate_unique: false)
-    {:noreply, assign_form(socket, Map.put(changeset, :action, :validate))}
+  def handle_event("validate", params , socket) do
+     {:noreply,
+        socket
+        |> assign(:form, params)}
   end
 
   def handle_event("next-page", _, socket) do
@@ -242,8 +248,48 @@ defmodule HelpdeskPtikWeb.UserLive.Registration do
       {:noreply,
         push_patch(socket, to: ~p"/users/register?step=#{previous_page}")}
      end
+  end
 
+  @impl true
+  def handle_event("start-verification-user", params, socket) do
 
+      verification_data = %{
+        name: params["name"],
+        nim: params["nim"],
+        birth_date: params["birth_date"],
+        parent_name: params["parent_name"],
+      }
+
+      IO.inspect(verification_data, label: "INI DATA DARI PARAMS FORM")
+
+      socket =
+        socket
+          |> assign(:verification_status, :loading)
+          |> assign(:verification_data, verification_data)
+
+      send(self(), {:verify_student, verification_data})
+
+      {:noreply, socket}
+  end
+
+  @impl true
+  def handle_info({:verify_student, verification_data}, socket) do
+    # verif data
+      case Siakad.verify_student(verification_data) do
+        {:ok, student} ->
+          {:noreply,
+            socket
+              |> assign(:verification_status, :success)
+              |> assign(:verification_data, student)
+          }
+
+        {:error, reason} ->
+          {:noreply,
+            socket
+              |> assign(:verification_status, :error)
+              |> put_flash(:error, reason)
+          }
+      end
   end
 
   @impl true
