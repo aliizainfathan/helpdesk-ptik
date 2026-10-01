@@ -3,6 +3,29 @@ defmodule HelpdeskPtik.Helpdesk.Email do
   alias HelpdeskPtik.Accounts
   alias HelpdeskPtik.Helpdesk
 
+  def send_otp(otp, params) do
+    email = params["email"]
+    name = params["name"]
+    new()
+      |> to(email)
+      |> from({"Helpdesk TIK", "230411100181@student.trunojoyo.ac.id"})
+      |> subject("Helpdesk PTIK - Kode OTP berhasil dibuat")
+      |> text_body(
+        """
+          Halo #{name},
+
+          Berikut merupakan kode OTP yang berhasil di generate.
+          Silahkan masukkan kode tersebut ke field form aplikasi untuk melanjutkan proses registrasi.
+
+          Kode OTP
+          #{otp}
+
+          Terima kasih,
+          Helpdesk PTIK
+          Universitas Trunojoyo Madura
+        """
+      )
+  end
 
   def ticket_created(ticket) do
     user = Accounts.get_user!(ticket.user_id)

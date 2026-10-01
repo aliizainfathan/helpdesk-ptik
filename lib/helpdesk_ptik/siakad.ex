@@ -49,6 +49,8 @@ defmodule HelpdeskPtik.Siakad do
   memverifikasi data input user dengan data jason
 """
 def verify_student(params) when is_map(params) do
+  verif_data = find_student_by_nim(params["nim"])
+  IO.inspect(verif_data, label: "data siswa ini")
   with {:ok, student} <- find_student_by_nim(params["nim"]),
     :ok <- verify_name(student, params["name"]),
     :ok <- verify_birth_date(student, params["birth_date"]),

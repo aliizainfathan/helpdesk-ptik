@@ -5,6 +5,9 @@ defmodule HelpdeskPtikWeb.UserLive.Registration do
   alias HelpdeskPtik.Accounts.User
   alias HelpdeskPtikWeb.Layouts
   alias HelpdeskPtik.Siakad
+  alias HelpdeskPtik.Helpdesk
+  alias HelpdeskPtik.Helpdesk.Email
+  alias HelpdeskPtik.Mailer
 
   @impl true
   def render(assigns) do
@@ -170,13 +173,15 @@ defmodule HelpdeskPtikWeb.UserLive.Registration do
               <Layouts.profile_verification
                 verification_status={@verification_status} verification_data={@verification_data} form={@form} />
             <% @step == 2 -> %>
-              <Layouts.store_data_registration />
+              <Layouts.store_data_registration verification_status={@verification_status} form={@form}
+                registration_status={@registration_status} />
             <% @step == 3 -> %>
               <Layouts.upload_ktm />
             <% end %>
           </div>
         </div>
       </div>
+      <Layouts.flash_group flash={@flash} />
     """
   end
 
@@ -197,6 +202,7 @@ defmodule HelpdeskPtikWeb.UserLive.Registration do
         |> assign_form( changeset)
         |> assign(:verification_status, :form)
         |> assign(:verification_data, nil)
+        |> assign(:registration_status, nil)
     }
   end
 
@@ -254,22 +260,52 @@ defmodule HelpdeskPtikWeb.UserLive.Registration do
   def handle_event("start-verification-user", params, socket) do
 
       verification_data = %{
-        name: params["name"],
-        nim: params["nim"],
-        birth_date: params["birth_date"],
-        parent_name: params["parent_name"],
+        "name" =>  params["name"],
+        "nim" => params["nim"],
+        "birth_date"=> params["birth_date"],
+        "parent_name" => params["parent_name"],
       }
-
-      IO.inspect(verification_data, label: "INI DATA DARI PARAMS FORM")
 
       socket =
         socket
           |> assign(:verification_status, :loading)
           |> assign(:verification_data, verification_data)
 
-      send(self(), {:verify_student, verification_data})
+      Process.send_after(self(), {:verify_student, verification_data}, 2000)
 
       {:noreply, socket}
+  end
+
+  @impl true
+  def handle_event("back-form-verif", _, socket) do
+    {:noreply, socket
+      |> assign(:verification_status, :form)
+      |> assign(:verification_data, nil)
+      |> assign(:registration_status, :verified)
+    }
+  end
+
+  @impl true
+  def handle_event("create-account", params, socket) do
+    params =
+      params
+        |> Map.put("name", socket.assigns.verification_data["name"])
+        |> Map.put("nim", socket.assigns.verification_data["nim"])
+
+    if params["confirm_password"] != params["password"] do
+      {:noreply, socket
+        |> put_flash(:error, "Data Confirm Password tidak sesuai dengan Password!")
+      }
+    else
+      otp = :rand.uniform(9000) + 999
+      Mailer.deliver(Email.send_otp(otp, params))
+        {:noreply,
+          socket
+          |> assign(:otp, Integer.to_string(otp))
+          |> assign(:otp_verified, false)
+          |> assign(:show_otp, true)}
+
+    end
   end
 
   @impl true
@@ -281,6 +317,7 @@ defmodule HelpdeskPtikWeb.UserLive.Registration do
             socket
               |> assign(:verification_status, :success)
               |> assign(:verification_data, student)
+              |> assign(:registration_status, :verified)
           }
 
         {:error, reason} ->
@@ -295,12 +332,33 @@ defmodule HelpdeskPtikWeb.UserLive.Registration do
   @impl true
   def handle_params(%{"step" => step}, _uri, socket) do
     step = String.to_integer(step)
-    {:noreply, assign(socket, :step, step)}
+
+    if allowed_params(step, socket.assigns.registration_status) do
+      {:noreply, assign(socket, :step, step)}
+    else
+      {:noreply,
+        socket
+        |> put_flash(:error, "Selesaikan langkah sebelumnya terlebih dahulu.")
+        |> assign(:step, 1)
+        |> push_patch(to: ~p"/users/register?step=1")}
+    end
   end
 
   @impl true
   def handle_params(_params, _uri, socket) do
     {:noreply, assign(socket, :step, 0)}
+  end
+
+  defp allowed_params(step, regis_sts) do
+    case {step, regis_sts} do
+      {0, nil} -> true
+      {1, nil} -> true
+      {2, :verified} -> true
+      {2, :account_completed} -> true
+      {3, :account_completed} -> true
+      {3, :upload_ktm} -> true
+      _ -> false
+    end
   end
 
   defp assign_form(socket, %Ecto.Changeset{} = changeset) do

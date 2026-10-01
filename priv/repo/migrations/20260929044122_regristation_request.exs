@@ -4,7 +4,7 @@ defmodule HelpdeskPtik.Repo.Migrations.RegristationRequest do
   def change do
     create table(:registration_request) do
       add :nim, :string
-      add :nama, :string
+      add :name, :string
       add :email, :citext
       add :password, :string
       add :ktm_key, :string

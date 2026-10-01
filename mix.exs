@@ -82,6 +82,7 @@ defmodule HelpdeskPtik.MixProject do
       {:castore, "~> 1.0"},
       {:ueberauth, "~> 0.10"},
       {:ueberauth_google, "~> 0.12"},
+      {:email_checker, "~> 0.2.4"}
     ]
   end
 

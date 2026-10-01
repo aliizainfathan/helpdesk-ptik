@@ -1287,9 +1287,275 @@ alias HelpdeskPtikWeb.Helper.HelperTask
             </div>
           </div>
         <% :success -> %>
-          yeeey sukses
+          <div class="bg-white py-10 px-13 rounded-md shadow-md max-h-180
+            shadow-blue-400/50 dark:bg-gray-800 dark:shadow-gray-500/50 max-w-md">
+            <div class="flex items-center justify-between w-full">
+              <button type="button" phx-click="previous-page" class="text-xs hover:cursor-pointer font-semibold
+                text-blue-400">
+                <.icon name="hero-arrow-left"  class="size-3 bg-blue-400" />
+                <span>Kembali</span>
+              </button>
+              <p class="text-xs text-gray-400 font-semibold">Langkah 1 dari 3</p>
+            </div>
+
+            <div class="w-full flex items-center justify-center mt-5">
+              <div class="shrink-0 w-full flex items-center flex-col h-20">
+                <div class="flex items-center justify-between w-[280px] mt-4">
+                  <div class="absolute h-0.5 bg-gray-200 w-[280px]"></div>
+                  <div class="relative bg-blue-500 w-fit rounded-full px-3 py-0.5 text-white">
+                    <span>1</span>
+                  </div>
+
+                  <div class="relative bg-gray-200 w-fit rounded-full px-2.5 py-0.5 text-black">
+                    <span>2</span>
+                  </div>
+                  <div class="relative bg-gray-200 w-fit rounded-full px-2.5 py-0.5 text-black">
+                    <span>3</span>
+                  </div>
+                </div>
+                <div class="relative flex items-center text-xs w-full h-full font-semibold">
+                  <span class="absolute bottom-3 left-1">Data Mahasiswa</span>
+                  <span class="absolute bottom-3 right-39">Akun</span>
+                  <span class="absolute bottom-3 right-8">KTM</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="flex w-full mt-5 gap-2 bg-green-100 rounded-md px-5 py-3 border border-green-600">
+              <div class="w-fit h-fit rounded-full">
+                <.icon name="hero-check-badge" class="text-green-800 size-7"/>
+              </div>
+              <div class="flex-1 flex flex-col">
+                <span class="font-semibold text-sm text-green-800">Data berhasil diverifikasi!</span>
+                <span class="font-semibold text-xs text-green-600">Data mahasiswa anda sesuai dengan data SIAKAD UTM.</span>
+              </div>
+            </div>
+
+            <div class="mt-5 bg-gray-100 w-full rounded-md px-4 py-3">
+                <div class="w-full text-xs font-semibold mb-4">
+                  <.icon name="hero-user-circle" class="size-5" />
+                  <span >Data Mahasiswa</span>
+                </div>
+                <div class="w-full flex justify-start items-start gap-1 text-xs">
+                  <div class="flex flex-col gap-3 w-[40%]">
+                    <span>Nama</span>
+                    <span>Nim</span>
+                    <span>Program Studi</span>
+                    <span class="flex items-center">Status</span>
+                  </div>
+                  <div class="flex-1 flex flex-col gap-3">
+                    <span><%= @verification_data["name"] %></span>
+                    <span><%= @verification_data["nim"] %></span>
+                    <span><%= @verification_data["study_program"] %></span>
+                    <span class="block px-2 py-1 bg-green-300 text-green-800 rounded-md w-fit"><%= @verification_data["status"] %></span>
+                  </div>
+                </div>
+            </div>
+
+            <button phx-click="next-page"
+                class="btn w-full mt-3 bg-blue-500 text-white rounded-md
+                border-blue-400 hover:bg-blue-600">
+                Lanjutkan
+            </button>
+
+            <div class="w-full flex items-center justify-center gap-2 text-xs mt-5">
+              <div>
+                <.icon name="hero-information-circle" class="size-5 bg-blue-500" />
+              </div>
+              <span>
+                Jangan tutup atau refresh halaman ini.
+              </span>
+            </div>
+          </div>
         <% _ -> %>
-        errrorr
+        <div class="bg-white py-10 px-13 rounded-md shadow-md max-h-180
+            shadow-blue-400/50 dark:bg-gray-800 dark:shadow-gray-500/50 max-w-md">
+            <div class="flex items-center justify-between w-full">
+              <button type="button" phx-click="back-form-verif" class="text-xs hover:cursor-pointer font-semibold
+                text-blue-400">
+                <.icon name="hero-arrow-left"  class="size-3 bg-blue-400" />
+                <span>Kembali</span>
+              </button>
+              <p class="text-xs text-gray-400 font-semibold">Langkah 1 dari 3</p>
+            </div>
+
+            <div class="w-full flex items-center justify-center mt-5">
+              <div class="shrink-0 w-full flex items-center flex-col h-20">
+                <div class="flex items-center justify-between w-[280px] mt-4">
+                  <div class="absolute h-0.5 bg-gray-200 w-[280px]"></div>
+                  <div class="relative bg-blue-500 w-fit rounded-full px-3 py-0.5 text-white">
+                    <span>1</span>
+                  </div>
+
+                  <div class="relative bg-gray-200 w-fit rounded-full px-2.5 py-0.5 text-black">
+                    <span>2</span>
+                  </div>
+                  <div class="relative bg-gray-200 w-fit rounded-full px-2.5 py-0.5 text-black">
+                    <span>3</span>
+                  </div>
+                </div>
+                <div class="relative flex items-center text-xs w-full h-full font-semibold">
+                  <span class="absolute bottom-3 left-1">Data Mahasiswa</span>
+                  <span class="absolute bottom-3 right-39">Akun</span>
+                  <span class="absolute bottom-3 right-8">KTM</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="flex w-full mt-5 gap-2 bg-red-100 rounded-md px-5 py-3 border border-red-600">
+              <div class="w-fit h-fit rounded-full">
+                <.icon name="hero-x-circle" class="text-red-600 size-7"/>
+              </div>
+              <div class="flex-1 flex flex-col">
+                <span class="font-semibold text-sm text-red-600">Data gagal diverifikasi!</span>
+                <span class="font-semibold text-xs text-red-800">Data mahasiswa anda tidak sesuai dengan data SIAKAD UTM.</span>
+              </div>
+            </div>
+
+            <div class="mt-5 bg-gray-100 w-full rounded-md px-6 py-5 text-xs">
+                <span>Silahkan kembali ke form verifikasi dan periksa
+                kembali data mahasiswa anda sebelum submit!</span>
+            </div>
+
+            <div class="w-full flex items-center justify-center gap-2 text-xs mt-5">
+              <div>
+                <.icon name="hero-information-circle" class="size-5 bg-blue-500" />
+              </div>
+              <span>
+                Jangan tutup atau refresh halaman ini.
+              </span>
+            </div>
+          </div>
+      <% end %>
+    """
+  end
+
+  def store_data_registration(assigns) do
+    ~H"""
+      <%= if(@registration_status == :verified) do %>
+        <div class="bg-white py-10 px-13 rounded-md shadow-md max-h-180
+          shadow-blue-400/50 dark:bg-gray-800 dark:shadow-gray-500/50 max-w-md">
+          <div class="flex items-center justify-between w-full">
+            <button type="button" phx-click="previous-page" class="text-xs hover:cursor-pointer font-semibold
+              text-blue-400">
+              <.icon name="hero-arrow-left"  class="size-3 bg-blue-400" />
+              <span>Kembali</span>
+            </button>
+            <p class="text-xs text-gray-400 font-semibold">Langkah 2 dari 3</p>
+          </div>
+
+          <div class="w-full flex items-center justify-center mt-5">
+            <div class="shrink-0 w-full flex items-center flex-col h-20">
+              <div class="flex items-center justify-between w-[280px] mt-4">
+                <div class="absolute h-0.5 bg-gray-200 w-[280px]"></div>
+                <div class="relative bg-green-500 w-fit rounded-full px-2 py-1 text-white">
+                  <.icon name="hero-check" />
+                </div>
+
+                <div class="relative bg-blue-500 w-fit rounded-full px-2.5 py-0.5 text-white">
+                  <span>2</span>
+                </div>
+                <div class="relative bg-gray-200 w-fit rounded-full px-2.5 py-0.5 text-black">
+                  <span>3</span>
+                </div>
+              </div>
+              <div class="relative flex items-center text-xs w-full h-full font-semibold">
+                <span class="absolute bottom-3 left-1">Data Mahasiswa</span>
+                <span class="absolute bottom-3 right-39">Akun</span>
+                <span class="absolute bottom-3 right-8">KTM</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="w-full mt-2 flex flex-col mb-2">
+            <span class="text-md font-semibold">Buat Akun</span>
+            <span class="text-xs">Gunakan email pribadi yang aktif untuk menerima notifikasi akun anda.</span>
+          </div>
+
+          <form id="form-create-account"
+            phx-submit="create-account" phx-change="validate">
+            <div class="w-full flex flex-col mt-2 mb-1 gap-2">
+              <div class="text-xs w-full flex flex-col gap-1">
+                <div class="flex gap-1">
+                  <label for="name">Email Pribadi</label>
+                  <span class="text-red-600">*</span>
+                </div>
+                <div class="relative flex items-center">
+                  <div class="absolute w-5 left-2 border-r-1 border-gray-200">
+                    <.icon name="hero-envelope" />
+                  </div>
+                  <input type="email"
+                    name="email"
+                    id="email"
+                    autocomplete="email"
+                    spellcheck="false"
+                    required
+                    class="w-full h-8 pl-9 border border-gray-400 rounded-md
+                    focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20
+                    focus:outline-0 hover:ring-2 hover:border-sky-500 hover:ring-sky-500/20"
+                    value={Map.get(@form, "email", "")}>
+                </div>
+              </div>
+              <div class="text-xs w-full flex flex-col gap-1">
+                <div class="flex gap-1">
+                  <label for="password">Password</label>
+                  <span class="text-red-600">*</span>
+                </div>
+                <div class="relative flex items-center">
+                  <div class="absolute w-5 left-2 border-r-1 border-gray-200">
+                    <.icon name="hero-lock-closed" />
+                  </div>
+                  <input type="password"
+                    name="password"
+                    id="password"
+                    autocomplete="password"
+                    spellcheck="false"
+                    required
+                    class="w-full h-8 pl-9 border border-gray-400 rounded-md
+                    focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20
+                    focus:outline-0 hover:ring-2 hover:border-sky-500 hover:ring-sky-500/20"
+                    value={Map.get(@form, "password", "")}>
+                </div>
+              </div>
+              <div class="text-xs w-full flex flex-col gap-1">
+                <div class="flex gap-1">
+                  <label for="confirm_password">Confirm Password</label>
+                  <span class="text-red-600">*</span>
+                </div>
+                <div class="relative flex items-center">
+                  <div class="absolute w-5 left-2 border-r-1 border-gray-200">
+                    <.icon name="hero-lock-closed" />
+                  </div>
+                  <input type="password"
+                    name="confirm_password"
+                    id="confirm_password"
+                    autocomplete="confirm_password"
+                    spellcheck="false"
+                    required
+                    class="w-full h-8 pl-9 pr-2 border border-gray-400 rounded-md
+                    focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20
+                    focus:outline-0 hover:ring-2 hover:border-sky-500 hover:ring-sky-500/20"
+                    value={Map.get(@form, "confirm_password", "")}>
+                </div>
+              </div>
+            </div>
+
+            <button type="submit"
+              class="btn w-full mt-3 bg-blue-500 text-white rounded-md
+              border-blue-400 hover:bg-blue-600">
+              Daftar Akun
+            </button>
+          </form>
+
+          <div class="w-full flex items-center justify-start gap-2 text-xs mt-3">
+            <div>
+              <.icon name="hero-shield-exclamation" class="size-5 bg-blue-500" />
+            </div>
+            <span>
+              Email ini digunakan untuk login dan menerima notifikasi ticket, bukan untuk verifikasi mahasiswa.
+            </span>
+          </div>
+        </div>
       <% end %>
     """
   end

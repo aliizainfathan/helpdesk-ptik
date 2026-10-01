@@ -3,6 +3,7 @@ defmodule HelpdeskPtik.Helpdesk do
     The Helpdesk context.
   """
   import Ecto.Query
+  alias HelpdeskPtik.RegistrationRequest
   alias HelpdeskPtik.TicketHistory
   alias HelpdeskPtik.Repo
   alias HelpdeskPtik.Helpdesk.Ticket
@@ -400,5 +401,11 @@ end
     from(tm in TicketMessage,
     where: tm.ticket_id == ^id_ticket and is_nil(tm.read_at))
       |> Repo.update_all(set: [read_at: DateTime.utc_now()])
+  end
+
+  def register_user(attrs) do
+    %RegistrationRequest{}
+      |> RegistrationRequest.changeset(attrs)
+      |> Repo.insert()
   end
 end

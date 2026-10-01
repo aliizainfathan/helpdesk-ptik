@@ -4,7 +4,7 @@ defmodule HelpdeskPtik.RegistrationRequest do
 
   schema "registration_request" do
       field :nim, :string
-      field :nama, :string
+      field :name, :string
       field :email, :string
       field :password, :string
       field :ktm_key, :string
@@ -19,8 +19,11 @@ defmodule HelpdeskPtik.RegistrationRequest do
 
   def changeset(registration, attrs) do
     registration
-      |> cast(attrs, [:nim, :nama, :email, :password, :ktm_key, :status,
+      |> cast(attrs, [:nim, :name, :email, :password, :ktm_key, :status,
           :rejected_reason, :reviewed_by, :reviewed_at])
-      |> validate_required([:nim, :nama, :email, :password, :ktm_key])
+      |> validate_required([:nim, :name, :email, :password])
+      |> validate_format(:email, ~r/^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/)
+      |> validate_format(:password, ~r/^.{8,}$/)
   end
+
 end
