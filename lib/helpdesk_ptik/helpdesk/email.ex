@@ -3,28 +3,49 @@ defmodule HelpdeskPtik.Helpdesk.Email do
   alias HelpdeskPtik.Accounts
   alias HelpdeskPtik.Helpdesk
 
-  def send_otp(otp, params) do
-    email = params["email"]
-    name = params["name"]
+  def send_otp(email, otp) do
     new()
-      |> to(email)
-      |> from({"Helpdesk TIK", "230411100181@student.trunojoyo.ac.id"})
-      |> subject("Helpdesk PTIK - Kode OTP berhasil dibuat")
-      |> text_body(
-        """
-          Halo #{name},
+    |> to(email)
+    |> from({"Helpdesk UPT TIK UTM", "230411100181@student.trunojoyo.ac.id"})
+    |> subject("Kode Verifikasi Email - Helpdesk UPT TIK")
+    |> html_body("""
+    <div style="font-family: Arial, sans-serif;">
+      <h2>Verifikasi Email</h2>
 
-          Berikut merupakan kode OTP yang berhasil di generate.
-          Silahkan masukkan kode tersebut ke field form aplikasi untuk melanjutkan proses registrasi.
+      <p>
+        Gunakan kode OTP berikut untuk melanjutkan
+        proses registrasi akun Helpdesk UPT TIK:
+      </p>
 
-          Kode OTP
-          #{otp}
+      <div style="
+        font-size: 32px;
+        font-weight: bold;
+        letter-spacing: 8px;
+        margin: 24px 0;
+      ">
+        #{otp}
+      </div>
 
-          Terima kasih,
-          Helpdesk PTIK
-          Universitas Trunojoyo Madura
-        """
-      )
+      <p>
+        Kode ini berlaku selama <strong>5 menit</strong>.
+      </p>
+
+      <p>
+        Jangan berikan kode ini kepada siapa pun.
+      </p>
+    </div>
+    """)
+    |> text_body("""
+    Verifikasi Email - Helpdesk UPT TIK
+
+    Kode OTP Anda:
+
+    #{otp}
+
+    Kode ini berlaku selama 5 menit.
+
+    Jangan berikan kode ini kepada siapa pun.
+    """)
   end
 
   def ticket_created(ticket) do

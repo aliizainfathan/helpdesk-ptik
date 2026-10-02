@@ -1,0 +1,122 @@
+defmodule HelpdeskPtik.Verification do
+  import Ecto.Changeset
+  alias HelpdeskPtik.Repo
+  alias HelpdeskPtik.EmailVerificationCodes
+  alias HelpdeskPtik.RegistrationRequest
+  alias HelpdeskPtik.Helpdesk
+  alias HelpdeskPtik.Helpdesk.Email
+  alias HelpdeskPtik.Mailer
+
+  @moduledoc """
+    modul ini berisi logic backend untuk generate OTP
+    menggunakan generator nomor acak bawaan Erlang/OTP
+  """
+
+  @otp_expiration_minutes 5
+  @resend_cooldown_seconds 60
+  @max_attempts 5
+
+  def generate_otp do
+    :crypto.strong_rand_bytes(4)
+        |> :binary.decode_unsigned()
+        |> rem(1_000_000)
+        |> Integer.to_string()
+        |> String.pad_leading(6, "0")
+  end
+
+  @doc """
+    insert verification code / otp to database
+  """
+
+  def create_verification(%RegistrationRequest{} = registration_request,
+      email
+      ) do
+    otp = generate_otp()
+    code_hash = Pbkdf2.hash_pwd_salt(otp)
+    time_now = DateTime.utc_now()
+    expired_at = DateTime.add(time_now, @otp_expiration_minutes * 60, :second)
+
+
+    attrs = %{
+      registration_request_id: registration_request.id,
+      email: email,
+      code_hash: code_hash,
+      expired_at: expired_at,
+      attemps: 0,
+      last_sent: time_now
+    }
+
+    case Helpdesk.insert_email_verification_codes(%EmailVerificationCodes{}, attrs) do
+      {:ok, verification} ->
+        send_email_otp(email, otp)
+        {:ok, verification}
+      {:error, changeset} -> {:error, changeset}
+    end
+  end
+
+  @doc"""
+    verifikasi code otp
+  """
+  def verify_code(%EmailVerificationCodes{} = verification, input_code) do
+    cond do
+      not is_nil(verification.verified_at) ->
+        {:error, :already_verified}
+      DateTime.compare(DateTime.utc_now(), verification.expired_at) == :gt ->
+        {:error, :expired_code}
+      verification.attemps >= @max_attempts ->
+        {:error, :too_many_attempts}
+      Pbkdf2.verify_pass(input_code, verification.code_hash) ->
+        verification
+          |> EmailVerificationCodes.changeset(%{verified_at: DateTime.utc_now()})
+          |> Repo.update()
+      true ->
+        verification
+          |> EmailVerificationCodes.changeset(%{attempts: verification.attemps + 1})
+          |> Repo.update()
+        {:error, :invalid_code}
+    end
+  end
+
+  @doc"""
+    resend code otp
+  """
+
+  def resend_code(%EmailVerificationCodes{} = verification) do
+    time_now = DateTime.utc_now()
+    cond do
+      not is_nil(verification.verified_at) ->
+        {:error, :email_verified}
+      not is_nil(verification.last_sent) and
+        DateTime.diff(time_now, verification.verified_at, :second)
+          < @resend_cooldown_seconds ->
+            {:error, :cooldown}
+      true ->
+        otp = generate_otp()
+        code_hash = Pbkdf2.hash_pwd_salt(otp)
+        expired_at = DateTime.add(time_now, @otp_expiration_minutes * 60, :second)
+
+        attrs = %{
+          registration_request_id: verification.id,
+          email: verification.email,
+          code_hash: code_hash,
+          expired_at: expired_at,
+          attemps: 0,
+          last_sent: time_now
+        }
+
+        case Helpdesk.update_email_verification_codes(verification, attrs) do
+          {:ok, verification} ->
+            send_email_otp(verification.email, otp)
+            {:ok, verification}
+          {:error, changeset} ->
+            {:error, changeset}
+        end
+    end
+  end
+
+  defp send_email_otp(email, otp) do
+    email
+    |> Email.send_otp(otp)
+    |> Mailer.deliver()
+  end
+end

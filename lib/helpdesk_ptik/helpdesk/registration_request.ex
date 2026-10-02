@@ -15,6 +15,7 @@ defmodule HelpdeskPtik.RegistrationRequest do
 
       timestamps(type: :utc_datetime)
 
+      has_many :email_verification_codes, HelpdeskPtik.EmailVerificationCodes
   end
 
   def changeset(registration, attrs) do

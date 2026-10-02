@@ -1432,7 +1432,7 @@ alias HelpdeskPtikWeb.Helper.HelperTask
 
   def store_data_registration(assigns) do
     ~H"""
-      <%= if(@registration_status == :verified) do %>
+      <%= if(@registration_status == :verified and @store_account_status == :create) do %>
         <div class="bg-white py-10 px-13 rounded-md shadow-md max-h-180
           shadow-blue-400/50 dark:bg-gray-800 dark:shadow-gray-500/50 max-w-md">
           <div class="flex items-center justify-between w-full">
@@ -1556,6 +1556,109 @@ alias HelpdeskPtikWeb.Helper.HelperTask
             </span>
           </div>
         </div>
+      <% else %>
+        <%= if(@registration_data["email"] != nil and  @store_account_status == :verify) do %>
+          <div class="bg-white py-10 px-13 rounded-md shadow-md max-h-180
+              shadow-blue-400/50 dark:bg-gray-800 dark:shadow-gray-500/50 max-w-md">
+              <div class="flex items-center justify-between w-full">
+                <button type="button" phx-click="previous-page" class="text-xs hover:cursor-pointer font-semibold
+                  text-blue-400">
+                  <.icon name="hero-arrow-left"  class="size-3 bg-blue-400" />
+                  <span>Kembali</span>
+                </button>
+                <p class="text-xs text-gray-400 font-semibold">Langkah 2 dari 3</p>
+              </div>
+
+              <div class="w-full flex items-center justify-center mt-5">
+                <div class="shrink-0 w-full flex items-center flex-col h-20">
+                  <div class="flex items-center justify-between w-[280px] mt-4">
+                    <div class="absolute h-0.5 bg-gray-200 w-[280px]"></div>
+                    <div class="relative bg-green-500 w-fit rounded-full px-2 py-1 text-white">
+                      <.icon name="hero-check" />
+                    </div>
+
+                    <div class="relative bg-blue-500 w-fit rounded-full px-2.5 py-0.5 text-white">
+                      <span>2</span>
+                    </div>
+                    <div class="relative bg-gray-200 w-fit rounded-full px-2.5 py-0.5 text-black">
+                      <span>3</span>
+                    </div>
+                  </div>
+                  <div class="relative flex items-center text-xs w-full h-full font-semibold">
+                    <span class="absolute bottom-3 left-1">Data Mahasiswa</span>
+                    <span class="absolute bottom-3 right-39">Akun</span>
+                    <span class="absolute bottom-3 right-8">KTM</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="w-full mt-2 flex items-center justify-center flex-col mb-2">
+                <div class="rounded-full w-fit p-2 bg-blue-200">
+                  <.icon name="hero-envelope" class="bg-blue-500" />
+                </div>
+                <span class="text-md font-semibold">Verifikasi Email</span>
+                <span class="text-xs">Kami telah mengirimkan kode verifikasi ke</span>
+                <span class="text-xs font-semibold"><%= @registration_data["email"] %></span>
+              </div>
+
+              <form id="verify-account"
+                phx-submit="verify-account" phx-change="validate" class="mt-3">
+                 <div class="w-full ">
+                  <span class="text-xs">Masukkan Kode OTP</span>
+                </div>
+                <div class="w-full flex items-center justify-center mt-2 mb-1 gap-2">
+                  <%= for index <- 1..6 do %>
+                    <input
+                      id={"otp-#{index}"}
+                      name={"otp-#{index}"}
+                      type="text"
+                      inputmode="numeric"
+                      maxlength="1"
+                      autocomplete={if index == 1, do: "one-time-code", else: "off"}
+                      class="h-12 w-13 rounded-md border border-gray-300 bg-gray-50
+                        text-center text-xl font-semibold text-gray-900 shadow-sm outline-none transition
+                        hover:ring-2 hover:border-sky-500 hover:ring-sky-500/20
+                        focus:ring-2 focus:border-sky-500 focus:ring-sky-500/20 "
+                    />
+                  <% end %>
+                </div>
+
+                <%= if(@can_resend) do %>
+                  <button
+                    type="button"
+                    phx-click="resend-otp"
+                    class="text-xs font-medium text-blue-600 w-full flex items-center justify-center
+                          hover:text-blue-700 hover:underline hover:cursor-pointer
+                          dark:text-blue-400 mt-2"
+                  >
+                    Kirim ulang kode
+                  </button>
+                <% else %>
+                   <div class="text-xs flex items-center justify-center gap-1 text-gray-500 dark:text-gray-400 mt-2">
+                    Kirim ulang kode dalam
+                    <span class="font-semibold text-blue-600 dark:text-blue-400">
+                      {@resend_seconds} detik
+                    </span>
+                  </div>
+                <% end %>
+
+                <button type="submit"
+                    class="btn w-full mt-3 bg-blue-500 text-white rounded-md
+                    border-blue-400 hover:bg-blue-600">
+                    Verifikasi Email
+                  </button>
+              </form>
+
+              <div class="w-full flex items-center justify-start gap-2 text-xs mt-3">
+                <div>
+                  <.icon name="hero-information-circle" class="size-5 bg-blue-500" />
+                </div>
+                <span>
+                 Kode verifikasi berlaku selama 5 menit, jangan bagikan code ini kepada orang lain.
+                </span>
+              </div>
+            </div>
+          <% end %>
       <% end %>
     """
   end

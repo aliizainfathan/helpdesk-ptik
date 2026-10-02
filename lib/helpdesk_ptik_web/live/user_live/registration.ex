@@ -8,6 +8,7 @@ defmodule HelpdeskPtikWeb.UserLive.Registration do
   alias HelpdeskPtik.Helpdesk
   alias HelpdeskPtik.Helpdesk.Email
   alias HelpdeskPtik.Mailer
+  alias HelpdeskPtik.RegistrationRequest
 
   @impl true
   def render(assigns) do
@@ -174,7 +175,8 @@ defmodule HelpdeskPtikWeb.UserLive.Registration do
                 verification_status={@verification_status} verification_data={@verification_data} form={@form} />
             <% @step == 2 -> %>
               <Layouts.store_data_registration verification_status={@verification_status} form={@form}
-                registration_status={@registration_status} />
+                registration_status={@registration_status} store_account_status={@store_account_status}
+                registration_data={@registration_data} otp_error={@otp_error} can_resend={@can_resend} resend_seconds={@resend_seconds} />
             <% @step == 3 -> %>
               <Layouts.upload_ktm />
             <% end %>
@@ -196,13 +198,17 @@ defmodule HelpdeskPtikWeb.UserLive.Registration do
 
     {:ok,
       socket
-        |> assign(:step, 0)
+        |> assign(:step, 2)
         |> assign(:form, %{})
         |> assign(:registration_started, false)
         |> assign_form( changeset)
         |> assign(:verification_status, :form)
         |> assign(:verification_data, nil)
         |> assign(:registration_status, nil)
+        |> assign(:store_account_status, nil)
+        |> assign(:otp_error, nil)
+        |> assign(:resend_seconds, 0)
+        |> assign(:can_resend, false)
     }
   end
 
@@ -294,17 +300,70 @@ defmodule HelpdeskPtikWeb.UserLive.Registration do
 
     if params["confirm_password"] != params["password"] do
       {:noreply, socket
-        |> put_flash(:error, "Data Confirm Password tidak sesuai dengan Password!")
+        |> put_flash(:error, "Confirm Password tidak sesuai dengan Password!")
       }
     else
-      otp = :rand.uniform(9000) + 999
-      Mailer.deliver(Email.send_otp(otp, params))
+      changeset =
+        %RegistrationRequest{}
+        |> RegistrationRequest.changeset(params)
+        |> Map.put(:action, :insert)
+
+      case Ecto.Changeset.apply_action(changeset, :insert) do
+        {:ok, _data} ->
+          Process.send_after(self(), :countdown_resend, 1_000)
+          {:noreply,
+            socket
+            |> assign(:registration_data, params)
+            |> assign(:registration_status, :verified)
+            |> assign(:store_account_status, :verify)
+            |> assign(:otp_error, nil)
+            |> assign(:resend_seconds, 60)
+            |> assign(:can_resend, false)
+
+          }
+
+        {:error, changeset} ->
+          {:noreply,
+          socket
+          |> put_flash(:error, "Mohon periksa kembali inputan Anda.")
+          |> assign(:form, to_form(changeset))}
+      end
+    end
+  end
+
+  @impl true
+  def handle_event("verify-account", params, socket) do
+    
+  end
+
+  @impl true
+  def handle_event("resend-otp", _, socket) do
+    Process.send_after(self(), :countdown_resend, 1_000)
+    {:noreply,
+    socket
+    |> assign(:resend_seconds, 60)
+    |> assign(:can_resend, false)
+    |> assign(:otp_error, nil)}
+  end
+
+  @impl true
+  def handle_info(:countdown_resend, socket) do
+    second = socket.assigns.resend_seconds
+    cond do
+      second > 1 ->
+        Process.send_after(self(), :countdown_resend, 1_000)
+
         {:noreply,
           socket
-          |> assign(:otp, Integer.to_string(otp))
-          |> assign(:otp_verified, false)
-          |> assign(:show_otp, true)}
-
+            |> assign(:resend_seconds, second - 1)
+        }
+      second <= 1 ->
+        {:noreply,
+          socket
+          |> assign(:resend_seconds, 0)
+          |> assign(:can_resend, true)}
+        true ->
+          {:noreply, socket}
     end
   end
 
@@ -318,6 +377,9 @@ defmodule HelpdeskPtikWeb.UserLive.Registration do
               |> assign(:verification_status, :success)
               |> assign(:verification_data, student)
               |> assign(:registration_status, :verified)
+              |> assign(:store_account_status, :create)
+              |> assign(:registration_data, nil)
+
           }
 
         {:error, reason} ->

@@ -81,3 +81,36 @@ if (process.env.NODE_ENV === "development") {
   })
 }
 
+let Hooks = {}
+
+Hooks.OtpInput ={
+  mounted(){
+    this.el.addEventListener("input", (event) => {
+      const value = event.target.value
+
+      event.target.value = value.replace(/\D/g, "")
+      if (event.target.value.length == 1) {
+         const next = document.getElementById(
+          `otp-${parseInt(event.target.id.split("-")[1]) + 1}`
+         )
+         if (next) {
+          next.focus()
+         }
+      }
+
+      this.el.addEventListener("keydown", (event) => {
+        if (event.key === "Backspace" && event.target.value === ""){
+          const currentIndex = parseInt(event.target.id.split("-")[1])
+
+          const previous_id = `otp-${parseInt(currentIndex) - 1}`
+          const previous_element = document.getElementById(previous_id)
+
+          if (previous_element){
+            previous_element.focus()
+          }
+        } 
+      })
+    })
+  }
+
+}
