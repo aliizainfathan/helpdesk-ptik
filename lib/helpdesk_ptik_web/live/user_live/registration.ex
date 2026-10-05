@@ -9,6 +9,7 @@ defmodule HelpdeskPtikWeb.UserLive.Registration do
   alias HelpdeskPtik.Helpdesk.Email
   alias HelpdeskPtik.Mailer
   alias HelpdeskPtik.RegistrationRequest
+  alias HelpdeskPtik.Verification
 
   @impl true
   def render(assigns) do
@@ -178,7 +179,8 @@ defmodule HelpdeskPtikWeb.UserLive.Registration do
                 registration_status={@registration_status} store_account_status={@store_account_status}
                 registration_data={@registration_data} otp_error={@otp_error} can_resend={@can_resend} resend_seconds={@resend_seconds} />
             <% @step == 3 -> %>
-              <Layouts.upload_ktm />
+              <Layouts.upload_ktm verification_status={@verification_status} form={@form}
+                registration_status={@registration_status} uploads={@uploads} />
             <% end %>
           </div>
         </div>
@@ -204,11 +206,17 @@ defmodule HelpdeskPtikWeb.UserLive.Registration do
         |> assign_form( changeset)
         |> assign(:verification_status, :form)
         |> assign(:verification_data, nil)
-        |> assign(:registration_status, nil)
+        |> assign(:registration_status, :account_completed)
         |> assign(:store_account_status, nil)
+        |> assign(:email_verification, nil)
         |> assign(:otp_error, nil)
         |> assign(:resend_seconds, 0)
         |> assign(:can_resend, false)
+        |> allow_upload(:photo,
+       accept: ~w(.jpg .jpeg .png .webp),
+       max_entries: 1,
+       max_file_size: 10_000_000
+     )
     }
   end
 
@@ -297,12 +305,9 @@ defmodule HelpdeskPtikWeb.UserLive.Registration do
       params
         |> Map.put("name", socket.assigns.verification_data["name"])
         |> Map.put("nim", socket.assigns.verification_data["nim"])
+        |> Map.replace("password", Pbkdf2.hash_pwd_salt(params["password"]))
 
-    if params["confirm_password"] != params["password"] do
-      {:noreply, socket
-        |> put_flash(:error, "Confirm Password tidak sesuai dengan Password!")
-      }
-    else
+    if Pbkdf2.verify_pass(params["confirm_password"], params["password"]) do
       changeset =
         %RegistrationRequest{}
         |> RegistrationRequest.changeset(params)
@@ -310,17 +315,29 @@ defmodule HelpdeskPtikWeb.UserLive.Registration do
 
       case Ecto.Changeset.apply_action(changeset, :insert) do
         {:ok, _data} ->
-          Process.send_after(self(), :countdown_resend, 1_000)
-          {:noreply,
-            socket
-            |> assign(:registration_data, params)
-            |> assign(:registration_status, :verified)
-            |> assign(:store_account_status, :verify)
-            |> assign(:otp_error, nil)
-            |> assign(:resend_seconds, 60)
-            |> assign(:can_resend, false)
-
-          }
+            case Verification.create_verification(params["email"]) do
+              {:ok, verification} ->
+                Process.send_after(self(), :countdown_resend, 1_000)
+                {:noreply,
+                  socket
+                  |> assign(:email_verification, verification)
+                  |> assign(:registration_data, params)
+                  |> assign(:registration_status, :verified)
+                  |> assign(:store_account_status, :verify)
+                  |> assign(:otp_error, nil)
+                  |> assign(:resend_seconds, 60)
+                  |> assign(:can_resend, false)
+                }
+              {:error, reason} ->
+                {:noreply,
+                  socket
+                    |> assign(:registration_data, params)
+                    |> assign(:registration_status, :verified)
+                    |> assign(:store_account_status, :create)
+                    |> assign(:otp_error, reason)
+                    |> put_flash(:error, reason)
+                }
+            end
 
         {:error, changeset} ->
           {:noreply,
@@ -328,22 +345,80 @@ defmodule HelpdeskPtikWeb.UserLive.Registration do
           |> put_flash(:error, "Mohon periksa kembali inputan Anda.")
           |> assign(:form, to_form(changeset))}
       end
+    else
+       {:noreply, socket
+        |> put_flash(:error, "Confirm Password tidak sesuai dengan Password!")
+      }
     end
   end
 
   @impl true
   def handle_event("verify-account", params, socket) do
-    
+    otp = [
+      params["otp-1"],
+      params["otp-2"],
+      params["otp-3"],
+      params["otp-4"],
+      params["otp-5"],
+      params["otp-6"]
+    ]
+    |> Enum.join()
+
+    IO.inspect(otp, label: "OTP FROM GENERATE")
+    verification = socket.assigns.email_verification
+    case Verification.verify_code(verification, otp) do
+      {:ok, _otp} ->
+        IO.inspect(label: "VERIFIKASI BERHASIL, LANJUT KE PROSES SELANJUTNYA")
+        case Helpdesk.register_user(socket.assigns.registration_data) do
+          {:ok, data} ->
+            {:noreply,
+              socket
+                |> assign(:register_user, data)
+                |> assign(:registration_status, :account_completed)
+                |> assign(:registration_data, data)
+                |> push_patch(to: ~p"/users/register?step=3")
+            }
+          {:error, changeset} -> {:error, changeset}
+        end
+      {:error, _reason} ->
+        IO.inspect(label: "ERROR VERIVIKASI KODE OTP")
+        {:noreply,
+          socket
+            |> assign(:registration_data, params)
+            |> assign(:registration_status, :verified)
+            |> assign(:store_account_status, :verify)
+            |> put_flash(:error, "Kode OTP tidak sesuai!")
+        }
+    end
   end
 
   @impl true
   def handle_event("resend-otp", _, socket) do
-    Process.send_after(self(), :countdown_resend, 1_000)
+    verification = socket.assigns.email_verification
+    case Verification.resend_code(verification) do
+      {:ok, _code} ->
+        Process.send_after(self(), :countdown_resend, 1_000)
+        {:noreply,
+        socket
+        |> assign(:resend_seconds, 60)
+        |> assign(:can_resend, false)
+        |> assign(:otp_error, nil)}
+      {:error, reason} ->
+        {:noreply,
+          socket
+            |> assign(:otp_error, reason)
+            |> assign(:can_resend, false)
+            |> put_flash(:error, "Cooldown resend")
+        }
+    end
+  end
+
+  @impl true
+  def handle_event("reset-photo", %{"ref" => ref}, socket) do
     {:noreply,
-    socket
-    |> assign(:resend_seconds, 60)
-    |> assign(:can_resend, false)
-    |> assign(:otp_error, nil)}
+      socket
+        |> cancel_upload(:photo, ref)
+    }
   end
 
   @impl true

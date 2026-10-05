@@ -28,29 +28,30 @@ defmodule HelpdeskPtik.Verification do
     insert verification code / otp to database
   """
 
-  def create_verification(%RegistrationRequest{} = registration_request,
-      email
-      ) do
+  def create_verification(email) do
     otp = generate_otp()
     code_hash = Pbkdf2.hash_pwd_salt(otp)
     time_now = DateTime.utc_now()
     expired_at = DateTime.add(time_now, @otp_expiration_minutes * 60, :second)
 
-
     attrs = %{
-      registration_request_id: registration_request.id,
       email: email,
       code_hash: code_hash,
       expired_at: expired_at,
-      attemps: 0,
+      attempts: 0,
       last_sent: time_now
     }
 
-    case Helpdesk.insert_email_verification_codes(%EmailVerificationCodes{}, attrs) do
-      {:ok, verification} ->
-        send_email_otp(email, otp)
-        {:ok, verification}
-      {:error, changeset} -> {:error, changeset}
+    verification = Helpdesk.get_email_verification_otp(email)
+    if (verification != nil) do
+      resend_code(verification)
+    else
+      case Helpdesk.insert_email_verification_codes(%EmailVerificationCodes{}, attrs) do
+        {:ok, verification} ->
+          send_email_otp(email, otp)
+          {:ok, verification}
+        {:error, changeset} -> {:error, changeset}
+      end
     end
   end
 
@@ -63,7 +64,7 @@ defmodule HelpdeskPtik.Verification do
         {:error, :already_verified}
       DateTime.compare(DateTime.utc_now(), verification.expired_at) == :gt ->
         {:error, :expired_code}
-      verification.attemps >= @max_attempts ->
+      verification.attempts >= @max_attempts ->
         {:error, :too_many_attempts}
       Pbkdf2.verify_pass(input_code, verification.code_hash) ->
         verification
@@ -71,7 +72,7 @@ defmodule HelpdeskPtik.Verification do
           |> Repo.update()
       true ->
         verification
-          |> EmailVerificationCodes.changeset(%{attempts: verification.attemps + 1})
+          |> EmailVerificationCodes.changeset(%{attempts: verification.attempts + 1})
           |> Repo.update()
         {:error, :invalid_code}
     end
@@ -87,7 +88,7 @@ defmodule HelpdeskPtik.Verification do
       not is_nil(verification.verified_at) ->
         {:error, :email_verified}
       not is_nil(verification.last_sent) and
-        DateTime.diff(time_now, verification.verified_at, :second)
+        DateTime.diff(time_now, verification.last_sent, :second)
           < @resend_cooldown_seconds ->
             {:error, :cooldown}
       true ->
@@ -100,7 +101,7 @@ defmodule HelpdeskPtik.Verification do
           email: verification.email,
           code_hash: code_hash,
           expired_at: expired_at,
-          attemps: 0,
+          attempts: 0,
           last_sent: time_now
         }
 

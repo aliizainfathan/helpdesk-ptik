@@ -1602,11 +1602,11 @@ alias HelpdeskPtikWeb.Helper.HelperTask
               </div>
 
               <form id="verify-account"
-                phx-submit="verify-account" phx-change="validate" class="mt-3">
-                 <div class="w-full ">
+                phx-submit="verify-account" class="mt-3">
+                 <div class="w-full">
                   <span class="text-xs">Masukkan Kode OTP</span>
                 </div>
-                <div class="w-full flex items-center justify-center mt-2 mb-1 gap-2">
+                <div id="otp-container" class="w-full flex items-center justify-center mt-2 mb-1 gap-2" phx-update="ignore">
                   <%= for index <- 1..6 do %>
                     <input
                       id={"otp-#{index}"}
@@ -1619,7 +1619,7 @@ alias HelpdeskPtikWeb.Helper.HelperTask
                         text-center text-xl font-semibold text-gray-900 shadow-sm outline-none transition
                         hover:ring-2 hover:border-sky-500 hover:ring-sky-500/20
                         focus:ring-2 focus:border-sky-500 focus:ring-sky-500/20 "
-                    />
+                     phx-hook="OtpInput" />
                   <% end %>
                 </div>
 
@@ -1659,6 +1659,99 @@ alias HelpdeskPtikWeb.Helper.HelperTask
               </div>
             </div>
           <% end %>
+      <% end %>
+    """
+  end
+
+  def upload_ktm(assigns) do
+    ~H"""
+      <%= if(@registration_status == :account_completed) do %>
+        <div class="bg-white py-10 px-13 rounded-md shadow-md max-h-180
+          shadow-blue-400/50 dark:bg-gray-800 dark:shadow-gray-500/50 max-w-md">
+          <div class="flex items-center justify-between w-full">
+            <button type="button" phx-click="previous-page" class="text-xs hover:cursor-pointer font-semibold
+              text-blue-400">
+              <.icon name="hero-arrow-left"  class="size-3 bg-blue-400" />
+              <span>Kembali</span>
+            </button>
+            <p class="text-xs text-gray-400 font-semibold">Langkah 3 dari 3</p>
+          </div>
+
+          <div class="w-full flex items-center justify-center mt-5">
+            <div class="shrink-0 w-full flex items-center flex-col h-20">
+              <div class="flex items-center justify-between w-[280px] mt-4">
+                <div class="absolute h-0.5 bg-gray-200 w-[280px]"></div>
+                <div class="relative bg-green-500 w-fit rounded-full px-2 py-1 text-white">
+                  <.icon name="hero-check" />
+                </div>
+
+                <div class="relative bg-green-500 w-fit rounded-full px-2 py-1 text-white">
+                  <.icon name="hero-check" />
+                </div>
+                <div class="relative bg-blue-500 w-fit rounded-full px-2.5 py-0.5 text-white">
+                  <span>3</span>
+                </div>
+              </div>
+              <div class="relative flex items-center text-xs w-full h-full font-semibold">
+                <span class="absolute bottom-3 left-1">Data Mahasiswa</span>
+                <span class="absolute bottom-3 right-39">Akun</span>
+                <span class="absolute bottom-3 right-8">KTM</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="w-full mt-2 flex flex-col mb-2">
+            <span class="text-md font-semibold">Verifikasi KTM</span>
+            <span class="text-xs">Upload foto KTM anda dengan jelas, pastikan seluruh informasi terlihat dengan baik</span>
+          </div>
+
+          <form id="form-upload-ktm"
+            phx-submit="upload-ktm" phx-change="validate">
+            <div class="group relative mt-4 mb-1 flex w-full flex-col gap-2 rounded-md border border-dashed border-blue-300 bg-blue-50 hover:cursor-pointer hover:border-blue-500 hover:bg-blue-200">
+              <.live_file_input
+                upload={@uploads.photo}
+                class="absolute inset-0 z-10 h-full w-full cursor-pointer opacity-0"
+              />
+
+              <div class="flex flex-col items-center justify-center text-center p-5 text-xs text-gray-400 group-hover:text-blue-500">
+                <.icon name="hero-cloud-arrow-up" class="h-8 w-8 bg-blue-400 group-hover:bg-blue-500" />
+                <p>Klik untuk upload atau drag & drop</p>
+                <p>Format: JPG, JPEG, PNG, dan WEBP | Maks 10 MB.</p>
+              </div>
+            </div>
+
+            <%= if(@uploads.photo.entries != []) do %>
+              <div class="relative w-full flex flex-col mt-4 mb-1 gap-2
+               border border-gray-300 rounded-md bg-gray-50 py-2 px-4">
+                <%= for entry <- @uploads.photo.entries do %>
+                  <div class="w-full flex gap-3">
+                    <div class="h-40 w-60 shrink-0 overflow-hidden rounded-md">
+                      <.live_img_preview entry={entry} class="h-full w-full object-cover" />
+                    </div>
+                    <div type="button" class="w-auto h-auto flex items-start justify-end gap-1 text-bold">
+                      <button phx-click="see-entry-photo-ktm" class="p-1 rounded-md
+                       bg-gray-200 hover:cursor-pointer hover:text-yellow-500" title="detail-photo">
+                        <.icon name="hero-eye" class="h-5 w-5" />
+                      </button>
+                      <button type="button" phx-click="reset-photo" phx-value-ref={entry.ref} class="p-1 rounded-md
+                       bg-gray-200 hover:cursor-pointer hover:text-red-500" title="undo-upload">
+                        <.icon name="hero-trash" class="h-5 w-5" />
+                      </button>
+                    </div>
+                  </div>
+                <% end %>
+              </div>
+            <% end %>
+
+            <div class="w-full flex items-center justify-end">
+              <button type="submit"
+                class="btn w-40 mt-3 bg-blue-500 text-white rounded-md
+                border-blue-400 hover:bg-blue-600">
+                Kirim Registrasi
+              </button>
+            </div>
+          </form>
+        </div>
       <% end %>
     """
   end

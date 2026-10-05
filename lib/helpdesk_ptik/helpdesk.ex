@@ -421,4 +421,8 @@ end
       |> EmailVerificationCodes.changeset(attrs)
       |> Repo.update()
   end
+
+  def get_email_verification_otp(email) do
+    Repo.get_by(EmailVerificationCodes, email: email)
+  end
 end
