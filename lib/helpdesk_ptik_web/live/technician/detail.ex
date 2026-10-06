@@ -300,7 +300,6 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Detail do
 
   @impl true
   def handle_event("detail-photo", %{"url" => url}, socket) do
-    IO.inspect(label: "masuk ke event detail_event.=======")
     {:noreply,
    socket
    |> assign(:show_photo, true)

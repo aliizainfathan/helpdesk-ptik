@@ -3,6 +3,7 @@ defmodule HelpdeskPtik.Helpdesk do
     The Helpdesk context.
   """
   import Ecto.Query
+  alias GenLSP.Structures.Registration
   alias HelpdeskPtik.EmailVerificationCodes
   alias HelpdeskPtik.RegistrationRequest
   alias HelpdeskPtik.TicketHistory
@@ -410,6 +411,10 @@ end
       |> Repo.insert()
   end
 
+  def get_request_registration(email) do
+    Repo.get_by(RegistrationRequest, email: email)
+  end
+
   def insert_email_verification_codes(struct_email_verif, attrs) do
     struct_email_verif
       |> EmailVerificationCodes.changeset(attrs)
@@ -424,5 +429,11 @@ end
 
   def get_email_verification_otp(email) do
     Repo.get_by(EmailVerificationCodes, email: email)
+  end
+
+  def update_registration_request(registration_request, attrs) do
+    registration_request
+      |> RegistrationRequest.changeset(attrs)
+      |> Repo.update()
   end
 end

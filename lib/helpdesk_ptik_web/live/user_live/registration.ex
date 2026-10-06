@@ -6,10 +6,11 @@ defmodule HelpdeskPtikWeb.UserLive.Registration do
   alias HelpdeskPtikWeb.Layouts
   alias HelpdeskPtik.Siakad
   alias HelpdeskPtik.Helpdesk
-  alias HelpdeskPtik.Helpdesk.Email
-  alias HelpdeskPtik.Mailer
   alias HelpdeskPtik.RegistrationRequest
   alias HelpdeskPtik.Verification
+  alias HelpdeskPtik.Gallery.Minio
+  alias HelpdeskPtik.Mailer
+  alias HelpdeskPtik.Helpdesk.Email
 
   @impl true
   def render(assigns) do
@@ -180,12 +181,15 @@ defmodule HelpdeskPtikWeb.UserLive.Registration do
                 registration_data={@registration_data} otp_error={@otp_error} can_resend={@can_resend} resend_seconds={@resend_seconds} />
             <% @step == 3 -> %>
               <Layouts.upload_ktm verification_status={@verification_status} form={@form}
-                registration_status={@registration_status} uploads={@uploads} />
+                registration_status={@registration_status} uploads={@uploads} registration_data={@registration_data}
+                verification_data={@verification_data} status_verify_regist={@status_verify_regist} status_create_regist={@status_create_regist}
+                status_upload_ktm={@status_upload_ktm} />
             <% end %>
           </div>
         </div>
       </div>
       <Layouts.flash_group flash={@flash} />
+      <Layouts.show_photo_modal show_photo_modal={@show_photo_modal} uploads={@uploads} />
     """
   end
 
@@ -203,15 +207,20 @@ defmodule HelpdeskPtikWeb.UserLive.Registration do
         |> assign(:step, 2)
         |> assign(:form, %{})
         |> assign(:registration_started, false)
-        |> assign_form( changeset)
+        |> assign(:registration_data, nil)
+        |> assign_form(changeset)
         |> assign(:verification_status, :form)
         |> assign(:verification_data, nil)
-        |> assign(:registration_status, :account_completed)
+        |> assign(:registration_status, nil)
         |> assign(:store_account_status, nil)
         |> assign(:email_verification, nil)
         |> assign(:otp_error, nil)
         |> assign(:resend_seconds, 0)
         |> assign(:can_resend, false)
+        |> assign(:show_photo_modal, false)
+        |> assign(:status_verify_regist, nil)
+        |> assign(:status_create_regist, nil)
+        |> assign(:status_upload_ktm, nil)
         |> allow_upload(:photo,
        accept: ~w(.jpg .jpeg .png .webp),
        max_entries: 1,
@@ -376,6 +385,7 @@ defmodule HelpdeskPtikWeb.UserLive.Registration do
                 |> assign(:register_user, data)
                 |> assign(:registration_status, :account_completed)
                 |> assign(:registration_data, data)
+                |> assign(:status_create_regist, :success)
                 |> push_patch(to: ~p"/users/register?step=3")
             }
           {:error, changeset} -> {:error, changeset}
@@ -422,6 +432,71 @@ defmodule HelpdeskPtikWeb.UserLive.Registration do
   end
 
   @impl true
+  def handle_event("show-entry-photo-ktm", _, socket) do
+    {:noreply,
+      socket
+        |> assign(:show_photo_modal, true)
+    }
+  end
+
+  @impl true
+  def handle_event("close-show-photo-modal", _, socket) do
+    {:noreply,
+      socket
+        |> assign(:show_photo_modal, false)
+    }
+  end
+
+  @impl true
+  def handle_event("upload-ktm", _params, socket) do
+    request_registration = Helpdesk.get_request_registration(socket.assigns.registration_data.email)
+    entries = socket.assigns.uploads.photo.entries
+    if Enum.empty?(entries) do
+      {:noreply,
+        socket
+        |> put_flash(:error, "Upload photo KTM terlebih dahulu seblum submit!")
+        |> push_patch(to: ~p"/users/register?step=3")}
+
+    else
+      upload_entries =
+        consume_uploaded_entries(socket, :photo, fn %{path: path}, entry ->
+          extension = Path.extname(entry.client_name)
+          filename = "#{Ecto.UUID.generate()}#{extension}"
+          object_key = "ktm/#{filename}"
+          case Minio.upload(path, object_key) do
+            {:ok, _response} ->
+              case Helpdesk.update_registration_request(request_registration, %{ktm_key: object_key}) do
+                {:ok, _ktm_key} -> {:ok, object_key}
+                {:error, changeset} -> {:error, changeset}
+              end
+            {:error, reason} -> {:error, reason}
+          end
+        end)
+
+      case upload_entries do
+        [_object_key] ->
+          send_email(socket.assigns.registration_data.email)
+          {
+          :noreply,
+            socket
+              |> assign(:registration_status, :success_upload_ktm)
+              |> assign(:status_upload_ktm, :pending)
+              |> put_flash(:info, "KTM berhasil diupload!")
+              |> push_patch(to: ~p"/users/register?step=3")
+          }
+        [] ->
+          {:noreply,
+            socket
+              |> put_flash(:error, "Gagal memproses upload KTM.")
+          }
+        _ -> {:noreply, socket}
+      end
+
+
+    end
+  end
+
+  @impl true
   def handle_info(:countdown_resend, socket) do
     second = socket.assigns.resend_seconds
     cond do
@@ -453,6 +528,7 @@ defmodule HelpdeskPtikWeb.UserLive.Registration do
               |> assign(:verification_data, student)
               |> assign(:registration_status, :verified)
               |> assign(:store_account_status, :create)
+              |> assign(:status_verify_regist, :success)
               |> assign(:registration_data, nil)
 
           }
@@ -493,7 +569,7 @@ defmodule HelpdeskPtikWeb.UserLive.Registration do
       {2, :verified} -> true
       {2, :account_completed} -> true
       {3, :account_completed} -> true
-      {3, :upload_ktm} -> true
+      {3, :success_upload_ktm} -> true
       _ -> false
     end
   end
@@ -501,5 +577,11 @@ defmodule HelpdeskPtikWeb.UserLive.Registration do
   defp assign_form(socket, %Ecto.Changeset{} = changeset) do
     form = to_form(changeset, as: "user")
     assign(socket, form: form)
+  end
+
+  defp send_email(email) do
+    email
+      |> Email.send_email_verif_account()
+      |> Mailer.deliver()
   end
 end

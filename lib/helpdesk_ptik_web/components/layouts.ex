@@ -3,7 +3,8 @@ defmodule HelpdeskPtikWeb.Layouts do
   This module holds layouts and related functionality
   used by your application.
   """
-alias HelpdeskPtikWeb.Helper.HelperTask
+  alias HelpdeskPtikWeb.Helper.HelperTask
+  alias HelpdeskPtik.Siakad
   use HelpdeskPtikWeb, :html
   alias HelpdeskPtikWeb.Helper.Style
   alias HelpdeskPtik.Helpdesk
@@ -1725,11 +1726,11 @@ alias HelpdeskPtikWeb.Helper.HelperTask
                border border-gray-300 rounded-md bg-gray-50 py-2 px-4">
                 <%= for entry <- @uploads.photo.entries do %>
                   <div class="w-full flex gap-3">
-                    <div class="h-40 w-60 shrink-0 overflow-hidden rounded-md">
+                    <div class="h-40 w-60 shrink-0 overflow-hidden rounded-md border border-gray-500/20">
                       <.live_img_preview entry={entry} class="h-full w-full object-cover" />
                     </div>
-                    <div type="button" class="w-auto h-auto flex items-start justify-end gap-1 text-bold">
-                      <button phx-click="see-entry-photo-ktm" class="p-1 rounded-md
+                    <div class="w-auto h-auto flex items-start justify-end gap-1 text-bold">
+                      <button  type="button" phx-click="show-entry-photo-ktm" class="p-1 rounded-md
                        bg-gray-200 hover:cursor-pointer hover:text-yellow-500" title="detail-photo">
                         <.icon name="hero-eye" class="h-5 w-5" />
                       </button>
@@ -1751,6 +1752,127 @@ alias HelpdeskPtikWeb.Helper.HelperTask
               </button>
             </div>
           </form>
+        </div>
+      <% end %>
+
+      <%= if(@registration_status == :success_upload_ktm) do %>
+        <div class="bg-white py-10 px-13 rounded-md shadow-md max-h-180
+          shadow-blue-400/50 dark:bg-gray-800 dark:shadow-gray-500/50 max-w-md">
+
+          <div class="w-full flex justify-center items-center">
+            <div class="w-fit h-fit rounded-full bg-green-600 p-2 text-white">
+              <.icon name="hero-check" class="size-10"/>
+            </div>
+          </div>
+
+          <div class="w-full mt-2 flex flex-col mb-4 items-center gap-3">
+            <span class="text-md font-semibold">Registrasi Berhasil Dikirim</span>
+            <span class="text-xs text-left">Data anda telah kami terima dan sedang dalam proses verifikasi oleh tim PTIK. Anda akan mendapatkan
+            informasi melalui email pribadi.</span>
+          </div>
+
+          <div class="w-full rounded-md bg-blue-50 border border-blue-100 text-xs px-4 py-3">
+            <div class="w-full font-semibold"><span>Status Verifikasi</span></div>
+            <div class="flex mt-4">
+              <div class="w-30 flex flex-col gap-3 text-gray-500 h-auto">
+                <div class="flex items-center justify-start px-2 py-1">
+                  <span>Data SIAKAD</span>
+                </div>
+                <div class="flex items-center justify-start px-2 py-1">
+                  <span>Akun</span>
+                </div>
+                <div class="flex items-center justify-start px-2 py-1">
+                  <span>KTM</span>
+                </div>
+              </div>
+              <div class="flex flex-1 flex-col gap-3">
+                <%= if (@status_verify_regist == :success) do %>
+                    <div class="w-50 px-2 py-1 flex items-center gap-1 rounded-lg bg-green-300 text-green-600">
+                      <.icon name="hero-check" class="size-4" />
+                      <span>Selesai</span>
+                    </div>
+                <% else %>
+                    <div class="w-50 px-2 py-1 flex items-center gap-1 rounded-lg bg-red-300 text-red-600">
+                      <.icon name="hero-x-mark" class="size-4" />
+                      <span>Gagal</span>
+                    </div>
+                <% end %>
+                <%= if (@status_create_regist == :success) do %>
+                  <div class="w-50 px-2 py-1 flex items-center gap-1 rounded-lg bg-green-300 text-green-600">
+                    <.icon name="hero-check" class="size-4" />
+                    <span>Selesai</span>
+                  </div>
+                <% else %>
+                    <div class="w-50 px-2 py-1 flex items-center gap-1 rounded-lg bg-red-300 text-red-600">
+                      <.icon name="hero-x-mark" class="size-4" />
+                      <span>Gagal</span>
+                    </div>
+                <% end %>
+                <%= case @status_upload_ktm do %>
+                  <% :success -> %>
+                    <div class="w-50 px-2 py-1 flex items-center gap-1 rounded-lg bg-green-300 text-green-600">
+                      <.icon name="hero-check" class="size-4" />
+                      <span>Selesai</span>
+                    </div>
+                  <% :pending -> %>
+                    <div class="w-50 px-2 py-1 flex items-center gap-1 rounded-lg bg-orange-300 text-orange-600">
+                      <.icon name="hero-arrow-path" class="size-4" />
+                      <span>Menunggu Verifikasi</span>
+                    </div>
+                  <% _ -> %>
+                    <div class="w-50 px-2 py-1 flex items-center gap-1 rounded-lg bg-red-300 text-red-600">
+                      <.icon name="hero-x-mark" class="size-4" />
+                      <span>Gagal</span>
+                    </div>
+                <% end %>
+              </div>
+            </div>
+          </div>
+
+          <div class="w-full p-5 py-4 bg-blue-50 border-blue-100 text-blue-400
+            flex gap-2 justify-start items-center text-xs mt-5 rounded-md">
+            <.icon name="hero-envelope" class="size-8" />
+            <span>Kami akan mengirimkan informasi lebih lanjut melalui email dalam 1 x 24 jam.</span>
+          </div>
+
+
+
+          <div class="w-full flex items-center">
+              <.link
+                href={~p"/"}
+                class="btn mt-3 bg-blue-500 text-white rounded-md
+                  border-blue-400 hover:bg-blue-600 w-full"
+              >
+                Kembali ke Beranda
+              </.link>
+          </div>
+        </div>
+      <% end %>
+    """
+  end
+
+  def show_photo_modal(assigns) do
+    ~H"""
+      <%= if(@show_photo_modal) do %>
+        <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-6">
+          <div class="flex items-start justify-center gap-3">
+            <div class="relative w-full max-w-lg overflow-hidden
+                rounded-lg bg-white shadow-2xl
+                dark:bg-gray-900 flex justify-center">
+                  <%= if(@uploads.photo.entries != []) do %>
+                    <%= for entry <- @uploads.photo.entries do %>
+                      <.live_img_preview entry={entry} class="h-full w-full object-cover" />
+                    <% end %>
+                  <% end %>
+            </div>
+            <div class="group h-fit w-fit rounded-md hover:bg-gray-200 text-white
+              flex item-center justify-center hover:text-gray-900
+              hover:cursor-pointer">
+              <button type="button" phx-click="close-show-photo-modal" class="group-hover:cursor-pointer">
+                <.icon name="hero-x-mark" class="size-7" />
+              </button>
+            </div>
+          </div>
         </div>
       <% end %>
     """

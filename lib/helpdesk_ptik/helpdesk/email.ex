@@ -3,6 +3,25 @@ defmodule HelpdeskPtik.Helpdesk.Email do
   alias HelpdeskPtik.Accounts
   alias HelpdeskPtik.Helpdesk
 
+  def send_email_verif_account(email) do
+    new()
+    |> to(email)
+    |> from({"Helpdesk UPT TIK UTM", "230411100181@student.trunojoyo.ac.id"})
+    |> subject("Permintaan Registrasi - Helpdesk UPT TIK")
+    |> text_body("""
+        Halo, #{email}
+
+        Proses permintaan pembuatan akun ke Helpdesk UPT TIK Anda telah berhasil.
+
+        Selanjutnya, silakan menunggu response dari teknisi untuk pengaktifan akun anda.
+
+        Terima kasih telah melakukan registrasi pada Helpdesk UPT TIK.
+
+        Hormat kami,
+        Helpdesk UPT TIK
+        Universitas Trunojoyo Madura
+    """)
+  end
   def send_otp(email, otp) do
     new()
     |> to(email)
