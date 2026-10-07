@@ -67,6 +67,21 @@ defmodule HelpdeskPtikWeb.Router do
     post "/users/update-password", UserSessionController, :update_password
   end
 
+  scope "/admin", HelpdeskPtikWeb do
+     pipe_through [:browser, :require_authenticated_user, :require_admin]
+
+     live_session :require_admin,
+      on_mount: [{HelpdeskPtikWeb.UserAuth, :require_admin}] do
+
+      live "/users/settings", UserLive.Settings, :edit
+      live "/users/settings/confirm-email/:token", UserLive.Settings, :confirm_email
+
+      live "/tickets", Live.Admin.Index, :index
+      live "/registration", Live.Admin.Registration, :registration
+      live "/registration/detail/:id", Live.Admin.DetailRegistration, :detail_registration
+
+    end
+  end
 
   scope "/technician", HelpdeskPtikWeb do
     pipe_through [:browser, :require_authenticated_user, :require_technician]

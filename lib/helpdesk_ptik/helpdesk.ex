@@ -59,6 +59,24 @@ defmodule HelpdeskPtik.Helpdesk do
     |> Repo.all()
   end
 
+  def get_all_ticket do
+    from(t in Ticket,
+      join: c in Category,
+      on: c.id == t.category_id,
+      select: %{
+        id: t.id,
+        ticket_number: t.ticket_number,
+        title: t.title,
+        description: t.description,
+        status: t.status,
+        user_id: t.user_id,
+        category_name: c.name,
+        created_at: t.inserted_at,
+        read_at: t.read_at,
+        archive_at: t.archive_at
+      })
+     |> Repo.all()
+  end
   def all_ticket_archive(technician_id) do
    from(t in Ticket,
     join: c in Category,
@@ -435,5 +453,13 @@ end
     registration_request
       |> RegistrationRequest.changeset(attrs)
       |> Repo.update()
+  end
+
+  def get_registration_request do
+    Repo.all(RegistrationRequest)
+  end
+
+  def get_registration_request_by_id(id) do
+    Repo.get!(RegistrationRequest, id)
   end
 end

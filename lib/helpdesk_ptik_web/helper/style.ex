@@ -22,7 +22,7 @@ defmodule HelpdeskPtikWeb.Helper.Style do
 
   def active_path(current_path, path) do
       if String.starts_with?(current_path, path) do
-        "bg-blue-50 text-blue-600 dark:bg-blue-950/40 dark:text-blue-400 transform scale-105"
+        "bg-blue-50 text-blue-600 dark:bg-blue-950/40 dark:text-blue-400 transform scale-100"
       else
         "text-gray-600 hover:bg-blue-50 hover:text-blue-600 dark:text-gray-400 dark:hover:bg-blue-950/40 dark:hover:text-blue-400"
       end
@@ -41,6 +41,14 @@ defmodule HelpdeskPtikWeb.Helper.Style do
     case status do
       "open" -> "bg-blue-200 text-blue-700"
       "on_progress" -> "bg-yellow-200 text-yellow-700"
+      _ -> "bg-green-200 text-green-700"
+    end
+  end
+
+    def color_status_registration(status) do
+    case status do
+      "pending" -> "bg-orange-200 text-orange-700"
+      "rejected" -> "bg-red-200 text-red-700"
       _ -> "bg-green-200 text-green-700"
     end
   end

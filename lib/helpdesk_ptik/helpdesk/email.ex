@@ -13,7 +13,7 @@ defmodule HelpdeskPtik.Helpdesk.Email do
 
         Proses permintaan pembuatan akun ke Helpdesk UPT TIK Anda telah berhasil.
 
-        Selanjutnya, silakan menunggu response dari teknisi untuk pengaktifan akun anda.
+        Selanjutnya, silakan menunggu response dari admin untuk pengaktifan akun anda.
 
         Terima kasih telah melakukan registrasi pada Helpdesk UPT TIK.
 

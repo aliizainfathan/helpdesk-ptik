@@ -167,7 +167,7 @@ defmodule HelpdeskPtikWeb.Layouts do
   def sidebar(assigns) do
     ~H"""
     <aside
-      class="w-64 shrink-0 flex flex-col
+      class="w-64 h-screen shrink-0 flex flex-col overflow-y-auto
             border-r border-gray-200 bg-white
             dark:border-gray-800 dark:bg-gray-950"
     >
@@ -314,6 +314,190 @@ defmodule HelpdeskPtikWeb.Layouts do
             </p>
 
             <p class="truncate text-xs text-gray-500 dark:text-gray-400">
+              <%= @current_user.role %>
+            </p>
+          </div>
+
+          <.link
+            href={~p"/users/log-out"}
+            method="delete"
+            class="flex size-8 items-center justify-center rounded-lg
+                  text-gray-400 hover:bg-red-50 hover:text-red-600
+                  dark:hover:bg-red-950/30 dark:hover:text-red-400
+                  transition"
+            title="Log out"
+          >
+            <.icon name="hero-arrow-right-start-on-rectangle" class="size-5" />
+          </.link>
+        </div>
+      </div>
+    </aside>
+    """
+  end
+
+  def sidebar_admin(assigns) do
+    ~H"""
+    <aside
+      class="w-64 h-screen shrink-0 flex flex-col overflow-y-auto
+            border-r border-gray-200 bg-gray-900
+            dark:border-gray-800 dark:bg-gray-950"
+    >
+      <!-- Logo -->
+      <div class="flex h-16 items-center px-5 border-b border-gray-700 dark:border-gray-800">
+        <div class="flex items-center gap-3">
+          <div class="flex size-9 items-center justify-center rounded-lg bg-blue-600">
+            <.icon name="hero-lifebuoy" class="size-5 text-white" />
+          </div>
+
+          <div>
+            <h1 class="text-lg font-bold tracking-wide text-white">
+              HELPDESK
+            </h1>
+            <p class="text-[10px] uppercase tracking-widest text-gray-400">
+              UPT TIK Admin Panel
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Navigation -->
+      <nav class="flex-1 px-3 py-5">
+        <p class="px-3 mb-2 text-[11px] font-semibold uppercase tracking-wider text-gray-400">
+          Menu
+        </p>
+        <div class="space-y-1">
+         <.link
+            href={~p"/admin/dashboard"}
+            class={["group flex items-center gap-3 rounded-lg px-3 py-2.5
+                  text-sm font-medium transition",
+                  Style.active_path(@current_path, "/dashboard")]}
+          >
+            <.icon
+              name="hero-home"
+              class="size-5 text-gray-400 group-hover:text-blue-600 dark:group-hover:text-blue-400"
+            />
+            <span>Dashboard</span>
+          </.link>
+          <.link
+            href={~p"/admin/tickets"}
+            class={["group flex items-center gap-3 rounded-lg px-3 py-2.5
+                  text-sm font-medium transition",
+                  Style.active_path(@current_path, "/admin/tickets")]}
+          >
+            <.icon
+              name="hero-ticket"
+              class="size-5 group-hover:text-blue-600 dark:group-hover:text-blue-400"
+            />
+            <span>Tickets</span>
+          </.link>
+
+          <p class="px-3 mt-4 mb-2 text-[11px] font-semibold uppercase tracking-wider text-gray-400">
+            User Management
+          </p>
+          <.link
+            href={~p"/admin/users"}
+            class="group flex items-center gap-3 rounded-lg px-3 py-2.5
+                  text-sm font-medium text-gray-600
+                  hover:bg-blue-50 hover:text-blue-600
+                  dark:text-gray-400 dark:hover:bg-blue-950/40 dark:hover:text-blue-400
+                  transition"
+          >
+            <.icon
+              name="hero-users"
+              class="size-5 text-gray-400 group-hover:text-blue-600 dark:group-hover:text-blue-400"
+            />
+            <span>Users</span>
+          </.link>
+          <.link
+            href={~p"/admin/registration"}
+             class={["group flex items-center gap-3 rounded-lg px-3 py-2.5
+                  text-sm font-medium transition",
+                  Style.active_path(@current_path, "/admin/registration")]}
+          >
+            <.icon
+              name="hero-user-group"
+              class="size-5 text-gray-400 group-hover:text-blue-600 dark:group-hover:text-blue-400"
+            />
+            <span>Registrations</span>
+          </.link>
+
+          <p class="px-3 mt-4 mb-2 text-[11px] font-semibold uppercase tracking-wider text-gray-400">
+            System
+          </p>
+
+          <.link
+              href={~p"/admin/archive"}
+              class={["group flex items-center gap-3 rounded-lg px-3 py-2.5
+                    text-sm font-medium transition",
+                    Style.active_path(@current_path, "/admin/archive")]}
+          >
+              <.icon
+                name="hero-archive-box"
+                class="size-5 text-gray-400 group-hover:text-blue-600 dark:group-hover:text-blue-400"
+              />
+              <span>Archive Ticket</span>
+          </.link>
+
+          <.link
+            href={~p"/admin/categories"}
+            class="group flex items-center gap-3 rounded-lg px-3 py-2.5
+                  text-sm font-medium text-gray-600
+                  hover:bg-blue-50 hover:text-blue-600
+                  dark:text-gray-400 dark:hover:bg-blue-950/40 dark:hover:text-blue-400
+                  transition"
+          >
+            <.icon
+              name="hero-folder"
+              class="size-5 text-gray-400 group-hover:text-blue-600 dark:group-hover:text-blue-400"
+            />
+            <span>Categories</span>
+          </.link>
+
+
+        </div>
+      </nav>
+
+      <!-- Bottom -->
+      <div class="border-t border-gray-700 p-3 dark:border-gray-800">
+        <!-- Theme -->
+        <div class="flex items-center justify-between rounded-lg px-3 py-2 mb-2 bg-gray-800">
+          <div class="flex items-center gap-3">
+            <.icon
+              name="hero-sun"
+              class="size-5 text-white dark:hidden"
+            />
+
+            <.icon
+              name="hero-moon"
+              class="hidden size-5 text-white dark:block"
+            />
+
+            <span class="text-sm text-white dark:text-gray-400">
+              Theme
+            </span>
+          </div>
+
+          <.theme_toggle />
+        </div>
+
+        <!-- User -->
+        <div
+          class="flex items-center gap-3 rounded-lg p-3
+                bg-gray-800 dark:bg-gray-800">
+          <div
+            class="flex size-9 shrink-0 items-center justify-center
+                  rounded-full border border-blue-200 bg-blue-100 text-blue-600
+                  dark:bg-blue-900/50 dark:text-blue-400"
+          >
+            <.icon name="hero-user" class="size-5" />
+          </div>
+
+          <div class="min-w-0 flex-1">
+            <p class="truncate text-sm font-semibold text-white dark:text-white">
+             <%= @current_user.name %>
+            </p>
+
+            <p class="truncate text-xs text-gray-300 dark:text-gray-400">
               <%= @current_user.role %>
             </p>
           </div>
