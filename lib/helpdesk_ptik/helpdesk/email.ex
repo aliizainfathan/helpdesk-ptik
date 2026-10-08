@@ -3,6 +3,51 @@ defmodule HelpdeskPtik.Helpdesk.Email do
   alias HelpdeskPtik.Accounts
   alias HelpdeskPtik.Helpdesk
 
+  def registration_declined(email, reason) do
+    new()
+    |> to(email)
+    |> from({"Helpdesk UPT TIK UTM", "230411100181@student.trunojoyo.ac.id"})
+    |> subject("Registrasi ditolak- Helpdesk UPT TIK")
+    |> text_body("""
+        Halo, #{email}
+
+        Proses permintaan pembuatan akun ke Helpdesk UPT TIK Anda ditolak oleh admin PTIK.
+
+        Admin PTIK telah melakukan peninjauan terkait dengan kesesuaian data anda,
+        berikut merupakan catatan dari Admin PTIK:
+
+        "#{reason}"
+
+        Selanjutnya silahkan untuk melakukan registrasi ulang agar dapat menggunakan layanan HELPDESK PTIK.
+
+        Terima kasih telah melakukan registrasi pada Helpdesk UPT TIK.
+
+        Hormat kami,
+        Helpdesk UPT TIK
+        Universitas Trunojoyo Madura
+    """)
+  end
+
+  def registration_accepted(email) do
+    new()
+    |> to(email)
+    |> from({"Helpdesk UPT TIK UTM", "230411100181@student.trunojoyo.ac.id"})
+    |> subject("Registrasi disetujui- Helpdesk UPT TIK")
+    |> text_body("""
+        Halo, #{email}
+
+        Proses permintaan pembuatan akun ke Helpdesk UPT TIK Anda telah disetujui oleh admin PTIK.
+
+        Selanjutnya, anda dapat menggunakan layanan pengaduan di site HELPDESK PTIK.
+        Jangan lupa login terlebih dahulu sebelum menggunakan layanan.
+
+        Terima kasih telah melakukan registrasi pada Helpdesk UPT TIK.
+
+        Hormat kami,
+        Helpdesk UPT TIK
+        Universitas Trunojoyo Madura
+    """)
+  end
   def send_email_verif_account(email) do
     new()
     |> to(email)

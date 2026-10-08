@@ -2061,4 +2061,127 @@ defmodule HelpdeskPtikWeb.Layouts do
       <% end %>
     """
   end
+
+
+  def modal_reject_registration(assigns) do
+    ~H"""
+      <%= if(@show_modal_reject_registration) do %>
+        <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-10">
+          <div
+            class="relative w-full max-w-sm rounded-lg bg-white p-6 shadow-2xl
+                  dark:bg-gray-900"
+          >
+            <div class="flex gap-3 items-center justify-start">
+              <div class="w-fit h-fit bg-red-400 rounded-full p-2 shadow border border-gray-900 dark:border-white
+              dark:text-white">
+                <.icon name="hero-bell-alert" class="size-6"/>
+              </div>
+              <div class="flex w-full h-full items-center justify-start">
+                <span class="font-semibold text-lg">
+                  Tolak Registrasi?
+                </span>
+              </div>
+            </div>
+            <form phx-submit="reason-reject">
+              <div class="flex flex-col gap-2 mt-2">
+                <span class="dark:text-white text-xs">
+                  Berikan alasan penolakan:
+                </span>
+                <textarea
+                  id="reason"
+                  name="reason"
+                  rows="5"
+                  placeholder="Contoh: KTM tidak sesuai dengan data mahasiswa..."
+                  class="w-full resize-none rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm
+                        text-gray-900 outline-none transition
+                        placeholder:text-gray-400
+                        focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20
+                        dark:border-gray-700 dark:bg-gray-800 dark:text-white
+                        dark:placeholder:text-gray-500"
+                >
+                </textarea>
+              </div>
+              <div class="flex items-center justify-end gap-2 mt-4">
+                <button type="button" phx-click="close_modal_reject" class="flex-1 text-sm bg-gray-200 text-gray-900 rounded-md shadow-sm px-5 py-2
+                border border-gray-400 hover:bg-gray-300 hover:cursor-pointer transition">
+                  Cancel
+                </button>
+                <button type="submit"
+                  class="flex-1 gap-1 text-sm bg-red-400 text-white rounded-md shadow-sm px-5 py-2
+                  border border-red-400 hover:bg-red-500 hover:cursor-pointer transition">
+                  Tolak
+                </button>
+              </div>
+            </form>
+            <button
+                type="button"
+                phx-click="close_modal_reject"
+                class="absolute shrink-0 rounded-md p-1 top-6 right-5 hover:bg-gray-100
+                      dark:hover:bg-gray-800 hover:cursor-pointer"
+              >
+                <.icon name="hero-x-mark" class="size-6 text-2xl" />
+            </button>
+          </div>
+        </div>
+      <% end %>
+    """
+  end
+
+  def modal_accept_registration(assigns) do
+    ~H"""
+      <%= if(@show_modal_accept_registration) do %>
+        <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-10">
+          <div
+            class="relative w-full max-w-sm rounded-lg bg-white p-6 shadow-2xl
+                  dark:bg-gray-900"
+          >
+            <div class="flex gap-3 items-center justify-start">
+              <div class="w-fit h-fit bg-green-600 rounded-full p-2 shadow border border-gray-900 dark:border-white
+              dark:text-white">
+                <.icon name="hero-check" class="size-6"/>
+              </div>
+              <div class="flex w-full h-full items-center justify-start">
+                <span class="font-semibold text-lg">
+                  Setujui Registrasi?
+                </span>
+              </div>
+            </div>
+              <div class="flex flex-col gap-2 mt-2">
+                <span class="dark:text-white text-xs">
+                  Anda akan menyetujui akun:
+                </span>
+                <div class="flex flex-col px-5 text-sm">
+                  <span>Nama: <%= @req_registration.name %></span>
+                  <span>NIM: <%= @req_registration.nim %></span>
+                  <span>Email: <%= @req_registration.email %></span>
+                </div>
+                <span class="dark:text-white text-xs">
+                  Akun akan dibuat dan pengguna dapat menggunakan helpdesk.
+                </span>
+              </div>
+              <div class="flex items-center justify-end gap-2 mt-4">
+                <button type="button" phx-click="close_modal_accept" class="flex-1 text-sm bg-gray-200 text-gray-900 rounded-md shadow-sm px-5 py-2
+                border border-gray-400 hover:bg-gray-300 hover:cursor-pointer transition">
+                  Cancel
+                </button>
+                <button type="button" phx-click="approve_registration" phx-value-id={@req_registration.id}
+                  class="flex-1 gap-1 text-sm bg-green-400 text-white rounded-md shadow-sm px-5 py-2
+                  border border-green-400 hover:bg-green-500 hover:cursor-pointer transition">
+                  Setujui
+                </button>
+              </div>
+            <button
+                type="button"
+                phx-click="close_modal_accept"
+                class="absolute shrink-0 rounded-md p-1 top-6 right-5 hover:bg-gray-100
+                      dark:hover:bg-gray-800 hover:cursor-pointer"
+              >
+                <.icon name="hero-x-mark" class="size-6 text-2xl" />
+            </button>
+          </div>
+        </div>
+      <% end %>
+    """
+  end
+
 end

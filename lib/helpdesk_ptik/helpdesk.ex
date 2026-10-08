@@ -462,4 +462,5 @@ end
   def get_registration_request_by_id(id) do
     Repo.get!(RegistrationRequest, id)
   end
+
 end

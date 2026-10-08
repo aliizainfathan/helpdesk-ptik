@@ -465,7 +465,7 @@ defmodule HelpdeskPtikWeb.UserLive.Registration do
           object_key = "ktm/#{filename}"
           case Minio.upload(path, object_key) do
             {:ok, _response} ->
-              case Helpdesk.update_registration_request(request_registration, %{ktm_key: object_key}) do
+              case Helpdesk.update_registration_request(request_registration, %{ktm_key: object_key, status: "pending"}) do
                 {:ok, _ktm_key} -> {:ok, object_key}
                 {:error, changeset} -> {:error, changeset}
               end
