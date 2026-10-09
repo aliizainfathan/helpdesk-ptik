@@ -349,11 +349,40 @@ def filter_ticket(all__ticket, search) do
   end)
 end
 
+def filter_registrations(all_registrations, search) do
+  search = String.downcase(search)
+
+  Enum.filter(all_registrations, fn registrations ->
+    String.contains?(
+      String.downcase(registrations.name), search
+    ) or
+    String.contains?(
+      String.downcase(registrations.nim), search
+    ) or
+    String.contains?(
+      String.downcase(registrations.email), search
+    )
+  end)
+end
+
   def filter_ticket_dropdown(tickets, category, priority, date_range) do
     tickets
       |> filter_category(category)
       |> filter_priority(priority)
       |> filter_date(date_range)
+  end
+
+  def filter_registrations_dropdown(registrations, status, date_range) do
+    registrations
+      |> filter_status_registrations(status)
+      |> filter_date_registrations(date_range)
+  end
+
+  defp filter_status_registrations(registrations, ""), do: registrations
+  defp filter_status_registrations(registrations, status) do
+    Enum.filter(registrations, fn register ->
+      String.downcase(register.status) == String.downcase(status)
+    end)
   end
 
   defp filter_category(tickets, ""), do: tickets
@@ -378,6 +407,21 @@ end
     Enum.filter(tickets, fn ticket ->
       created_at =
         DateTime.from_naive!(ticket.created_at, "Etc/UTC")
+
+      diff = DateTime.diff(now, created_at, :second)
+
+      diff <= days * 86_400
+    end)
+  end
+
+  defp filter_date_registrations(registrations, ""), do: registrations
+  defp filter_date_registrations(registrations, date_range) do
+    days = String.to_integer(date_range)
+    now = DateTime.utc_now()
+
+    Enum.filter(registrations, fn register ->
+      created_at =
+        DateTime.from_naive!(register.inserted_at, "Etc/UTC")
 
       diff = DateTime.diff(now, created_at, :second)
 
@@ -456,11 +500,19 @@ end
   end
 
   def get_registration_request do
-    Repo.all(RegistrationRequest)
+    from(r in RegistrationRequest,
+      where: r.show_req == true)
+      |> Repo.all()
   end
 
   def get_registration_request_by_id(id) do
     Repo.get!(RegistrationRequest, id)
   end
 
+  def get_count_status_pending_registration do
+    from(r in RegistrationRequest,
+    where: r.status == "pending",
+    select: count(r.id))
+    |> Repo.one()
+  end
 end

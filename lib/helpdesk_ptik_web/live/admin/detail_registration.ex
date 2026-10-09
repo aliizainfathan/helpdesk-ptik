@@ -100,8 +100,20 @@ defmodule HelpdeskPtikWeb.Live.Admin.DetailRegistration do
         update_registration = Helpdesk.get_registration_request_by_id(req.id)
 
         case Mailer.deliver(Email.registration_accepted(update_registration.email)) do
-          {:ok, _email} -> {:norply, socket}
+          {:ok, _email} -> {:noreply, socket}
           {:error, reason} -> {:error, reason}
+        end
+
+        attrs_user =%{
+          email: socket.assigns.req_registration.email,
+          name: socket.assigns.req_registration.name,
+          role: "user",
+          hashed_password: socket.assigns.req_registration.password
+        }
+        
+        case Accounts.register_user(attrs_user) do
+          {:ok, _user} -> {:noreply, socket}
+          {:error, changeset} -> {:error, changeset}
         end
 
         {:noreply,

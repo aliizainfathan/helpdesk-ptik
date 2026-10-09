@@ -12,16 +12,16 @@ defmodule HelpdeskPtik.RegistrationRequest do
       field :rejected_reason, :string
       field :reviewed_by, :string
       field :reviewed_at, :utc_datetime
+      field :show_req, :boolean
 
       timestamps(type: :utc_datetime)
 
-      has_many :email_verification_codes, HelpdeskPtik.EmailVerificationCodes
   end
 
   def changeset(registration, attrs) do
     registration
       |> cast(attrs, [:nim, :name, :email, :password, :ktm_key, :status,
-          :rejected_reason, :reviewed_by, :reviewed_at])
+          :rejected_reason, :reviewed_by, :reviewed_at, :show_req])
       |> validate_required([:nim, :name, :email, :password])
       |> validate_format(:email, ~r/^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/)
       |> validate_format(:password, ~r/^.{8,}$/)

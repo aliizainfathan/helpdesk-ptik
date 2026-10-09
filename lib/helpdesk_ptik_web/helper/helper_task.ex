@@ -49,21 +49,26 @@ defmodule HelpdeskPtikWeb.Helper.HelperTask do
     end
   end
 
-  def pagination_tickets(tickets, page, per_page) do
-    count_ticket = length(tickets)
+  def pagination(data, page, per_page) do
+    count_data = length(data)
 
     count_pages =
-      count_ticket
-      |> Kernel./(per_page)
-      |> Float.ceil()
-      |> trunc()
+      if count_data == 0 do
+        0 + 1
+      else
+        count_data
+          |> Kernel./(per_page)
+          |> Float.ceil()
+          |> trunc()
+      end
 
     offset = (page - 1) * per_page
-    filtered_tickets =
-      Enum.slice(tickets, offset, per_page)
+    filtered_data =
+      Enum.slice(data, offset, per_page)
 
-    {filtered_tickets, count_ticket, count_pages}
+    {filtered_data, count_data, count_pages}
   end
+
 
  def get_full_name_user(fname) do
     fname

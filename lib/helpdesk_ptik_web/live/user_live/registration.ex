@@ -314,13 +314,13 @@ defmodule HelpdeskPtikWeb.UserLive.Registration do
       params
         |> Map.put("name", socket.assigns.verification_data["name"])
         |> Map.put("nim", socket.assigns.verification_data["nim"])
+        |> Map.put("show_req", false)
         |> Map.replace("password", Pbkdf2.hash_pwd_salt(params["password"]))
 
     if Pbkdf2.verify_pass(params["confirm_password"], params["password"]) do
       changeset =
         %RegistrationRequest{}
         |> RegistrationRequest.changeset(params)
-        |> Map.put(:action, :insert)
 
       case Ecto.Changeset.apply_action(changeset, :insert) do
         {:ok, _data} ->
@@ -465,7 +465,8 @@ defmodule HelpdeskPtikWeb.UserLive.Registration do
           object_key = "ktm/#{filename}"
           case Minio.upload(path, object_key) do
             {:ok, _response} ->
-              case Helpdesk.update_registration_request(request_registration, %{ktm_key: object_key, status: "pending"}) do
+              case Helpdesk.update_registration_request(request_registration, %{ktm_key: object_key,
+                status: "pending", show_req: true}) do
                 {:ok, _ktm_key} -> {:ok, object_key}
                 {:error, changeset} -> {:error, changeset}
               end
@@ -476,6 +477,11 @@ defmodule HelpdeskPtikWeb.UserLive.Registration do
       case upload_entries do
         [_object_key] ->
           send_email(socket.assigns.registration_data.email)
+
+          data_request = Helpdesk.get_registration_request()
+
+          Phoenix.PubSub.broadcast(HelpdeskPtik.PubSub,
+           "admin:registration_request", {:registration_request, data_request})
           {
           :noreply,
             socket

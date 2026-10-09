@@ -44,7 +44,7 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.ArchiveTicket do
       filtered_all_tickets = tickets
 
       {filtered_tickets, count_ticket, count_pages} =
-      HelperTask.pagination_tickets(filtered_all_tickets, page, per_page)
+      HelperTask.pagination(filtered_all_tickets, page, per_page)
 
       {:ok,
         socket
@@ -293,7 +293,7 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.ArchiveTicket do
     page = String.to_integer(page)
 
     {filtered_tickets, count_ticket, count_pages} =
-      HelperTask.pagination_tickets(socket.assigns.tickets, page, socket.assigns.per_page)
+      HelperTask.pagination(socket.assigns.tickets, page, socket.assigns.per_page)
 
     {:noreply,
       socket
