@@ -370,11 +370,11 @@ defmodule HelpdeskPtikWeb.Layouts do
             href={~p"/admin/dashboard"}
             class={["group flex items-center gap-3 rounded-lg px-3 py-2.5
                   text-sm font-medium transition",
-                  Style.active_path(@current_path, "/dashboard")]}
+                  Style.active_path(@current_path, "/admin/dashboard")]}
           >
             <.icon
               name="hero-home"
-              class="size-5 text-gray-400 group-hover:text-blue-600 dark:group-hover:text-blue-400"
+              class="size-5 group-hover:text-blue-600 dark:group-hover:text-blue-400"
             />
             <span>Dashboard</span>
           </.link>

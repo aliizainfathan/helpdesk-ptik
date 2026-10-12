@@ -20,7 +20,7 @@ defmodule HelpdeskPtikWeb.Live.Admin.Registration do
       regist_request = Helpdesk.get_registration_request()
       filtered_all_registration = regist_request
       all_notifications_user = Helpdesk.get_all_notification_by_user(current_user.id)
-      count_status_pending = Helpdesk.get_count_status_pending_registration()
+      count_status_pending = Helpdesk.get_count_status_registration("pending")
 
        if connected?(socket) do
           Phoenix.PubSub.subscribe(

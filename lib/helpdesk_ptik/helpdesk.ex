@@ -501,7 +501,16 @@ end
 
   def get_registration_request do
     from(r in RegistrationRequest,
-      where: r.show_req == true)
+      where: r.show_req == true,
+      order_by: [desc: r.inserted_at])
+      |> Repo.all()
+  end
+
+  def get_some_registration_request(num) do
+    from(r in RegistrationRequest,
+      where: r.show_req == true,
+      order_by: [desc: r.inserted_at],
+      limit: ^num)
       |> Repo.all()
   end
 
@@ -509,10 +518,28 @@ end
     Repo.get!(RegistrationRequest, id)
   end
 
-  def get_count_status_pending_registration do
-    from(r in RegistrationRequest,
-    where: r.status == "pending",
-    select: count(r.id))
+  def count_ticket do
+    from(t in Ticket,
+    select: count(t.id))
     |> Repo.one()
   end
+
+  def count_ticket_today do
+    today = Date.utc_today()
+
+    from(t in Ticket,
+      where: fragment("date(?)", t.inserted_at) == ^today,
+      select: count(t.id)
+    )
+    |> Repo.one()
+  end
+
+  def get_count_status_registration(params) do
+    from(r in RegistrationRequest,
+      where: r.status == ^params,
+      select: count(r.id))
+    |> Repo.one()
+  end
+
+  def get_all_users, do: Repo.all(User)
 end
