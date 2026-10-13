@@ -6,6 +6,7 @@ defmodule HelpdeskPtik.Helpdesk.Category do
     field :name, :string
     field :description, :string
 
+    has_many :tickets, HelpdeskPtik.Helpdesk.Ticket
     timestamps(type: :utc_datetime)
   end
 

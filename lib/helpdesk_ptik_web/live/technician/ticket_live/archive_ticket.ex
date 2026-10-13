@@ -224,6 +224,7 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.ArchiveTicket do
     }
   end
 
+  @impl true
   def handle_event("reset-filter-dropdown", _, socket) do
     page = 1
 

@@ -13,6 +13,7 @@ defmodule HelpdeskPtik.Accounts.User do
     field :google_sub, :string
 
     timestamps(type: :utc_datetime)
+    has_many :user, HelpdeskPtik.Helpdesk.Ticket
   end
 
   @doc """

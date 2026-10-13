@@ -71,9 +71,10 @@ defmodule HelpdeskPtik.Helpdesk do
         status: t.status,
         user_id: t.user_id,
         category_name: c.name,
-        created_at: t.inserted_at,
+        inserted_at: t.inserted_at,
         read_at: t.read_at,
-        archive_at: t.archive_at
+        archive_at: t.archive_at,
+        priority: t.priority
       })
      |> Repo.all()
   end
@@ -388,7 +389,7 @@ end
   defp filter_category(tickets, ""), do: tickets
   defp filter_category(tickets, category) do
     Enum.filter(tickets, fn ticket ->
-      String.downcase(ticket.category_id) == String.downcase(category)
+      String.downcase(ticket.category_name) == String.downcase(category)
     end)
   end
 
@@ -406,7 +407,7 @@ end
 
     Enum.filter(tickets, fn ticket ->
       created_at =
-        DateTime.from_naive!(ticket.created_at, "Etc/UTC")
+        DateTime.from_naive!(ticket.inserted_at, "Etc/UTC")
 
       diff = DateTime.diff(now, created_at, :second)
 
@@ -542,4 +543,13 @@ end
   end
 
   def get_all_users, do: Repo.all(User)
+
+  def get_all_ticket_and_user do
+    from(t in Ticket,
+    join: c in Category,
+    on: t.category_id == c.id,
+    order_by: [asc: t.inserted_at],
+    preload: [:user, :category])
+    |> Repo.all()
+  end
 end

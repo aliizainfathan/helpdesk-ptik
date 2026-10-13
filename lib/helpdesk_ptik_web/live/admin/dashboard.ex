@@ -61,7 +61,7 @@ defmodule HelpdeskPtikWeb.Live.Admin.Dashboard do
 
             <!-- Page Header -->
 
-            <div class="relative isolate w-full rounded-lg bg-white border border-gray-200 px-4 py-7 overflow-hidden">
+            <div class="relative isolate w-full rounded-lg bg-white border border-gray-200 px-4 py-7 overflow-hidden dark:bg-gray-950">
               <div class="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
                 <span class="absolute -right-10 -top-10 size-48 rounded-full bg-blue-50"></span>
                 <span class="absolute -bottom-24 right-20 size-36 rounded-full bg-blue-50"></span>
@@ -86,7 +86,7 @@ defmodule HelpdeskPtikWeb.Live.Admin.Dashboard do
               </div>
             </div>
             <div class="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-4">
-              <div class="flex bg-white min-w-0 rounded-lg border border-gray-200 px-4 py-3 gap-2">
+              <div class="flex bg-white dark:bg-gray-950 min-w-0 rounded-lg border border-gray-200 px-4 py-3 gap-2">
                 <div class="flex items-center justify-center rounded-full bg-blue-500 size-10 shrink-0 p-2 text-white">
                   <.icon name="hero-ticket" class="size-5" />
                 </div>
@@ -100,20 +100,20 @@ defmodule HelpdeskPtikWeb.Live.Admin.Dashboard do
                   </div>
                 </div>
               </div>
-              <div class="flex bg-white min-w-0 rounded-lg border border-gray-200 px-4 py-3 gap-2">
+              <div class="flex bg-white dark:bg-gray-950 min-w-0 rounded-lg border border-gray-200 px-4 py-3 gap-2">
                 <div class="flex items-center justify-center rounded-full bg-yellow-500 size-10 shrink-0 p-2 text-white">
                   <.icon name="hero-user" class="size-5" />
                 </div>
                 <div class="flex flex-col">
                   <span class="text-xs text-gray-400">Pending Registration</span>
                   <span class="text-lg font-semibold"><%= @count_pending_status %></span>
-                  <div class="text-xs text-gray-600 flex items-center gap-1">
+                  <div class="text-xs text-gray-400 flex items-center gap-1">
                     <.icon name="hero-cursor-arrow-rays" class="size-5" />
                     <span>Perlu dicek</span>
                   </div>
                 </div>
               </div>
-              <div class="flex bg-white min-w-0 rounded-lg border border-gray-200 px-4 py-3 gap-2">
+              <div class="flex bg-white dark:bg-gray-950 min-w-0 rounded-lg border border-gray-200 px-4 py-3 gap-2">
                 <div class="flex items-center justify-center rounded-full bg-green-600 size-10 shrink-0 p-2 text-white">
                   <.icon name="hero-user-group" class="size-5" />
                 </div>
@@ -125,7 +125,7 @@ defmodule HelpdeskPtikWeb.Live.Admin.Dashboard do
                   </div>
                 </div>
               </div>
-              <div class="flex bg-white min-w-0 rounded-lg border border-gray-200 px-4 py-3 gap-2">
+              <div class="flex bg-white dark:bg-gray-950 min-w-0 rounded-lg border border-gray-200 px-4 py-3 gap-2">
                 <div class="flex items-center justify-center rounded-full bg-red-500 size-10 shrink-0 p-2 text-white">
                   <.icon name="hero-exclamation-triangle" class="size-5" />
                 </div>
@@ -139,7 +139,7 @@ defmodule HelpdeskPtikWeb.Live.Admin.Dashboard do
               </div>
             </div>
 
-            <div class="flex-1 h-full w-full rounded-lg bg-white px-6 py-3 mt-4 border border-gray-200">
+            <div class="flex-1 h-full w-full rounded-lg bg-white dark:bg-gray-950 px-6 py-3 mt-4 border border-gray-200">
               <div class="w-full flex items-center justify-between">
                 <span class="font-semibold">Registrasi Terbaru</span>
                 <.link navigate={~p"/admin/registration"} class="text-xs text-blue-500">

@@ -8,14 +8,13 @@ defmodule HelpdeskPtik.Helpdesk.Ticket do
     field :description, :string
     field :status, :string
     field :priority, :string
-    field :category_id, :id
-    field :user_id, :id
+    belongs_to :category, HelpdeskPtik.Helpdesk.Category, foreign_key: :category_id
+    belongs_to :user, HelpdeskPtik.Accounts.User
     field :technician_id, :id
     field :photo_key, :string
     field :photo_name, :string
     field :read_at, :utc_datetime
     field :archive_at, :utc_datetime
-
 
     has_many :ticket_messages, HelpdeskPtik.Helpdesk.TicketMessage
     has_many :notification_ticket, HelpdeskPtik.Helpdesk.NotificationTicket

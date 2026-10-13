@@ -319,7 +319,7 @@ end
   # the user was already logged in, redirect to settings
   def signed_in_path(%Accounts.User{role: "user"}), do: ~p"/tickets"
   def signed_in_path(%Accounts.User{role: "technician"}), do: ~p"/technician/tickets"
-  def signed_in_path(%Accounts.User{role: "admin"}), do: ~p"/admin/tickets"
+  def signed_in_path(%Accounts.User{role: "admin"}), do: ~p"/admin/dashboard"
   def signed_in_path(_), do: ~p"/"
 
   @doc """

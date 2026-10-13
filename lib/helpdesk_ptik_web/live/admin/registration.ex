@@ -48,7 +48,7 @@ defmodule HelpdeskPtikWeb.Live.Admin.Registration do
 
 
       {filtered_registrations, count_registrations, count_pages} =
-      HelperTask.pagination(filtered_all_registration, page, per_page)
+        HelperTask.pagination(filtered_all_registration, page, per_page)
 
       {:ok,
       socket
@@ -72,7 +72,6 @@ defmodule HelpdeskPtikWeb.Live.Admin.Registration do
       |> assign(:count_registrations, count_registrations)
       |> assign(:count_status_pending, count_status_pending)
     }
-
   end
 
   @impl true
@@ -143,6 +142,27 @@ defmodule HelpdeskPtikWeb.Live.Admin.Registration do
         |> assign(:count_registrations, count_registrations)
         |> assign(:count_pages, count_pages)
     }
+  end
+
+  @impl true
+  def handle_event("reset_filter_dropdown", _, socket) do
+    page = 1
+
+    filtered_all_registrations = socket.assigns.req_registration
+
+    {filtered_registrations, count_ticket, count_pages} =
+      HelperTask.pagination(filtered_all_registrations, page, socket.assigns.per_page)
+
+    {:noreply,
+      socket
+        |> assign(:filtered_registrations, filtered_registrations)
+        |> assign(:filtered_all_registrations, filtered_all_registrations)
+        |> assign(:count_ticket, count_ticket)
+        |> assign(:count_pages, count_pages)
+        |> assign(:category, "")
+        |> assign(:priority, "")
+        |> assign(:date_range, "")
+      }
   end
 
   @impl true
@@ -284,11 +304,19 @@ defmodule HelpdeskPtikWeb.Live.Admin.Registration do
                   </div>
                 </div>
 
-                <div class="flex min-w-0 items-center justify-center rounded-lg border border-gray-300 px-1 hover:cursor-pointer">
-                  <button title="reset" type="button" phx-click="reset-filter-dropdown">
-                    <.icon name="hero-arrow-path" />
-                  </button>
-                </div>
+                <button
+                  title="Reset filter"
+                  type="button"
+                  phx-click="reset-filter-dropdown"
+                  class="flex h-10 w-auto items-center justify-center gap-2
+                        rounded-md border border-gray-300 px-3 text-sm
+                        text-gray-600 hover:bg-gray-100
+                        dark:border-gray-700 dark:text-gray-200
+                        dark:hover:bg-gray-800"
+                >
+                  <.icon name="hero-arrow-path" class="size-4" />
+                  <span class="sm:hidden lg:inline">Reset</span>
+                </button>
               </div>
              </form>
            </div>
