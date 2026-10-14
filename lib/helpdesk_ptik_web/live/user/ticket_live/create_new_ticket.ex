@@ -48,7 +48,7 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.CreateNewTicket do
     end
 
     # event validate form
-     @impl true
+    @impl true
     def handle_event("validate", params, socket) do
       IO.inspect(params, label: "=== VALIDATE PARAMS ===")
 
@@ -62,96 +62,92 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.CreateNewTicket do
       # get user_id to params
       user_id = socket.assigns.current_user.id
 
-      # get technisian_id to paramss
-      all_technisian_id = Helpdesk.get_technicians_by_category(params["category_id"])
+      # get technician_id to params
+      all_technician_id = Helpdesk.get_technicians_by_category(params["category_id"])
+      case all_technician_id do
+        [] -> {:noreply,
+                socket
+                  |> put_flash(:error, "Belum ada teknisi dalam kategori yang dipilih.")
+              }
+        technician ->
+          technician_id = Enum.random(technician).technician_id
+          # insert user_id and technician_id to params
+          params =
+            params
+            |> Map.put("user_id", user_id)
+            |> Map.put("technician_id", technician_id)
+          case Helpdesk.create_ticket(params) do
+            {:ok, ticket} ->
+              # notif email ke users
+              Mailer.deliver(Email.ticket_created(ticket))
 
-      technisian_id = Enum.random(all_technisian_id).technician_id
+              notif_data = %{
+                  type: "ticket_created",
+                  ticket_id: ticket.id,
+                  message: "new ticket created #{ticket.ticket_number}"}
 
-      # insert user_id and technisian_id to params
-      params =
-        params
-        |> Map.put("user_id", user_id)
-        |> Map.put("technician_id", technisian_id)
+              notification_result = Helpdesk.insert_notifications(notif_data, technician_id)
 
+              case notification_result do
+                {:ok, notif_ticket} ->
 
-      case Helpdesk.create_ticket(params) do
-        {:ok, ticket} ->
-          # notif email ke users
-          Mailer.deliver(Email.ticket_created(ticket))
+                  # PubSub ticket create notification to page technician
+                  Phoenix.PubSub.broadcast(HelpdeskPtik.PubSub,
+                    HelperTask.notifications_technician(technician_id), {:notifications, notif_ticket})
 
-          notif_data = %{
-              type: "ticket_created",
-              ticket_id: ticket.id,
-              message: "new ticket created #{ticket.ticket_number}"}
-
-          case Helpdesk.insert_notifications(notif_data, technisian_id) do
-            {:ok, notif_ticket} ->
-
-              # PubSub ticket create notification to page technician
-              Phoenix.PubSub.broadcast(HelpdeskPtik.PubSub,
-                HelperTask.notifications_technician(technisian_id), {:notifications, notif_ticket})
+                {:error, changeset} ->
+                  IO.inspect(changeset, label: "Gagal menyimpan notifikasi")
+              end
 
               # new ticket query broadcast to page technician
               new_ticket = Helpdesk.get_ticket_after_update(ticket.id)
               # PubSub interface ke page technician
               Phoenix.PubSub.broadcast(HelpdeskPtik.PubSub,
-                "technician:#{technisian_id}", {:ticket_created, new_ticket})
+                "technician:#{technician_id}", {:ticket_created, new_ticket})
 
-              # validation, save, and proccess data
 
-            {:error, _changeset} -> {:noreply, socket}
-          end
+              entries = socket.assigns.uploads.photo.entries
 
-          entries = socket.assigns.uploads.photo.entries
+              if Enum.any?(entries, & &1.done?) do
+                consume_uploaded_entries(socket, :photo, fn %{path: path}, entry ->
+                    extension = Path.extname(entry.client_name)
+                    filename = "#{Ecto.UUID.generate()}#{extension}"
+                    object_key = "tickets/#{ticket.id}/#{filename}"
 
-          if Enum.any?(entries, & &1.done?) do
-            consume_uploaded_entries(socket, :photo, fn %{path: path}, entry ->
-                extension = Path.extname(entry.client_name)
-                filename = "#{Ecto.UUID.generate()}#{extension}"
-                object_key = "tickets/#{ticket.id}/#{filename}"
+                    # debugging output
+                    IO.inspect(path, label: "=== FILE PATH ===")
+                    IO.inspect(entry.client_name, label: "=== FILE NAME ===")
+                    IO.inspect(object_key, label: "=== OBJECT KEY ===")
 
-                # debugging output
-                IO.inspect(path, label: "=== FILE PATH ===")
-                IO.inspect(entry.client_name, label: "=== FILE NAME ===")
-                IO.inspect(object_key, label: "=== OBJECT KEY ===")
+                    case Minio.upload(path, object_key) do
+                      {:ok, response} ->
+                        IO.inspect(response, label: "=== MINIO SUCCESS ===")
 
-                case Minio.upload(path, object_key) do
-                  {:ok, response} ->
-                    IO.inspect(response, label: "=== MINIO SUCCESS ===")
+                        case Helpdesk.update_ticket(ticket, %{
+                              photo_key: object_key
+                            }) do
+                          {:ok, _ticket} ->
+                            {:ok, object_key}
 
-                    case Helpdesk.update_ticket(ticket, %{
-                          photo_key: object_key
-                        }) do
-                      {:ok, _ticket} ->
-                        {:ok, object_key}
+                          {:error, changeset} ->
+                            {:postpone, changeset}
+                        end
 
-                      {:error, changeset} ->
-                        {:postpone, changeset}
+                      {:error, reason} ->
+                        {:postpone, reason}
                     end
+                  end)
+              end
 
-                  {:error, reason} ->
-                    {:postpone, reason}
-                end
-              end)
-          end
+            {:noreply, socket
+                |> put_flash(:info, "Ticket created successfully!")
+            }
 
-          # insert log ticket
-          data_log_ticket = %{action: "system",
-            old_value: "-",
-            new_value: "-",
-            ticket_id: ticket.id,
-            user_id: ticket.user_id,
-            description: "Create ticket"}
-          Helpdesk.insert_log_activities_ticket(data_log_ticket)
-
-          {:noreply, socket
-            |> put_flash(:info, "Ticket created successfully!")
-        }
-
-        {:error, changeset} ->
-          {:noreply, assign(socket, :form, to_form(changeset))}
+            {:error, changeset} ->
+              {:noreply, assign(socket, :form, to_form(changeset))}
         end
-      end
+    end
+  end
 
   @impl true
   def handle_event("notification-button", _, socket) do
@@ -568,6 +564,7 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.CreateNewTicket do
             </main>
           </div>
         </div>
+        <Layouts.flash_group flash={@flash} />
         <Layouts.modal_delete show_modal_delete={@show_modal_delete} />
       """
     end

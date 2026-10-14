@@ -264,14 +264,14 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.ArchiveTicket do
 
   def handle_event("restore-ticket-submit", %{"id" => id}, socket) do
     ticket_id = String.to_integer(id)
-    case Helpdesk.restore_ticket_archived(ticket_id) do
+    case Helpdesk.restore_ticket_archived(ticket_id, socket.assigns.current_user) do
       {:ok, _ticket} ->
         page = 1
 
         filtered_all_tickets = Helpdesk.all_ticket_archive(socket.assigns.current_user.id)
 
         {filtered_tickets, count_ticket, count_pages} =
-          HelperTask.pagination_tickets(filtered_all_tickets, page, socket.assigns.per_page)
+          HelperTask.pagination(filtered_all_tickets, page, socket.assigns.per_page)
 
         {:noreply,
           socket

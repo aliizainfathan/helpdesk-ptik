@@ -20,53 +20,72 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Detail do
         end
       end
 
-    ticket_id = String.to_integer(id)
-    ticket_query = Helpdesk.get_ticket!(id)
-    history_ticket = Helpdesk.history_ticket(id)
-    messages = Helpdesk.list_ticket_messages(id)
-    notification_user = Helpdesk.get_notifications_by_user(current_user.id)
-    all_notifications_user = Helpdesk.get_all_notification_by_user(current_user.id)
+    cond do
+      is_nil(current_user) ->
+        {:ok, socket
+          |> Phoenix.LiveView.put_flash(
+            :error,
+            "Silakan login terlebih dahulu."
+          )
+          |> Phoenix.LiveView.redirect(to: ~p"/users/log_in")
+        }
+      true ->
+        case Helpdesk.get_ticket_for_technician(id, current_user.id) do
+          nil ->
+            {:ok, socket
+              |> put_flash(:error, "Kamu tidak diizinkan untuk mwngakses ticket ini.")
+              |> redirect(to: ~p"/technician/tickets")
+          }
+          _ticket_query ->
+            ticket_id = String.to_integer(id)
+            ticket_query = Helpdesk.get_ticket!(id)
+            history_ticket = Helpdesk.history_ticket(id)
+            messages = Helpdesk.list_ticket_messages(id)
+            notification_user = Helpdesk.get_notifications_by_user(current_user.id)
+            all_notifications_user = Helpdesk.get_all_notification_by_user(current_user.id)
 
-    IO.inspect(current_user, label: "CURRENT USER DATA")
-    IO.inspect(ticket_query, label: "DATA QUERY TICKET")
+            IO.inspect(current_user, label: "CURRENT USER DATA")
+            IO.inspect(ticket_query, label: "DATA QUERY TICKET")
 
-    # update status read ticket
-    Helpdesk.read_ticket_status(ticket_id)
+            # update status read ticket
+            Helpdesk.read_ticket_status(ticket_id)
 
-    #subscribe pubsub message new ticket
-    if connected?(socket) do
-      Phoenix.PubSub.subscribe(HelpdeskPtik.PubSub, "ticket:#{ticket_id}")
+            #subscribe pubsub message new ticket
+            if connected?(socket) do
+              Phoenix.PubSub.subscribe(HelpdeskPtik.PubSub, "ticket:#{ticket_id}")
+            end
+
+            # subscribe pubsub notifications
+            if connected?(socket) do
+                Phoenix.PubSub.subscribe(HelpdeskPtik.PubSub, "notifications:technician:#{current_user.id}")
+            end
+
+            {:ok, socket
+              |> assign(current_user: current_user)
+              |> assign(ticket: ticket_query)
+              |> assign(activities: history_ticket)
+              |> assign(messages: messages)
+              |> assign(ticket_id: ticket_id)
+              |> assign(message: [])
+              |> assign(:show_photo, false)
+              |> assign(:photo_url, nil)
+              |> assign(:notifications, notification_user)
+              |> assign(:all_notifications_user, all_notifications_user)
+              |> assign(:show_notifications, false)
+              |> assign(:show_all_notifications, false)
+              |> assign(:show_modal_delete, false)
+              |> assign(:delete_notification_id, nil)
+              |> assign(:show_modal_edit, false)
+              |> assign(:edit_ticket_data, nil)
+              |> assign(:show_modal_communication, false)
+              |> allow_upload(:photo,
+              accept: ~w(.jpg .jpeg .png .webp),
+              max_entries: 1,
+              max_file_size: 10_000_000
+            )
+            }
+        end
     end
-
-    # subscribe pubsub notifications
-    if connected?(socket) do
-        Phoenix.PubSub.subscribe(HelpdeskPtik.PubSub, "notifications:technician:#{current_user.id}")
-    end
-
-    {:ok, socket
-      |> assign(current_user: current_user)
-      |> assign(ticket: ticket_query)
-      |> assign(activities: history_ticket)
-      |> assign(messages: messages)
-      |> assign(ticket_id: ticket_id)
-      |> assign(message: [])
-      |> assign(:show_photo, false)
-      |> assign(:photo_url, nil)
-      |> assign(:notifications, notification_user)
-      |> assign(:all_notifications_user, all_notifications_user)
-      |> assign(:show_notifications, false)
-      |> assign(:show_all_notifications, false)
-      |> assign(:show_modal_delete, false)
-      |> assign(:delete_notification_id, nil)
-      |> assign(:show_modal_edit, false)
-      |> assign(:edit_ticket_data, nil)
-      |> assign(:show_modal_communication, false)
-      |> allow_upload(:photo,
-       accept: ~w(.jpg .jpeg .png .webp),
-       max_entries: 1,
-       max_file_size: 10_000_000
-     )
-    }
   end
 
   @impl true
@@ -142,7 +161,7 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Detail do
           }
       end
 
-    case Helpdesk.update_status_ticket(ticket_id, value) do
+    case Helpdesk.update_status_ticket(ticket_id, value, socket.assigns.current_user.id) do
       {:ok, _updated_ticket} ->
 
         updated_ticket = Helpdesk.get_ticket_after_update(ticket_id)
@@ -159,21 +178,6 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Detail do
 
           {:error, changeset} ->
             IO.inspect(changeset, label: "NOTIFICATION ERROR")
-        end
-
-        # Simpan history
-        case Helpdesk.add_history_ticket(ticket_id, %{
-          action: "technician",
-          old_value: old_status,
-          new_value: value,
-          user_id: socket.assigns.current_user.id,
-          description: "Update status ticket #{old_status} => #{value}"
-        }) do
-          {:ok, _history} ->
-            IO.inspect("HISTORY BERHASIL")
-
-          {:error, changeset} ->
-            IO.inspect(changeset, label: "HISTORY ERROR")
         end
 
         # read new data ticket

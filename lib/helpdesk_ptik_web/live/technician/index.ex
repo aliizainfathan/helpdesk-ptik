@@ -235,26 +235,42 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Index do
     {:noreply, assign(socket, :show_modal_archive, false)}
   end
 
+
   @impl true
   def handle_event("archive-ticket-submit", %{"id" => id}, socket) do
-    case Helpdesk.add_data_archive(id) do
+    technician_id = socket.assigns.current_user.id
+
+    case Helpdesk.add_data_archive(id, technician_id) do
       {:ok, _ticket} ->
         ticket_id = String.to_integer(id)
+
         tickets =
           Enum.reject(socket.assigns.tickets, fn ticket ->
-            ticket.id == ticket_id end)
+            ticket.id == ticket_id
+          end)
+
         {:noreply,
-          socket
-            |> put_flash(:info, "Success move data to archive!")
-            |> assign(:tickets, tickets)
-            |> assign(:filtered_tickets, tickets)
-            |> assign(:show_modal_archive, false)
-      }
+        socket
+        |> put_flash(:info, "Berhasil memindahkan tiket ke arsip!")
+        |> assign(:tickets, tickets)
+        |> assign(:filtered_tickets, tickets)
+        |> assign(:show_modal_archive, false)}
+
+      {:error, :not_authorized} ->
+        {:noreply,
+        socket
+        |> put_flash(
+          :error,
+          "Kamu tidak memiliki akses untuk mengarsipkan tiket ini."
+        )
+        |> assign(:show_modal_archive, false)}
+
       {:error, _changeset} ->
-        {:noreply, socket
-          |> put_flash(:info, "Failed move ticket to archive!")}
+        {:noreply,
+        put_flash(socket, :error, "Gagal mengarsipkan tiket!")}
     end
   end
+
 
   @impl true
   def handle_info({:notifications, notifications}, socket) do

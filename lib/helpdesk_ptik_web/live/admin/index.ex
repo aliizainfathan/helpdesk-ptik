@@ -454,10 +454,11 @@ defmodule HelpdeskPtikWeb.Live.Admin.Index do
             <div class="flex min-h-0 flex-1 flex-col overflow-x-auto overflow-y-hidden">
               <table class="w-full min-w-[1070px] table-fixed text-left text-sm">
                 <colgroup>
-                  <col class="w-[15%]" />
-                  <col class="w-[21%]" />
-                  <col class="w-[27%]" />
-                  <col class="w-[13%]" />
+                  <col class="w-[11%]" />
+                  <col class="w-[20%]" />
+                  <col class="w-[25%]" />
+                  <col class="w-[10%]" />
+                  <col class="w-[10%]" />
                   <col class="w-[11%]" />
                   <col class="w-[13%]" />
                 </colgroup>
@@ -472,6 +473,7 @@ defmodule HelpdeskPtikWeb.Live.Admin.Index do
                     <th class="px-5 py-4">Judul</th>
                     <th class="px-5 py-4">Deskripsi</th>
                     <th class="px-5 py-4">Kategori</th>
+                    <th class="px-5 py-4">Prioritas</th>
                     <th class="px-5 py-4">Status</th>
                     <th class="px-5 py-4">Actions</th>
                   </tr>
@@ -483,7 +485,7 @@ defmodule HelpdeskPtikWeb.Live.Admin.Index do
 
                     <tr>
                       <td
-                        colspan="6"
+                        colspan="7"
                         class="px-5 py-12 text-center text-gray-500 dark:text-gray-400"
                       >
                         <div class="flex flex-col items-center gap-2 w-full">
@@ -526,6 +528,14 @@ defmodule HelpdeskPtikWeb.Live.Admin.Index do
                         </td>
                         <td class="px-5 py-4 text-gray-600 dark:text-gray-400">
                           <%= ticket.category_name %>
+                        </td>
+                        <td class="px-5 py-4">
+                          <span
+                            class={["inline-flex rounded-full px-2.5 py-1
+                                  text-xs font-medium", Style.color_priority(ticket.priority)]}
+                          >
+                            <%= String.capitalize(ticket.priority || "") %>
+                          </span>
                         </td>
 
                         <td class="px-5 py-4">

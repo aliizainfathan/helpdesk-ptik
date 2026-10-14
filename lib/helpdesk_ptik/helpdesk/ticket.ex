@@ -28,6 +28,10 @@ defmodule HelpdeskPtik.Helpdesk.Ticket do
     ticket
     |> cast(attrs, [:ticket_number, :title, :description, :status, :priority, :photo_key,
       :category_id, :user_id, :technician_id, :read_at, :archive_at, :photo_name])
-    |> validate_required([:ticket_number, :title, :description, :status, :priority])
+    |> validate_required([:ticket_number, :title, :description, :status, :priority, :category_id, :user_id, :technician_id])
+    |> validate_inclusion(:status, ["open", "on_progress", "done"])
+    |> validate_inclusion(:priority, ["low", "medium", "high", "urgent"])
+    |> validate_length(:title, max: 150)
+    |> validate_length(:description, max: 5000)
   end
 end

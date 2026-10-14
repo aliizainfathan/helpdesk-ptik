@@ -132,6 +132,36 @@ defmodule HelpdeskPtik.Helpdesk do
       |> Repo.one()
   end
 
+
+def get_ticket_for_technician(ticket_id, technician_id) do
+  from(t in Ticket,
+    join: c in Category,
+    on: c.id == t.category_id,
+    join: u in User,
+    on: u.id == t.technician_id,
+    where:
+      t.id == ^ticket_id and
+        t.technician_id == ^technician_id,
+    select: %{
+      id: t.id,
+      ticket_number: t.ticket_number,
+      title: t.title,
+      description: t.description,
+      status: t.status,
+      priority: t.priority,
+      name: c.name,
+      name_technician: u.name,
+      technician_id: t.technician_id,
+      user_id: t.user_id,
+      created_at: t.inserted_at,
+      photo_key: t.photo_key,
+      category_id: t.category_id,
+      photo_name: t.photo_name
+    }
+  )
+  |> Repo.one()
+  end
+
   def get_ticket!(id) do
     from(c in Category,
       join: t in Ticket,
@@ -163,21 +193,14 @@ defmodule HelpdeskPtik.Helpdesk do
     today = Date.utc_today()
 
     Repo.transaction(fn ->
+      %TicketCounter{date: today, last_number: 0}
+      |> Repo.insert!(on_conflict: :nothing, conflict_target: [:date])
       counter =
         Repo.one(
           from c in TicketCounter,
             where: c.date == ^today,
             lock: "FOR UPDATE"
         )
-
-        counter =
-          case counter do
-            nil -> %TicketCounter{date: today, last_number: 0}
-              |> Repo.insert!()
-
-            counter ->
-              counter
-          end
 
         next_number = counter.last_number + 1
 
@@ -195,9 +218,21 @@ defmodule HelpdeskPtik.Helpdesk do
             |> Map.put("ticket_number", ticket_number)
             |> Map.put("status", "open")
 
-        %Ticket{}
-        |> Ticket.changeset(attrs)
-        |> Repo.insert!()
+        ticket =
+          %Ticket{}
+          |> Ticket.changeset(attrs)
+          |> Repo.insert!()
+
+        data_log_ticket = %{action: "system",
+          old_value: "-",
+          new_value: "-",
+          user_id: ticket.user_id,
+          description: "Create ticket"}
+
+        case add_history_ticket(ticket.id, data_log_ticket) do
+          {:ok, _history_ticket} -> ticket
+          {:error, changeset} -> Repo.rollback(changeset)
+        end
       end)
   end
 
@@ -207,12 +242,45 @@ defmodule HelpdeskPtik.Helpdesk do
     |> Repo.update()
   end
 
-  def update_status_ticket(ticket_id, status) do
-    ticket = Repo.get!(Ticket, ticket_id)
+  def update_status_ticket(ticket_id, status, user_id) do
+    Repo.transaction(fn ->
+      ticket = Repo.get!(Ticket, ticket_id)
+      old_status = ticket.status
 
-    ticket
-      |> Ticket.changeset(%{status: status})
-      |> Repo.update()
+      updated_ticket =
+        case ticket
+            |> Ticket.changeset(%{status: status})
+            |> Repo.update() do
+          {:ok, updated_ticket} ->
+            updated_ticket
+
+          {:error, changeset} ->
+            Repo.rollback(changeset)
+        end
+
+      history_attrs = %{
+        action: "technician",
+        old_value: old_status,
+        new_value: status,
+        user_id: user_id,
+        description: "Update status ticket #{old_status} => #{status}"
+      }
+
+      history =
+        case add_history_ticket(ticket_id, history_attrs) do
+          {:ok, history} ->
+            history
+
+          {:error, changeset} ->
+            Repo.rollback(changeset)
+        end
+
+      %{
+        ticket: updated_ticket,
+        history: history,
+        old_status: old_status
+      }
+    end)
   end
 
   def delete_ticket(%Ticket{} = ticket) do
@@ -236,6 +304,7 @@ def get_technicians_by_category(category_id) do
     on: ts.technisian_id == u.id,
     where: ts.skil_id == ^category_id,
     where: u.role == "technician",
+    distinct: ts.technisian_id,
     select: %{
       technician_id: ts.technisian_id
   })
@@ -430,23 +499,43 @@ end
     end)
   end
 
-  def restore_ticket_archived(ticket_id) do
-    Ticket
-      |> Repo.get!(ticket_id)
-      |> Ticket.changeset(%{archive_at: nil})
-      |> Repo.update()
+  def restore_ticket_archived(ticket_id, current_user) do
+    query =
+      case current_user.role do
+        "admin" ->
+          Repo.get_by(Ticket, id: ticket_id)
+        "technician" ->
+          Repo.get_by(Ticket, id: ticket_id, technician_id: current_user.id)
+
+          _ -> nil
+      end
+
+      case query do
+        nil -> {:error, :not_authorized}
+        %Ticket{archive_at: nil} -> {:error, :not_archived}
+        ticket ->
+          ticket
+            |> Ticket.changeset(%{archive_at: nil})
+            |> Repo.update()
+
+      end
   end
 
-  def add_data_archive(ticket_id) do
-    ticket = Repo.get!(Ticket, ticket_id)
+  def add_data_archive(ticket_id, technician_id) do
+    ticket = Repo.get_by(Ticket, id: ticket_id, technician_id: technician_id)
+    case ticket do
+      nil ->
+      {:error, :not_authorized}
 
-    if (is_nil(ticket.archive_at)) do
-      ticket
-        |> Ticket.changeset(%{archive_at: DateTime.utc_now()})
-        |> Repo.update()
-    else
-      {:ok, ticket}
-    end
+      ticket ->
+        if is_nil(ticket.archive_at) do
+          ticket
+          |> Ticket.changeset(%{archive_at: DateTime.utc_now()})
+          |> Repo.update()
+        else
+          {:ok, ticket}
+        end
+      end
   end
 
   def edit_ticket(ticket_id, attrs) do
