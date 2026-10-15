@@ -205,7 +205,7 @@ defmodule HelpdeskPtikWeb.Layouts do
             >
               <.icon
                 name="hero-ticket"
-                class="size-5 text-gray-400 group-hover:text-blue-600 dark:group-hover:text-blue-400"
+                class="size-5 group-hover:text-blue-600 dark:group-hover:text-blue-400"
               />
               <span>Tickets</span>
             </.link>
@@ -220,7 +220,7 @@ defmodule HelpdeskPtikWeb.Layouts do
           >
               <.icon
                 name="hero-ticket"
-                class="size-5 text-gray-400 group-hover:text-blue-600 dark:group-hover:text-blue-400"
+                class="size-5 group-hover:text-blue-600 dark:group-hover:text-blue-400"
               />
               <span>Tickets</span>
           </.link>
@@ -2173,6 +2173,81 @@ defmodule HelpdeskPtikWeb.Layouts do
             <button
                 type="button"
                 phx-click="close_modal_accept"
+                class="absolute shrink-0 rounded-md p-1 top-6 right-5 hover:bg-gray-100
+                      dark:hover:bg-gray-800 hover:cursor-pointer"
+              >
+                <.icon name="hero-x-mark" class="size-6 text-2xl" />
+            </button>
+          </div>
+        </div>
+      <% end %>
+    """
+  end
+
+
+  def modal_done_status(assigns) do
+    ~H"""
+      <%= if(@show_modal_done_status) do %>
+        <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-10">
+          <div
+            class="relative w-full max-w-xl rounded-lg bg-white p-6 shadow-2xl
+                  dark:bg-gray-900"
+          >
+            <div class="flex gap-1 items-center justify-start">
+              <div class="w-fit h-fit rounded-full p-2 text-green-400">
+                <.icon name="hero-check-circle" class="size-6"/>
+              </div>
+              <div class="flex flex-col w-full h-full items-start justify-start">
+                <span class="font-semibold text-lg">
+                  Selesaikan Ticket
+                </span>
+                <span class="text-xs">
+                  Dokumentasikan hasil penanganan sebelum menyelesaikan ticket.
+                </span>
+              </div>
+            </div>
+            <div class="flex flex-col mt-4 gap-1">
+              <span class="dark:text-white text-xs">
+                Nomor ticket:
+              </span>
+              <span class="dark:text-white text-sm font-semibold">
+                <%= @ticket.ticket_number %>
+              </span>
+            </div>
+            <form phx-submit="save-resolution-summary">
+            <div class="flex flex-col mt-4 gap-1">
+              <span class="dark:text-white text-xs">
+                Ringkasan Penyelesaian:
+              </span>
+              <textarea
+                id="resolution"
+                name="resolution"
+                rows="5"
+                placeholder="Contoh: Memeriksa akun pengguna, mengganti password, dan memastikan pengguna berhasil login kembali."
+                class="w-full resize-none rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm
+                      text-gray-900 outline-none transition
+                      placeholder:text-gray-400 text-xs
+                      focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20
+                      dark:border-gray-700 dark:bg-gray-800 dark:text-white
+                      dark:placeholder:text-gray-500"
+              ></textarea>
+
+            </div>
+            <div class="flex items-center justify-end gap-2 mt-4">
+              <button type="button" phx-click="close-done-button" class="flex-1 text-sm bg-gray-200 text-gray-900 rounded-md shadow-sm px-5 py-2
+              border border-gray-400 hover:bg-gray-300 hover:cursor-pointer transition">
+                Cancel
+              </button>
+              <button type="submit"
+                class="flex-1 gap-1 text-sm bg-green-500 text-white rounded-md shadow-sm px-5 py-2
+                border border-green-500 hover:bg-green-600 hover:cursor-pointer transition">
+                Selesaikan & Kirim
+              </button>
+            </div>
+            </form>
+            <button
+                type="button"
+                phx-click="close-done-button"
                 class="absolute shrink-0 rounded-md p-1 top-6 right-5 hover:bg-gray-100
                       dark:hover:bg-gray-800 hover:cursor-pointer"
               >

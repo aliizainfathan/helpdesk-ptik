@@ -385,7 +385,7 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.ArchiveTicket do
                           bg-white px-9
                           text-sm text-gray-700 outline-none
                           placeholder:text-gray-400
-                          focus:border-blue-500
+                          focus:border-blue-500 dark:bg-gray-950 dark:text-gray-400
                           focus:ring-2 focus:ring-blue-500/20"
                     placeholder="Search ticket number, title, or user.."
                     autocomplete="off"
@@ -410,7 +410,7 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.ArchiveTicket do
                           bg-white px-3 pr-10
                           text-xs text-gray-700
                           outline-none
-                          transition
+                          transition dark:bg-gray-950 dark:text-gray-400
                           focus:border-blue-500
                           focus:ring-2 focus:ring-blue-500/20"
                   >
@@ -442,7 +442,7 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.ArchiveTicket do
                           bg-white px-3 pr-10
                           text-xs text-gray-700
                           outline-none
-                          transition
+                          transition dark:bg-gray-950 dark:text-gray-400
                           focus:border-blue-500
                           focus:ring-2 focus:ring-blue-500/20"
                   >
@@ -475,7 +475,7 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.ArchiveTicket do
                           bg-white
                           pl-10 pr-10
                           text-xs font-medium text-gray-600
-                          outline-none
+                          outline-none dark:bg-gray-950 dark:text-gray-400
                           focus:border-blue-500
                           focus:ring-2 focus:ring-blue-500/20"
                   >

@@ -4,6 +4,7 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Detail do
   alias HelpdeskPtik.Accounts
   alias HelpdeskPtikWeb.Layouts
   alias HelpdeskPtik.Repo
+  alias HelpdeskPtik.Helpdesk.Ticket
   alias HelpdeskPtik.Gallery.Minio
   alias HelpdeskPtikWeb.Helper.HelperTask
   alias HelpdeskPtikWeb.Helper.Style
@@ -78,11 +79,12 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Detail do
               |> assign(:show_modal_edit, false)
               |> assign(:edit_ticket_data, nil)
               |> assign(:show_modal_communication, false)
+              |> assign(:show_modal_done_status, false)
               |> allow_upload(:photo,
-              accept: ~w(.jpg .jpeg .png .webp),
-              max_entries: 1,
-              max_file_size: 10_000_000
-            )
+                accept: ~w(.jpg .jpeg .png .webp),
+                max_entries: 1,
+                max_file_size: 10_000_000
+              )
             }
         end
     end
@@ -452,6 +454,81 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Detail do
     }
   end
 
+  def handle_event("done-button", %{"id" => id}, socket) do
+    {:noreply,
+      socket
+        |> assign(:show_modal_done_status, true)
+        |> assign(:ticket_id, id)
+    }
+  end
+
+  def handle_event("close-done-button", _, socket) do
+    {:noreply,
+      socket
+        |> assign(:show_modal_done_status, false)
+    }
+  end
+
+  def handle_event("save-resolution-summary", params, socket) do
+    ticket = Repo.get!(Ticket, socket.assigns.ticket_id)
+    attrs = %{
+      resolution_summary: params["resolution"],
+      resolved_at: DateTime.utc_now()
+    }
+
+    case Helpdesk.update_ticket(ticket, attrs) do
+      {:ok, ticket} ->
+
+        ticket_id = ticket.id
+        user_id = socket.assigns.ticket.user_id
+
+        notif_data = %{
+                type: "ticket_status_updated",
+                ticket_id: ticket_id,
+                message: "Ticket status updated to done."
+              }
+
+          case Helpdesk.update_status_ticket(ticket_id, "done", socket.assigns.current_user.id) do
+            {:ok, _updated_ticket} ->
+
+              updated_ticket = Helpdesk.get_ticket_after_update(ticket_id)
+              # send email updated ticket
+              Mailer.deliver(Email.update_status(updated_ticket))
+
+              Phoenix.PubSub.broadcast(HelpdeskPtik.PubSub, "user:#{user_id}", {:list_ticket_updated, updated_ticket})
+              # save notification
+              case Helpdesk.insert_notifications(notif_data, user_id) do
+                {:ok, notification} ->
+                  IO.inspect(notification, label: "NOTIFICATION")
+                  Phoenix.PubSub.broadcast(HelpdeskPtik.PubSub, HelperTask.notifications_user(socket.assigns.ticket.user_id),
+                    {:notifications, notification})
+
+                {:error, changeset} ->
+                  IO.inspect(changeset, label: "NOTIFICATION ERROR")
+              end
+
+              # read new data ticket
+              updated_ticket = Helpdesk.get_ticket!(ticket_id)
+              activities = Helpdesk.history_ticket(ticket_id)
+
+              {:noreply,
+              socket
+              |> assign(:ticket, updated_ticket)
+              |> assign(:activities, activities)
+              |> assign(:show_modal_done_status, false)
+              |> put_flash(:info, "Status ticket berhasil diubah!")}
+
+            {:error, changeset} ->
+              IO.inspect(changeset, label: "UPDATE STATUS ERROR")
+
+              {:noreply,
+              socket
+              |> put_flash(:error, "Gagal memperbarui status ticket!")}
+          end
+        {:error, changeset} -> {:error, changeset}
+      end
+  end
+
   @impl true
   def handle_info({:new_message, message}, socket) do
     message = Repo.preload(message, :user)
@@ -544,7 +621,8 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Detail do
                         <button
                           value="done"
                           type="button"
-                          phx-click="button_status"
+                          phx-click="done-button"
+                          phx-value-id={@ticket.id}
                           class="bg-blue-100 text-blue-700 hover:bg-blue-200 rounded-md px-2 py-1.5 flex items-center gap-1.5 font-semibold transition dark:bg-blue-900/30 dark:text-blue-400 dark:hover:bg-blue-900/50"
                         >
                           <.icon name="hero-check-circle" class="w-4 h-4" />
@@ -800,8 +878,12 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Detail do
             </div>
           </div>
       <% end %>
+
+
+
       <Layouts.modal_communication_center current_user={@current_user} messages={@messages} show_modal_communication={@show_modal_communication} ticket={@ticket} />
       <Layouts.modal_edit_ticket show_modal_edit={@show_modal_edit} edit_ticket_data={@edit_ticket_data} uploads={@uploads} />
+      <Layouts.modal_done_status show_modal_done_status={@show_modal_done_status} ticket_id={@ticket_id} ticket={@ticket} />
       <Layouts.flash_group flash={@flash} />
     """
   end

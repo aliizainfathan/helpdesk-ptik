@@ -56,6 +56,10 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Index do
       |> assign(:category, "")
       |> assign(:priority, "")
       |> assign(:date_range, "")
+      |> allow_upload(:photo,
+       accept: ~w(.jpg .jpeg .png .webp),
+       max_entries: 1,
+       max_file_size: 10_000_000)
       }
 
   end
@@ -333,7 +337,7 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Index do
                           text-sm text-gray-700
                           shadow-sm outline-none
                           placeholder:text-gray-400
-                          focus:border-blue-500
+                          focus:border-blue-500 dark:bg-gray-950 dark:text-gray-400
                           focus:ring-2 focus:ring-blue-500/20"
                     placeholder="Search ticket number, title, or user.."
                     autocomplete="off"
@@ -358,7 +362,7 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Index do
                           bg-white px-3 pr-10
                           text-xs text-gray-700
                           shadow-sm outline-none
-                          transition
+                          transition dark:bg-gray-950 dark:text-gray-400
                           focus:border-blue-500
                           focus:ring-2 focus:ring-blue-500/20"
                   >
@@ -390,7 +394,7 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Index do
                           bg-white px-3 pr-10
                           text-xs text-gray-700
                           shadow-sm outline-none
-                          transition
+                          transition dark:bg-gray-950 dark:text-gray-400
                           focus:border-blue-500
                           focus:ring-2 focus:ring-blue-500/20"
                   >
@@ -421,7 +425,7 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Index do
                     class="h-10 w-full appearance-none rounded-lg
                           border border-gray-200
                           bg-white
-                          pl-10 pr-10
+                          pl-10 pr-10 dark:bg-gray-950 dark:text-gray-400
                           text-xs font-medium text-gray-600
                           shadow-sm outline-none
                           focus:border-blue-500
@@ -854,7 +858,7 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Index do
 
     <Layouts.flash_group flash={@flash} />
     <Layouts.modal_delete show_modal_delete={@show_modal_delete} />
-    <Layouts.modal_edit_ticket show_modal_edit={@show_modal_edit} edit_ticket_data={@edit_ticket_data} />
+    <Layouts.modal_edit_ticket show_modal_edit={@show_modal_edit} edit_ticket_data={@edit_ticket_data} uploads={@uploads} />
     <Layouts.modal_archive_ticket show_modal_archive={@show_modal_archive} archive_ticket_data={@archive_ticket_data} />
     """
   end

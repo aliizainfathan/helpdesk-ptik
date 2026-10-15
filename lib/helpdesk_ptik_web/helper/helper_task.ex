@@ -75,4 +75,14 @@ defmodule HelpdeskPtikWeb.Helper.HelperTask do
     |> String.replace(~r/\d+/, "")
     |> String.trim()
   end
+
+ def sla_targets(priority) do
+  case priority do
+    "urgent" -> {15 * 60, 4 * 60 * 60}
+    "high" -> {30 * 60, 8 * 60 * 60}
+    "medium" -> {2 * 60 * 60, 48 * 60 * 60}
+    "low" -> {4 * 60 * 60, 72 * 60 * 60}
+    _ -> {2 * 60 * 60, 48 * 60 * 60}
+  end
+end
 end

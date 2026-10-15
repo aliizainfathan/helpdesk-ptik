@@ -3,6 +3,7 @@ defmodule HelpdeskPtik.Helpdesk do
     The Helpdesk context.
   """
   import Ecto.Query
+  alias HelpdeskPtikWeb.Helper.HelperTask
   alias GenLSP.Structures.Registration
   alias HelpdeskPtik.EmailVerificationCodes
   alias HelpdeskPtik.RegistrationRequest
@@ -195,6 +196,7 @@ def get_ticket_for_technician(ticket_id, technician_id) do
     Repo.transaction(fn ->
       %TicketCounter{date: today, last_number: 0}
       |> Repo.insert!(on_conflict: :nothing, conflict_target: [:date])
+
       counter =
         Repo.one(
           from c in TicketCounter,
@@ -213,12 +215,17 @@ def get_ticket_for_technician(ticket_id, technician_id) do
         ticket_number =
           "TKT-#{Date.to_iso8601(today) |> String.replace("-", "")}-#{String.pad_leading("#{next_number}", 3, "0")}"
 
+        time_now = DateTime.utc_now() |> DateTime.truncate(:second)
+        {response_second, resolution_second} = HelperTask.sla_targets(Map.get(attrs, "priority"))
+
         attrs =
           attrs
             |> Map.put("ticket_number", ticket_number)
             |> Map.put("status", "open")
+            |> Map.put("response_due_at", DateTime.add(time_now, response_second, :second))
+            |> Map.put("resolution_due_at", DateTime.add(time_now, resolution_second, :second))
 
-        ticket =
+        ticket =  
           %Ticket{}
           |> Ticket.changeset(attrs)
           |> Repo.insert!()
@@ -246,10 +253,18 @@ def get_ticket_for_technician(ticket_id, technician_id) do
     Repo.transaction(fn ->
       ticket = Repo.get!(Ticket, ticket_id)
       old_status = ticket.status
+      time_now = DateTime.utc_now() |> DateTime.truncate(:second)
+
+      time_attrs =
+        cond do
+          is_nil(ticket.first_response_at) and status == "on_progress" ->
+            %{first_response_at: time_now}
+          true -> %{}
+        end
 
       updated_ticket =
         case ticket
-            |> Ticket.changeset(%{status: status})
+            |> Ticket.changeset(Map.merge(%{status: status}, time_attrs))
             |> Repo.update() do
           {:ok, updated_ticket} ->
             updated_ticket
