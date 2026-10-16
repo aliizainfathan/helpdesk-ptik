@@ -20,6 +20,16 @@ defmodule HelpdeskPtikWeb.Helper.Style do
     end
   end
 
+  def icon_status(type_status) do
+    case type_status do
+      "open" -> "hero-folder-open"
+      "on_progress" -> "hero-arrow-path-rounded-square"
+      "done" -> "hero-check-circle"
+      "ticket_status_completed" -> "hero-check-circle"
+      _ -> "nil"
+    end
+  end
+
   def active_path(current_path, path) do
       if String.starts_with?(current_path, path) do
         "bg-blue-50 text-blue-600 dark:bg-blue-950/40 dark:text-blue-400 transform scale-100"
@@ -30,10 +40,10 @@ defmodule HelpdeskPtikWeb.Helper.Style do
 
   def color_priority(priority) do
     case priority do
-      "low" -> "bg-green-100 text-green-600"
-      "medium" -> "bg-yellow-100 text-yellow-600"
-      "high" -> "bg-red-100 text-red-600"
-      _ -> "bg-purple-100 text-purple-600"
+      "low" -> "bg-green-500 text-white"
+      "medium" -> "bg-yellow-500 text-white"
+      "high" -> "bg-orange-500 text-white"
+      _ -> "bg-red-500 text-white"
     end
   end
 

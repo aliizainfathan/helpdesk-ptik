@@ -167,19 +167,23 @@ defmodule HelpdeskPtikWeb.Layouts do
   def sidebar(assigns) do
     ~H"""
     <aside
-      class="w-64 h-screen shrink-0 flex flex-col overflow-y-auto
-            border-r border-gray-200 bg-white
-            dark:border-gray-800 dark:bg-gray-950"
+       class={[
+          "fixed inset-y-0 left-0 z-40 flex flex-col",
+          "border-r border-gray-200 bg-white dark:bg-slate-950 dark:border-gray-700",
+          "transition-[width] duration-300 ease-in-out",
+          @sidebar_collapsed && "w-16",
+          !@sidebar_collapsed && "w-60"
+        ]}
     >
       <!-- Logo -->
-      <div class="flex h-16 items-center px-5 border-b border-gray-200 dark:border-gray-800">
-        <div class="flex items-center gap-3">
+      <div class="flex h-16 items-center px-5 border-b border-gray-200 dark:border-gray-700 justify-between">
+        <div :if={!@sidebar_collapsed} class="flex items-center gap-2">
           <div class="flex size-9 items-center justify-center rounded-lg bg-blue-600">
             <.icon name="hero-lifebuoy" class="size-5 text-white" />
           </div>
 
           <div>
-            <h1 class="text-lg font-bold tracking-wide text-gray-900 dark:text-white">
+            <h1 class="text-lg font-bold tracking-wide text-gray-950 dark:text-white ">
               HELPDESK
             </h1>
             <p class="text-[10px] uppercase tracking-widest text-gray-400">
@@ -187,11 +191,29 @@ defmodule HelpdeskPtikWeb.Layouts do
             </p>
           </div>
         </div>
+
+        <button
+          type="button"
+          phx-click="toggle-sidebar"
+          aria-label="Toggle sidebar"
+          class="flex size-9 shrink-0 items-center justify-center rounded-lg
+                text-slate-950 hover:bg-slate-200 hover:cursor-pointer dark:text-white dark:hover-bg-slate-950 dark:hover:text-slate-950"
+        >
+          <.icon
+            name={
+              if @sidebar_collapsed,
+                do: "hero-chevron-double-right",
+                else: "hero-chevron-double-left"
+            }
+            class="size-5"
+          />
+        </button>
       </div>
 
       <!-- Navigation -->
-      <nav class="flex-1 px-3 py-5">
-        <p class="px-3 mb-2 text-[11px] font-semibold uppercase tracking-wider text-gray-400">
+      <nav class="flex-1 overflow-y-auto p-2">
+        <p :if={!@sidebar_collapsed}
+          class="px-3 mb-2 text-[11px] font-semibold uppercase tracking-wider text-gray-400">
           Menu
         </p>
         <div class="space-y-1">
@@ -199,50 +221,54 @@ defmodule HelpdeskPtikWeb.Layouts do
 
             <.link
               href={~p"/tickets"}
+              title={if @sidebar_collapsed, do: "Tickets", else: nil}
               class={["group flex items-center gap-3 rounded-lg px-3 py-2.5
                     text-sm font-medium transition",
                     Style.active_path(@current_path, "/tickets")]}
             >
               <.icon
                 name="hero-ticket"
-                class="size-5 group-hover:text-blue-600 dark:group-hover:text-blue-400"
+                class="size-5 group-hover:text-blue-600 dark:group-hover:text-blue-400 shrink-0"
               />
-              <span>Tickets</span>
+              <span :if={!@sidebar_collapsed}>Tickets</span>
             </.link>
 
           <% else %>
 
           <.link
               href={~p"/technician/tickets"}
+              title={if @sidebar_collapsed, do: "Tickets", else: nil}
               class={["group flex items-center gap-3 rounded-lg px-3 py-2.5
                     text-sm font-medium transition",
                     Style.active_path(@current_path, "/technician/tickets")]}
           >
               <.icon
                 name="hero-ticket"
-                class="size-5 group-hover:text-blue-600 dark:group-hover:text-blue-400"
+                class="size-5 group-hover:text-blue-600 dark:group-hover:text-blue-400 shrink-0"
               />
-              <span>Tickets</span>
+              <span :if={!@sidebar_collapsed}>Tickets</span>
           </.link>
         <% end %>
 
         <%= if(@current_user.role == "technician") do %>
            <.link
               href={~p"/technician/archive"}
+              title={if @sidebar_collapsed, do: "Archieve Tickets", else: nil}
               class={["group flex items-center gap-3 rounded-lg px-3 py-2.5
                     text-sm font-medium transition",
                     Style.active_path(@current_path, "/technician/archive")]}
           >
               <.icon
                 name="hero-archive-box"
-                class="size-5 text-gray-400 group-hover:text-blue-600 dark:group-hover:text-blue-400"
+                class="size-5 text-gray-400 group-hover:text-blue-600 dark:group-hover:text-blue-400 shrink-0"
               />
-              <span>Archive Ticket</span>
+              <span :if={!@sidebar_collapsed}>Archive Ticket</span>
           </.link>
         <% end %>
 
           <.link
             href={~p"/categories"}
+            title={if @sidebar_collapsed, do: "Categories", else: nil}
             class="group flex items-center gap-3 rounded-lg px-3 py-2.5
                   text-sm font-medium text-gray-600
                   hover:bg-blue-50 hover:text-blue-600
@@ -251,13 +277,14 @@ defmodule HelpdeskPtikWeb.Layouts do
           >
             <.icon
               name="hero-folder"
-              class="size-5 text-gray-400 group-hover:text-blue-600 dark:group-hover:text-blue-400"
+              class="size-5 text-gray-400 group-hover:text-blue-600 dark:group-hover:text-blue-400 shrink-0"
             />
-            <span>Categories</span>
+            <span :if={!@sidebar_collapsed}>Categories</span>
           </.link>
 
           <.link
             href={~p"/users"}
+            title={if @sidebar_collapsed, do: "Users", else: nil}
             class="group flex items-center gap-3 rounded-lg px-3 py-2.5
                   text-sm font-medium text-gray-600
                   hover:bg-blue-50 hover:text-blue-600
@@ -266,29 +293,29 @@ defmodule HelpdeskPtikWeb.Layouts do
           >
             <.icon
               name="hero-users"
-              class="size-5 text-gray-400 group-hover:text-blue-600 dark:group-hover:text-blue-400"
+              class="size-5 text-gray-400 group-hover:text-blue-600 dark:group-hover:text-blue-400 shrink-0"
             />
-            <span>Users</span>
+            <span :if={!@sidebar_collapsed}>Users</span>
           </.link>
         </div>
       </nav>
 
       <!-- Bottom -->
-      <div class="border-t border-gray-200 p-3 dark:border-gray-800">
+      <div :if={!@sidebar_collapsed} class="border-t border-gray-200 p-3 dark:border-gray-700">
         <!-- Theme -->
-        <div class="flex items-center justify-between rounded-lg px-3 py-2 mb-2">
+        <div class="flex items-center justify-between rounded-lg px-3 py-2 mb-2 bg-gray-50 dark:bg-gray-950">
           <div class="flex items-center gap-3">
             <.icon
               name="hero-sun"
-              class="size-5 text-gray-400 dark:hidden"
+              class="size-5 dark:hidden"
             />
 
             <.icon
               name="hero-moon"
-              class="hidden size-5 text-gray-400 dark:block"
+              class="hidden size-5 dark:block"
             />
 
-            <span class="text-sm text-gray-600 dark:text-gray-400">
+            <span class="text-sm dark:text-gray-400">
               Theme
             </span>
           </div>
@@ -522,10 +549,14 @@ defmodule HelpdeskPtikWeb.Layouts do
  def navbar(assigns) do
   ~H"""
   <header
-    class="flex h-16 shrink-0 items-center justify-between
-           border-b border-gray-200 bg-white px-6
-           dark:border-gray-800 dark:bg-gray-950"
-  >
+    class={[
+      "flex h-16 shrink-0 items-center justify-between
+      border-b border-gray-200 bg-white px-6
+      dark:border-gray-800 dark:bg-gray-950
+      min-w-0 transition-[margin] duration-300 ease-in-out",
+      @sidebar_collapsed && "ml-16",
+      !@sidebar_collapsed && "ml-60"
+      ]}>
     <!-- Left -->
     <div>
       <h2 class="text-lg font-semibold text-gray-900 dark:text-white">

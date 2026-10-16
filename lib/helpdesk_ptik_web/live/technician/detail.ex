@@ -80,6 +80,7 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Detail do
               |> assign(:edit_ticket_data, nil)
               |> assign(:show_modal_communication, false)
               |> assign(:show_modal_done_status, false)
+              |> assign(:sidebar_collapsed, false)
               |> allow_upload(:photo,
                 accept: ~w(.jpg .jpeg .png .webp),
                 max_entries: 1,
@@ -530,6 +531,15 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Detail do
   end
 
   @impl true
+  def handle_event("toggle-sidebar", _params, socket) do
+    {:noreply,
+      update(socket, :sidebar_collapsed, fn collapsed ->
+        not collapsed
+      end)
+    }
+  end
+
+  @impl true
   def handle_info({:new_message, message}, socket) do
     message = Repo.preload(message, :user)
     {:noreply, update(socket, :messages, fn messages ->
@@ -559,12 +569,15 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Detail do
     ~H"""
       <div class="flex min-h-screen bg-blue-50/40 text-gray-900 dark:bg-gray-900 dark:text-white font-poppins">
 
-       <Layouts.sidebar current_user={@current_user} current_path={@current_path}/>
+       <Layouts.sidebar current_user={@current_user} current_path={@current_path} sidebar_collapsed={@sidebar_collapsed}/>
 
         <div class="flex min-w-0 flex-1 flex-col">
            <Layouts.navbar title="Detail Ticket" current_user={@current_user} notifications={@notifications}
-           show_notifications={@show_notifications} show_all_notifications={@show_all_notifications} all_notifications_user={@all_notifications_user} />
-          <main class="flex-1 overflow-y-auto p-6">
+           show_notifications={@show_notifications} show_all_notifications={@show_all_notifications}
+           all_notifications_user={@all_notifications_user} sidebar_collapsed={@sidebar_collapsed} />
+
+          <main class={["flex-1 overflow-y-auto px-3 py-1 min-w-0 transition-[margin] duration-300 ease-in-out",
+            @sidebar_collapsed && "ml-16", !@sidebar_collapsed && "ml-60"]}>
 
           <!-- Breadcrumb -->
            <div class="mb-1">
@@ -587,8 +600,8 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Detail do
            </div>
 
             <div class="flex w-full flex-col gap-1 bg-white p-3 border rounded-lg
-             border-gray-100 dark:border-gray-400 dark:bg-gray-950 dark:text-white">
-              <div class="flex justify-between bg-white dark:bg-gray-950 dark:text-white ">
+             border-gray-200 dark:border-blue-900 dark:bg-gray-950 dark:text-white">
+              <div class="flex flex-col sm:flex-row justify-between bg-white dark:bg-gray-950 dark:text-white gap-4">
                 <div class="flex gap-2">
                   <div
                     class="flex size-10 shrink-0 items-center justify-center
@@ -598,91 +611,191 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Detail do
                     <.icon name="hero-ticket" class="size-5" />
                   </div>
                   <div class="flex flex-col">
-                    <h2 class="uppercase text-lg font-bold">#<%= @ticket.ticket_number %></h2>
-                    <p class="text-xs">This is detail ticket</p>
+                    <h2 class="uppercase text-sm font-bold text-blue-600">#<%= @ticket.ticket_number %></h2>
+                    <p class="text-sm font-semibold dark:text-white"><%= @ticket.title %></p>
+                    <p class="text-xs"><%= @ticket.description %></p>
+                    <div class="bg-white dark:bg-gray-950 flex flex-row gap-2 items-center py-2">
+                      <div class="flex flex-wrap gap-2">
+                        <span class={["flex gap-1 items-center leading-2 rounded-full px-2.5 py-1
+                            text-[10px]", Style.color_priority(@ticket.priority)]}>
+                            <.icon name="hero-information-circle" />
+                          <%= String.capitalize(@ticket.priority) %>
+                        </span>
+                        <span class="flex items-center gap-1 rounded-full px-2.5 py-1 bg-gray-300 dark:bg-gray-800
+                            text-[10px]">
+                          <%= case @ticket.name do %>
+                              <% "Hardware" -> %>
+                                <iconify-icon icon="tabler:device-3d-camera"></iconify-icon>
+
+                              <% "Software" -> %>
+                                <.icon name="hero-computer-desktop" />
+
+                              <% "Network" -> %>
+                                <iconify-icon icon="tabler:network" ></iconify-icon>
+
+                              <% "SIAKAD" -> %>
+                                <.icon name="hero-document-chart-bar" />
+
+                              <% _ -> %>
+                                <iconify-icon icon="tabler:user-screen"></iconify-icon>
+                            <% end %>
+
+                          <%= @ticket.name %>
+                        </span>
+                        <span class="flex items-center gap-1 rounded-full px-2.5 py-1 bg-gray-300 dark:bg-gray-800
+                              text-[10px]">
+                          <.icon name="hero-user" />
+                          <%= String.capitalize(@ticket.role_user) %>
+                        </span>
+                      </div>
+                    </div>
                   </div>
                 </div>
 
-                <div>
-                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-1">
-                  <%= case @ticket.status do %>
-                    <% "open" -> %>
-                        <button
-                          type="button"
-                          phx-click="button_status"
-                          value="on_progress"
-                          class="bg-amber-100 text-amber-700 hover:bg-amber-200 rounded-md px-2 py-1.5 flex items-center gap-1.5 font-semibold transition dark:bg-amber-900/30 dark:text-amber-400 dark:hover:bg-amber-900/50"
-                        >
-                          <.icon name="hero-play" class="w-4 h-4" />
-                          <p class="text-xs">Approved</p>
-                        </button>
+                <div class="flex flex-wrap sm:flex-col items-start shrink-0">
+                   <span class={["leading-2 rounded-full px-2.5 py-1
+                    text-[10px] shrink-0 mb-2", Style.color_status(@ticket.status)]}>
+                    <.icon name={Style.icon_status(@ticket.status)} />
+                      <%= String.capitalize(@ticket.status) %>
+                   </span>
 
-                      <% "on_progress" -> %>
-                        <button
-                          value="done"
-                          type="button"
-                          phx-click="done-button"
-                          phx-value-id={@ticket.id}
-                          class="bg-blue-100 text-blue-700 hover:bg-blue-200 rounded-md px-2 py-1.5 flex items-center gap-1.5 font-semibold transition dark:bg-blue-900/30 dark:text-blue-400 dark:hover:bg-blue-900/50"
-                        >
-                          <.icon name="hero-check-circle" class="w-4 h-4" />
-                          <p class="text-xs">Mark Done</p>
-                        </button>
-
-                      <% _ -> %>
-                        <button
-                          type="button"
-                          disabled
-                          class="bg-green-100 text-green-700 rounded-md px-2 py-1.5 flex items-center gap-1.5 font-semibold cursor-default dark:bg-green-900/30 dark:text-green-400"
-                        >
-                          <.icon name="hero-check-circle" class="w-4 h-4" />
-                          <p class="text-xs">Done</p>
-                        </button>
-                  <% end %>
-                    <button
-                      phx-click="show_modal_edit"
-                      phx-value-id={@ticket_id}
-                      class="flex items-center rounded-md bg-blue-800 text-white
-                        shadow-sm dark:text-white dark:bg-gray-400 p-1 font-semibold hover:cursor-pointer">
-                      <.icon name="hero-pencil-square" />
-                      <p class="text-xs">Edit Ticket</p>
-                    </button>
-                  </div>
-                </div>
-              </div>
-
-              <div class="bg-white dark:bg-gray-950 flex flex-row gap-2 items-center py-2">
-                <div class="ms-2 mt-1 text-gray-900 text-xs flex gap-2 dark:text-white items-center">
-                  <div class="flex items-center"><.icon name="hero-calendar" /></div>
-                  <% {tanggal, jam} = HelperTask.convert_utc_datetime(@ticket.created_at) %>
-                  <div class="flex items-center">Created at <%= tanggal %>, <%= jam %></div>
-                </div>
-                <div class="text-sm text-gray-900 dark:text-white gap-2 flex shrink-0">
-                  <span class={["inline-flex rounded-full px-2.5 py-1
-                                  text-xs font-medium shrink-0", Style.color_status(@ticket.status)]}>
-                                  • <%= @ticket.status %></span>
-                  <span class={["inline-flex rounded-full px-2.5 py-1
-                                  text-xs font-medium shrink-0", Style.color_priority(@ticket.priority)]}>
-                                  • <%= @ticket.priority %></span>
+                    <span class="flex gap-2 leading-2 rounded-full px-2.5 py-1
+                      text-[10px] shrink-0">
+                      <.icon name="hero-star" class="text-yellow-400 size-4" />
+                      <div class="flex flex-col gap-1">
+                        <span>Prioritas</span>
+                        <%= String.capitalize(@ticket.priority) %>
+                      </div>
+                    </span>
+                    <span class="flex gap-2 leading-2 rounded-full px-2.5 py-1
+                      text-[10px] shrink-0">
+                      <.icon name="hero-calendar" class="size-4" />
+                      <div class="flex flex-col gap-1">
+                        <span>Dibuat</span>
+                         <% {tanggal, jam} = HelperTask.convert_utc_datetime(@ticket.inserted_at) %>
+                        <span><%= tanggal %>, <%= jam %></span>
+                      </div>
+                    </span>
+                    <span class="flex gap-2 leading-2 rounded-full px-2.5 py-1
+                      text-[10px] shrink-0">
+                      <.icon name="hero-calendar" class="size-4" />
+                      <div class="flex flex-col gap-1">
+                        <span>Diubah pada</span>
+                         <% {tanggal, jam} = HelperTask.convert_utc_datetime(@ticket.updated_at) %>
+                        <span><%= tanggal %>, <%= jam %></span>
+                      </div>
+                    </span>
+                    <span class="flex gap-2 leading-2 rounded-full px-2.5 py-1
+                      text-[10px] shrink-0">
+                      <.icon name="hero-calendar" class="size-4" />
+                      <div class="flex flex-col gap-1">
+                        <span>Teknisi</span>
+                        <span><%= @ticket.name_technician %></span>
+                      </div>
+                    </span>
                 </div>
               </div>
             </div>
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 mt-4">
-              <div class="w-full bg-white sm:col-span-2 rounded-lg dark:bg-gray-900 flex flex-col h-130 border border-gray-100 dark:border-gray-400">
-                <div class="w-full bg-gray-40 p-3 font-bold border-b bg-white border-gray-200 rounded-t-lg dark:bg-gray-950 dark:border-gray-800">
-                    <h2>Ticket Information</h2>
-                </div>
-                <div class="flex flex-col justify-between flex-1 min-h-0">
-                  <div class="bg-white w-auto px-3 py-2 flex flex-col dark:bg-gray-800 gap-2">
-                      <div class="flex items-center gap-1 text-sm ">
-                        <.icon name="hero-document-text" />
-                        <p>Description</p>
-                      </div>
-                      <div class="bg-gray-50 dark:bg-gray-950 rounded-lg p-2 text-sm">
-                        <p><%= @ticket.description %></p>
-                      </div>
-                  </div>
 
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 mt-2">
+              <div class="w-full bg-white sm:col-span-2 rounded-lg dark:bg-gray-900 flex flex-col border border-gray-100 dark:border-blue-900">
+                <div class="w-full text-xs flex gap-10 bg-gray-40 p-3 font-semibold bg-white rounded-t-lg dark:bg-gray-950 dark:border-gray-800">
+                    <button type="button">Komunikasi</button>
+                    <button type="button">Pendampingan</button>
+                </div>
+                <div class="border-b border-t border-gray-200 dark:border-blue-900 bg-white w-auto px-3 py-2 flex flex-col dark:bg-gray-950 gap-2">
+                  <div class="relative w-fit flex items-center justify-center rounded-md py-1 gap-2 bg-gray-100 border border-gray-300 dark:border-blue-900
+                    dark:bg-gray-900 text-[10px] shrink-0">
+                    <div class="absolute flex items-center bg-blue-100 text-blue-500 dark:bg-blue-500/50 dark:text-white inset-y-0 rounded-l-md left-0 px-1">
+                      <.icon name="hero-chat-bubble-oval-left-ellipsis" class="size-5"/>
+                    </div>
+                    <span class="ps-8 pe-2">Percakapan dengan Customer</span>
+                  </div>
+                  <div class="bg-gray-100 p-4 flex dark:bg-gray-950 rounded-md">
+                    <div class="h-[300px] p-2 w-full flex flex-col justify-between">
+                      <div class="space-y-4 overflow-y-auto h-[300px]">
+                        <%= if Enum.empty?(@messages) do %>
+                          <div class="flex flex-col items-center gap-2 mt-20">
+                            <.icon name="hero-chat-bubble-left-right" class="size-10 text-gray-300 dark:text-gray-700" />
+                            <p class="text-xs text-gray-500 dark:text-gray-400">No messages yet</p>
+                          </div>
+                        <% else %>
+                          <%= for message <- @messages do %>
+                            <%= if message.user_id != @current_user.id do %>
+                              <!-- technician customer -->
+                              <div class="flex items-start gap-3">
+
+                                <!-- Message -->
+                                <div class="max-w-[75%]">
+                                  <div class="flex items-center gap-2 mb-1">
+                                    <span class="text-sm font-semibold">
+                                      <%= message.user.name %>
+                                    </span>
+
+                                    <% {tanggal, jam} = HelperTask.convert_utc_datetime(message.inserted_at) %>
+                                    <span class="text-xs text-gray-400">
+                                      <%= tanggal %>, <%= jam %>
+                                    </span>
+                                  </div>
+
+                                  <div class="bg-gray-200 dark:bg-gray-700 rounded-2xl rounded-tl-sm px-4 py-3 text-xs">
+                                    <%= message.message%>
+                                  </div>
+                                </div>
+
+                              </div>
+
+                            <% else %>
+
+                              <!-- customer technician -->
+                              <div class="flex items-start justify-end gap-3">
+
+                                <!-- Message -->
+                                <div class="max-w-[75%]">
+                                  <div class="flex items-center justify-end gap-2 mb-1">
+                                    <% {tanggal, jam} = HelperTask.convert_utc_datetime(message.inserted_at) %>
+                                    <span class="text-xs text-gray-400">
+                                      <%= tanggal %>, <%= jam %>
+                                    </span>
+
+                                    <span class="text-sm font-semibold">
+                                      me
+                                    </span>
+                                  </div>
+
+                                  <div class="bg-blue-500 text-white rounded-2xl rounded-tr-sm px-4 py-3 text-xs">
+                                    <%= message.message %>
+                                  </div>
+                                </div>
+                              </div>
+                            <% end %>
+                          <% end %>
+                        <% end %>
+                      </div>
+
+                      <!---field input message --->
+                        <form phx-submit="send_message">
+                        <div class="flex items-center justify-around gap-3">
+                          <div class="w-full">
+                            <input
+                              name="message"
+                              placeholder="Type your message..."
+                              class="w-full rounded-lg border border-gray-200 bg-gray-50 p-3 text-xs dark:bg-gray-950
+                              focus:border-blue-500 focus:ring-blue-900 focus:outline-none dark:border-blue-900 dark:text-white"
+                              />
+                          </div>
+                          <div>
+                            <button type="submit" class="w-full flex p-2 items-center justify-center gap-2 rounded-md bg-blue-600 text-sm font-semibold text-white hover:bg-blue-700">
+                                <.icon name="hero-paper-airplane" class="-rotate-45 size-5" />
+                            </button>
+                          </div>
+                        </div>
+                      </form>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="">
                   <div class="shadow-xs bg-white dark:bg-gray-900 w-full min-w-0">
                     <div class="w-full bg-gray-40 p-3 font-bold flex items-center gap-1 border-t border-b border-gray-200 dark:bg-gray-950 dark:border-gray-800">
                       <.icon name="hero-paper-clip" class="h-4 w-4" />
@@ -823,7 +936,7 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Detail do
                 </div>
 
                 <div class="relative flex items-center justify-between text-sm rounded-lg bg-white dark:bg-gray-950
-                  border border-gray-100 dark:border-gray-400 shadow-xs py-2 px-4 font-medium">
+                  border border-gray-100 dark:border-gray-400 shadow-xs py-2 px-4">
                   <%= if Enum.any?(@messages, fn msg -> is_nil(msg.read_at) and msg.user_id != @current_user.id end) do %>
                     <div class="absolute top-0 left-0">
                       <span class="relative flex size-3">

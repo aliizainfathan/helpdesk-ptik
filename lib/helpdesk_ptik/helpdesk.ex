@@ -163,12 +163,15 @@ def get_ticket_for_technician(ticket_id, technician_id) do
   |> Repo.one()
   end
 
+
   def get_ticket!(id) do
-    from(c in Category,
-      join: t in Ticket,
+    from(t in Ticket,
+      join: c in Category,
       on: c.id == t.category_id,
       join: u in User,
       on: u.id == t.technician_id,
+      join: requester in User,
+      on: requester.id == t.user_id,
       where: t.id == ^id,
       select: %{
         id: t.id,
@@ -179,16 +182,21 @@ def get_ticket_for_technician(ticket_id, technician_id) do
         priority: t.priority,
         name: c.name,
         name_technician: u.name,
+        name_user: requester.name,
         technician_id: t.technician_id,
         user_id: t.user_id,
         created_at: t.inserted_at,
         photo_key: t.photo_key,
         category_id: t.category_id,
-        photo_name: t.photo_name
+        photo_name: t.photo_name,
+        role_user: requester.role,
+        inserted_at: t.inserted_at,
+        updated_at: t.updated_at
       }
     )
     |> Repo.one()
   end
+
 
   def create_ticket(attrs) do
     today = Date.utc_today()
@@ -225,7 +233,7 @@ def get_ticket_for_technician(ticket_id, technician_id) do
             |> Map.put("response_due_at", DateTime.add(time_now, response_second, :second))
             |> Map.put("resolution_due_at", DateTime.add(time_now, resolution_second, :second))
 
-        ticket =  
+        ticket =
           %Ticket{}
           |> Ticket.changeset(attrs)
           |> Repo.insert!()
