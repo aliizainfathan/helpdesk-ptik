@@ -1,7 +1,6 @@
 defmodule HelpdeskPtik.Helpdesk.TechnisianSkils do
   use Ecto.Schema
-  import Ecto.Changeset
-
+  
   schema "technisian_skils" do
     belongs_to :technisian, HelpdeskPtik.User,
     foreign_key: :technisian_id, references: :id, type: :integer

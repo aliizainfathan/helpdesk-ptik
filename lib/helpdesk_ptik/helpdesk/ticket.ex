@@ -11,8 +11,6 @@ defmodule HelpdeskPtik.Helpdesk.Ticket do
     belongs_to :category, HelpdeskPtik.Helpdesk.Category, foreign_key: :category_id
     belongs_to :user, HelpdeskPtik.Accounts.User
     field :technician_id, :id
-    field :photo_key, :string
-    field :photo_name, :string
     field :read_at, :utc_datetime
     field :archive_at, :utc_datetime
     field :resolution_summary, :string
@@ -22,6 +20,7 @@ defmodule HelpdeskPtik.Helpdesk.Ticket do
     field :resolution_due_at, :utc_datetime
 
     has_many :ticket_messages, HelpdeskPtik.Helpdesk.TicketMessage
+    has_many :ticket_attachments, HelpdeskPtik.Helpdesk.TicketAttachment
     has_many :notification_ticket, HelpdeskPtik.Helpdesk.NotificationTicket
 
     timestamps()
@@ -31,8 +30,8 @@ defmodule HelpdeskPtik.Helpdesk.Ticket do
   @doc false
   def changeset(ticket, attrs) do
     ticket
-    |> cast(attrs, [:ticket_number, :title, :description, :status, :priority, :photo_key,
-      :category_id, :user_id, :technician_id, :read_at, :archive_at, :photo_name, :resolution_summary, :resolved_at,
+    |> cast(attrs, [:ticket_number, :title, :description, :status, :priority,
+      :category_id, :user_id, :technician_id, :read_at, :archive_at, :resolution_summary, :resolved_at,
       :first_response_at, :response_due_at, :resolution_due_at])
     |> validate_required([:ticket_number, :title, :description, :status, :priority, :category_id, :user_id, :technician_id])
     |> validate_inclusion(:status, ["open", "on_progress", "done"])

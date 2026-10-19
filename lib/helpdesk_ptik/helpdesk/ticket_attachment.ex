@@ -1,4 +1,4 @@
-defmodule HelpdeskPtik.TicketAttachment do
+defmodule HelpdeskPtik.Helpdesk.TicketAttachment do
   use Ecto.Schema
   import Ecto.Changeset
 
@@ -7,7 +7,7 @@ defmodule HelpdeskPtik.TicketAttachment do
     field :object_key, :string
     field :mine_type, :string
     field :size, :integer
-    field :ticket_id, :id
+    belongs_to :tickets, HelpdeskPtik.Helpdesk.Ticket, foreign_key: :ticket_id
 
     timestamps(type: :utc_datetime)
   end

@@ -4,7 +4,6 @@ defmodule HelpdeskPtik.Helpdesk do
   """
   import Ecto.Query
   alias HelpdeskPtikWeb.Helper.HelperTask
-  alias GenLSP.Structures.Registration
   alias HelpdeskPtik.EmailVerificationCodes
   alias HelpdeskPtik.RegistrationRequest
   alias HelpdeskPtik.TicketHistory
@@ -17,6 +16,8 @@ defmodule HelpdeskPtik.Helpdesk do
   alias HelpdeskPtik.Helpdesk.TicketMessage
   alias HelpdeskPtik.Helpdesk.NotificationTicket
   alias HelpdeskPtik.Helpdesk.TicketMessage
+  alias HelpdeskPtik.Helpdesk.TicketAttachment
+  alias HelpdeskPtik.Helpdesk.TicketSession
 
   def list_tickets_user(user_id) do
     from(t in Ticket,
@@ -155,9 +156,7 @@ def get_ticket_for_technician(ticket_id, technician_id) do
       technician_id: t.technician_id,
       user_id: t.user_id,
       created_at: t.inserted_at,
-      photo_key: t.photo_key,
       category_id: t.category_id,
-      photo_name: t.photo_name
     }
   )
   |> Repo.one()
@@ -186,12 +185,11 @@ def get_ticket_for_technician(ticket_id, technician_id) do
         technician_id: t.technician_id,
         user_id: t.user_id,
         created_at: t.inserted_at,
-        photo_key: t.photo_key,
         category_id: t.category_id,
-        photo_name: t.photo_name,
         role_user: requester.role,
         inserted_at: t.inserted_at,
-        updated_at: t.updated_at
+        updated_at: t.updated_at,
+        email_user: requester.email
       }
     )
     |> Repo.one()
@@ -662,6 +660,52 @@ end
     on: t.category_id == c.id,
     order_by: [asc: t.inserted_at],
     preload: [:user, :category])
+    |> Repo.all()
+  end
+
+  def insert_attachment(ticket_id, attrs) do
+    attrs =
+      attrs
+        |> Map.put(:ticket_id, ticket_id)
+
+    %TicketAttachment{}
+      |> TicketAttachment.changeset(attrs)
+      |> Repo.insert()
+  end
+
+  def get_attachment_by_id(id) do
+    from(ta in TicketAttachment,
+      where: ta.ticket_id == ^id,
+      select: %{
+        filename: ta.filename,
+        object_key: ta.object_key,
+        mine_type: ta.mine_type,
+        size: ta.size,
+        inserted_at: ta.inserted_at,
+        updated_at: ta.updated_at,
+      })
+      |> Repo.all()
+  end
+
+  def get_ticket_sessions_by_id(id) do
+    from(ts in TicketSession,
+    where: ts.ticket_id == ^id,
+    select: %{
+      ticket_id: ts.ticket_id,
+      technician_id: ts.technician_id,
+      created_by_id: ts.created_by_id,
+      scheduled_at: ts.scheduled_at,
+      duration_minutes: ts.duration_minutes,
+      method: ts.method,
+      location: ts.location,
+      meeting_url: ts.meeting_url,
+      status: ts.status,
+      notes: ts.notes,
+      started_at: ts.started_at,
+      ended_at: ts.ended_at,
+      inserted_at: ts.inserted_at,
+      updated_at: ts.updated_at,
+    })
     |> Repo.all()
   end
 end

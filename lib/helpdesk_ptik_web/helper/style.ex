@@ -56,12 +56,21 @@ defmodule HelpdeskPtikWeb.Helper.Style do
   end
 
     def color_status_registration(status) do
-    case status do
-      "pending" -> "bg-orange-200 text-orange-700"
-      "rejected" -> "bg-red-200 text-red-700"
-      _ -> "bg-green-200 text-green-700"
+      case status do
+        "pending" -> "bg-orange-200 text-orange-700"
+        "rejected" -> "bg-red-200 text-red-700"
+        _ -> "bg-green-200 text-green-700"
+      end
     end
-  end
+
+    def color_status_monitoring(status) do
+      case status do
+        "requested" -> "bg-blue-600 text-blue-400"
+        "accepted" -> "bg-yellow-600 text-yellow-400"
+        "done" -> "bg-green-600 text-green-400"
+        _ -> "bg-gray-600 text-gray-400"
+      end
+    end
 
   def time_ago(datetime) do
     inserted_at = DateTime.from_naive!(datetime, "Etc/UTC")
