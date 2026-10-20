@@ -68,7 +68,7 @@ defmodule HelpdeskPtikWeb.Helper.Style do
         "requested" -> "bg-blue-600 text-blue-400"
         "accepted" -> "bg-yellow-600 text-yellow-400"
         "done" -> "bg-green-600 text-green-400"
-        _ -> "bg-gray-600 text-gray-400"
+        _ -> "bg-gray-600 text-gray-200"
       end
     end
 

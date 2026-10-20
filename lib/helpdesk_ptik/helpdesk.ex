@@ -689,11 +689,14 @@ end
 
   def get_ticket_sessions_by_id(id) do
     from(ts in TicketSession,
+    join: u in User,
+    on: ts.created_by_id == u.id,
     where: ts.ticket_id == ^id,
     select: %{
       ticket_id: ts.ticket_id,
       technician_id: ts.technician_id,
       created_by_id: ts.created_by_id,
+      name_created: u.name,
       scheduled_at: ts.scheduled_at,
       duration_minutes: ts.duration_minutes,
       method: ts.method,
@@ -708,4 +711,20 @@ end
     })
     |> Repo.all()
   end
+
+  def get_history_status_ticket(ticket_id) do
+      from(th in TicketHistories,
+        where: th.ticket_id == ^ticket_id and like(th.description, ^"%update status ticket"),
+        select: %{
+          action: th.action,
+          old_value: th.old_value,
+          new_value: th.new_value,
+          ticket_id: th.ticket_id,
+          user_id: th.user_id,
+          inserted_at: th.inserted_at,
+          description: th.description
+        }
+      )
+      |> Repo.all()
+    end
 end
