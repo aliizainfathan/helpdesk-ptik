@@ -713,18 +713,27 @@ end
   end
 
   def get_history_status_ticket(ticket_id) do
-      from(th in TicketHistories,
-        where: th.ticket_id == ^ticket_id and like(th.description, ^"%update status ticket"),
-        select: %{
-          action: th.action,
-          old_value: th.old_value,
-          new_value: th.new_value,
-          ticket_id: th.ticket_id,
-          user_id: th.user_id,
-          inserted_at: th.inserted_at,
-          description: th.description
-        }
-      )
-      |> Repo.all()
-    end
+    from(th in TicketHistory,
+      where: th.ticket_id == ^ticket_id and ilike(th.description, "%update status ticket%"),
+      order_by: [asc: th.inserted_at],
+      select: %{
+        action: th.action,
+        old_value: th.old_value,
+        new_value: th.new_value,
+        ticket_id: th.ticket_id,
+        user_id: th.user_id,
+        inserted_at: th.inserted_at,
+        description: th.description
+      }
+    )
+    |> Repo.all()
+  end
+
+  def get_some_history_ticket(ticket_id) do
+    from(th in TicketHistory,
+    where: th.ticket_id == ^ticket_id,
+    limit: 5
+  )
+  |> Repo.all()
+  end
 end

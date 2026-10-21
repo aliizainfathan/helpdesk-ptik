@@ -64,7 +64,7 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Detail do
             {:ok, socket
               |> assign(current_user: current_user)
               |> assign(ticket: ticket_query)
-              |> assign(activities: history_ticket)
+              |> assign(log_ticket: history_ticket)
               |> assign(messages: messages)
               |> assign(ticket_id: ticket_id)
               |> assign(message: [])
@@ -83,8 +83,9 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Detail do
               |> assign(:sidebar_collapsed, false)
               |> assign(:ticket_attachment, Helpdesk.get_attachment_by_id(id))
               |> assign(:ticket_sessions, Helpdesk.get_ticket_sessions_by_id(id))
+              |> assign(:history_update_status_ticket, Helpdesk.get_history_status_ticket(id))
               |> allow_upload(:photo,
-                accept: ~w(.jpg .jpeg .png .webp),
+                accept: ~w(.jpg .jpeg .png .webp .pdf .doc .docx .xls .xlsx),
                 max_entries: 1,
                 max_file_size: 10_000_000
               )
@@ -136,11 +137,10 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Detail do
   end
 
   @impl true
-  def handle_event("button_status", %{"value" => value}, socket) do
+  def handle_event("update-status", %{"status" => status}, socket) do
     ticket_id = socket.assigns.ticket_id
     old_status = socket.assigns.ticket.status
     user_id = socket.assigns.ticket.user_id
-    IO.inspect(ticket_id, label: "INI TICKET ID GUYSS=====")
 
     notif_data =
       case old_status do
@@ -148,7 +148,7 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Detail do
           %{
             type: "ticket_status_updated",
             ticket_id: ticket_id,
-            message: "Ticket status updated to #{value}."
+            message: "Ticket status updated to on progress."
           }
 
         "on_progress" ->
@@ -162,11 +162,18 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Detail do
           %{
             type: "ticket_status_updated",
             ticket_id: ticket_id,
-            message: "Ticket status updated to #{value}."
+            message: "Ticket status updated to open."
           }
       end
 
-    case Helpdesk.update_status_ticket(ticket_id, value, socket.assigns.current_user.id) do
+      status =
+        case status do
+          "open" -> "on_progress"
+          "on_progress" -> "done"
+          _ -> "open"
+        end
+
+    case Helpdesk.update_status_ticket(ticket_id, status, socket.assigns.current_user.id) do
       {:ok, _updated_ticket} ->
 
         updated_ticket = Helpdesk.get_ticket_after_update(ticket_id)
@@ -188,11 +195,13 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Detail do
         # read new data ticket
         updated_ticket = Helpdesk.get_ticket!(ticket_id)
         activities = Helpdesk.history_ticket(ticket_id)
+        history_status_ticket = Helpdesk.get_history_status_ticket(ticket_id)
 
         {:noreply,
         socket
         |> assign(:ticket, updated_ticket)
-        |> assign(:activities, activities)
+        |> assign(:log_ticket, activities)
+        |> assign(:history_update_status_ticket, history_status_ticket)
         |> put_flash(:info, "Status ticket berhasil diubah!")}
 
       {:error, changeset} ->
@@ -828,7 +837,14 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Detail do
                           gap-2 hover:bg-blue-100 hover:cursor-pointer dark:bg-blue-950 dark:border-blue-500 dark:text-blue-300
                           hover:dark:bg-blue-900">
                           <.icon name="hero-plus" />
-                          <span>Tambah Lampiran</span>
+                           <label
+                            for={@uploads.photo.ref}
+                            class="hover:cursor-pointer"
+                          >
+                            <span>Tambah lampiran</span>
+                          </label>
+
+                          <.live_file_input upload={@uploads.photo} class="hidden" />
                         </button>
                       </div>
 
@@ -1048,7 +1064,7 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Detail do
                 </div>
               </div>
 
-              <div class="flex-1 min-w-0 grid grid-cols-1 gap-2">
+              <div class="flex-1 min-w-0 flex flex-col gap-2 h-full mb-2">
                 <div class="w-auto px-3 py-2 border border-gray-200 bg-white rounded-md
                   dark:bg-gray-950 dark:border-blue-900">
                   <div class="flex gap-2 text-xs font-semibold items-center justify-start">
@@ -1056,59 +1072,125 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Detail do
                     <span>Tindakan Teknisi</span>
                   </div>
                   <div class="flex flex-col gap-2 text-xs mt-2">
-                    <button class="w-full min-w-0 bg-blue-500 text-white rounded-md
-                      py-1">
+                    <button phx-click="update-status" phx-value-status={"open"} class={[
+                        "w-full min-w-0 bg-blue-500 text-white rounded-md py-1",
+                        if(@ticket.status in ["on_progress", "done"], do: "opacity-50 cursor-not-allowed", else: "hover:bg-blue-600 hover:cursor-pointer")
+                      ]}
+                      disabled={@ticket.status in ["on_progress", "done"]}
+                      >
                       <.icon name="hero-play" class="size-5" />
                       Mulai Penanganan
                     </button>
                     <button class="w-full min-w-0 bg-gray-500 text-white rounded-md
-                      py-1">
+                      py-1 hover:bg-gray-600 hover:cursor-pointer">
                       <.icon name="hero-chat-bubble-left-ellipsis" class="size-5" />
                       Kirim Pesan
                     </button>
                     <button class="w-full min-w-0 bg-gray-500 text-white rounded-md
-                      py-1">
+                      py-1 hover:bg-gray-600 hover:cursor-pointer">
                       <.icon name="hero-calendar-days" class="size-5" />
                       Jadwalkan Pendampingan
                     </button>
                     <button class="w-full min-w-0 bg-gray-500 text-white rounded-md
-                      py-1">
+                      py-1 hover:bg-gray-600 hover:cursor-pointer">
                       <.icon name="hero-pencil-square" class="size-5" />
                       Catat Tindakan
                     </button>
-                    <button class="w-full min-w-0 bg-green-600 text-white rounded-md
-                      py-1">
+                    <button phx-click="update-status" phx-value-status={"on_progress"} class={["w-full min-w-0 bg-green-600 text-white rounded-md
+                      py-1", if(@ticket.status == "done", do: "opacity-50 cursor-not-allowed", else: "hover:bg-green-700 hover:cursor-pointer")]}
+                      disabled={@ticket.status == "done"}
+                      >
                       <.icon name="hero-check-circle" class="size-5" />
                       Tandai Selesai
                     </button>
                   </div>
                 </div>
+
                 <div class="w-auto px-3 py-2 border border-gray-200 bg-white rounded-md
                   dark:bg-gray-950 dark:border-blue-900">
                   <div class="flex gap-2 text-xs font-semibold items-center justify-start">
-                    <.icon name="hero-command-line" class="size-5" />
+                    <.icon name="hero-tag" class="size-5" />
                     <span>Status Ticket</span>
                   </div>
-                    <div class="relative mt-2 mx-4 px-5 py-1">
-                        <div class="absolute top-2 bottom-2 w-1 rounded-full bg-gray-600 left-1"></div>
-                        <div class="absolute rounded-full w-3 h-3 bg-gray-500 left-0 border dark:border-gray-950"></div>
-                        <div class="absolute rounded-full w-3 h-3 bg-gray-500 left-0 top-12 border dark:border-gray-950"></div>
-                        <div class="absolute rounded-full w-3 h-3 bg-gray-500 left-0 top-23 border dark:border-gray-950"></div>
-                        <div class="w-full min-w-0 flex flex-col text-xs  mb-3">
-                          <span>Open</span>
-                          <span>-</span>
-                        </div>
-                        <div class="w-full min-w-0 flex flex-col text-xs  mb-3">
-                          <span>On Progress</span>
-                          <span>-</span>
-                        </div>
-                        <div class="w-full min-w-0 flex flex-col text-xs mb-3">
-                          <span>Done</span>
-                          <span>-</span>
-                        </div>
+                  <div class="relative mt-2 mx-4 px-5 py-1">
+                    <div class="absolute top-2 bottom-4 w-1 rounded-full bg-gray-300 dark:bg-gray-600 left-1"></div>
+                    <div class="w-full min-w-0 flex flex-col text-xs mb-3 gap-1">
+                      <%= if(@history_update_status_ticket == []) do %>
+                        <div class="absolute rounded-full w-3 h-3 bg-blue-500 left-0 border border-white dark:border-gray-950"></div>
+                        <span class="text-blue-500 font-semibold">Open</span>
+                        <% {tanggal, jam} = HelperTask.convert_utc_datetime(@ticket.inserted_at) %>
+                        <span class="text-[10px]"><%= tanggal %>, <%= jam %></span>
+                      <% else %>
+                        <div class="absolute rounded-full w-3 h-3 bg-green-600 left-0 border border-white dark:border-gray-950"></div>
+                        <span class="text-green-600 font-semibold">Open</span>
+                        <% {tanggal, jam} = HelperTask.convert_utc_datetime(@ticket.inserted_at) %>
+                        <span class="text-[10px]"><%= tanggal %>, <%= jam %></span>
+                      <% end %>
                     </div>
+                    <div class="w-full min-w-0 flex flex-col text-xs mb-3 gap-1">
+                      <%= if(@history_update_status_ticket == []) do %>
+                        <div class="absolute rounded-full w-3 h-3 bg-gray-300 dark:bg-gray-500 left-0 top-12.5 border border-white dark:border-gray-950"></div>
+                        <span>On Progress</span>
+                        <span>-</span>
+                      <% else %>
+                          <% history_status_ticket = Enum.find(@history_update_status_ticket, fn ticket -> ticket.old_value == "open" end) %>
+                          <% status_ticket_done = Enum.find(@history_update_status_ticket, fn ticket -> ticket.old_value == "on_progress" end) %>
+                          <%= if(history_status_ticket != nil and status_ticket_done == nil) do %>
+                            <div class="absolute rounded-full w-3 h-3 bg-blue-500 left-0 top-12.5 border border-white dark:border-gray-950"></div>
+                            <span class="text-blue-500 font-semibold">On Progress</span>
+                            <% {tanggal, jam} = HelperTask.convert_utc_datetime(history_status_ticket.inserted_at) %>
+                            <span class="text-[10px]"><%= tanggal %>, <%= jam %></span>
+                          <% else %>
+                            <div class="absolute rounded-full w-3 h-3 bg-green-600 left-0 top-12.5 border border-white dark:border-gray-950"></div>
+                            <span class="text-green-600 font-semibold">On Progress</span>
+                            <% {tanggal, jam} = HelperTask.convert_utc_datetime(history_status_ticket.inserted_at) %>
+                            <span class="text-[10px]"><%= tanggal %>, <%= jam %></span>
+                          <% end %>
+                      <% end %>
+                    </div>
+                    <div class="w-full min-w-0 flex flex-col text-xs  mb-3 gap-1">
+                      <% history_status_ticket = Enum.find(@history_update_status_ticket, fn ticket -> ticket.old_value == "on_progress" end) %>
+                      <%= if(@history_update_status_ticket == [] or history_status_ticket == nil ) do %>
+                        <div class="absolute rounded-full w-3 h-3 bg-gray-300 dark:bg-gray-500 left-0 top-24 border border-white dark:border-gray-950"></div>
+                        <span>Done</span>
+                        <span>-</span>
+                      <% else %>
+                        <% history_status_ticket = Enum.find(@history_update_status_ticket, fn ticket -> ticket.old_value == "on_progress" end) %>
+                        <%= if(history_status_ticket) do %>
+                          <div class="absolute rounded-full w-3 h-3 bg-green-600 left-0 top-24 border border-white dark:border-gray-950"></div>
+                          <span class="text-green-600 font-semibold">Done</span>
+                          <% {tanggal, jam} = HelperTask.convert_utc_datetime(history_status_ticket.inserted_at) %>
+                          <span class="text-[10px]"><%= tanggal %>, <%= jam %></span>
+                        <% end %>
+                      <% end %>
+                    </div>
+                  </div>
                 </div>
-            </div>
+
+                <div class="w-auto border border-gray-200 bg-white rounded-md dark:bg-gray-950 dark:border-blue-900 flex-1
+                  flex flex-col overflow-hidden h-full mb-2">
+                  <div class="w-full min-w-0 px-3 py-2 flex gap-2 font-semibold items-center justify-between border-b border-gray-200 dark:border-blue-900">
+                    <span class="text-gray-800 dark:text-gray-200 text-xs">Ticket Activity Log</span>
+                    <button type="button" phx-click="view-all-activities" class="text-blue-600 hover:text-blue-500 dark:text-blue-400 dark:hover:text-blue-300 text-right cursor-pointer
+                       text-[10px] hover:underline">
+                      Lihat Semua
+                    </button>
+                  </div>
+
+                  <div class="px-3 py-2 text-xs text-gray-600 dark:text-gray-400">
+                    <%= for(history <- @log_ticket) do %>
+                    <div class="flex items-start gap-2">
+                      <span class="size-1.5 mt-1 rounded-full bg-blue-500 shrink-0"></span>
+                      <div class="text-wrap">
+                        <p class="font-medium text-gray-700 dark:text-gray-300"><%= history.description %></p>
+                        <% {tanggal, jam} = HelperTask.convert_utc_datetime(history.inserted_at) %>
+                        <span class="text-[10px] text-gray-400"><%= tanggal %>, <%= jam %></span>
+                      </div>
+                    </div>
+                    <% end %>
+                  </div>
+                </div>
+              </div>
             </div>
           </main>
         </div>

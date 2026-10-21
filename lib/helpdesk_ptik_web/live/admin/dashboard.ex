@@ -1,5 +1,4 @@
 defmodule HelpdeskPtikWeb.Live.Admin.Dashboard do
-  alias HelpdeskPtikWeb.Live.Admin.Dashboard
   alias HelpdeskPtik.Accounts
   use HelpdeskPtikWeb, :live_view
   alias HelpdeskPtik.Helpdesk
