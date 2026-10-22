@@ -81,11 +81,11 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Detail do
               |> assign(:show_modal_communication, false)
               |> assign(:show_modal_done_status, false)
               |> assign(:sidebar_collapsed, false)
-              |> assign(:ticket_attachment, Helpdesk.get_attachment_by_id(id))
+              |> assign(:ticket_attachments, Helpdesk.get_attachment_by_id(id))
               |> assign(:ticket_sessions, Helpdesk.get_ticket_sessions_by_id(id))
               |> assign(:history_update_status_ticket, Helpdesk.get_history_status_ticket(id))
-              |> allow_upload(:photo,
-                accept: ~w(.jpg .jpeg .png .webp .pdf .doc .docx .xls .xlsx),
+              |> allow_upload(:attachments,
+                accept: ~w(.jpg .jpeg .png .pdf .doc .docx .xls .xlsx),
                 max_entries: 1,
                 max_file_size: 10_000_000
               )
@@ -218,6 +218,61 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Detail do
   end
 
   @impl true
+  def handle_event("upload-attachment", _params, socket) do
+    ticket_id = socket.assigns.ticket.id
+    entries = socket.assigns.uploads.attachments.entries
+
+    if Enum.any?(entries, & &1.done?) do
+      consume_upload =
+      consume_uploaded_entries(socket, :attachments, fn %{path: path}, entry ->
+        extension = Path.extname(entry.client_name)
+        filename = "#{Ecto.UUID.generate()}#{extension}"
+        object_key = "tickets/#{ticket_id}/attachment/#{filename}"
+
+        case Minio.upload(path, object_key) do
+          {:ok, _response} ->
+            case Helpdesk.insert_attachment(ticket_id, %{filename: entry.client_name, object_key: object_key,
+              mine_type: entry.client_type, size: entry.client_size}) do
+              {:ok, attachment} ->
+                data_log_ticket = %{
+                  action: "technician",
+                  old_value: "-",
+                  new_value: "-",
+                  ticket_id: ticket_id,
+                  user_id: socket.assigns.ticket.technician_id,
+                  description: "Mengupload lampiran tiket."
+                }
+
+                case Helpdesk.insert_log_activities_ticket(data_log_ticket) do
+                  {:ok, _log} ->
+                    {:ok, attachment}
+
+                  {:error, changeset} ->
+                    IO.inspect(changeset.errors, label: "Insert history error.")
+                    {:ok, attachment}
+                end
+              {:error, changeset} ->
+                {:postpone, changeset}
+              end
+          {:error, reason} -> {:noreply, socket
+              |> put_flash(:error, reason)}
+        end
+      end)
+
+      case consume_upload do
+        [_ | _] ->
+          {:noreply, socket
+            |> assign(:log_ticket, Helpdesk.history_ticket(ticket_id))
+            |> assign(:ticket_attachments, Helpdesk.get_attachment_by_id(ticket_id))
+            |> put_flash(:info, "Berhasil upload lampiran ticket.")
+          }
+        [] ->
+          {:noreply, socket}
+      end
+    end
+  end
+
+  @impl true
   def handle_event("edit_ticket", params, socket) do
     user_id = socket.assigns.ticket.user_id
 
@@ -258,7 +313,7 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Detail do
         IO.inspect(entries, label: "SUDAH MASUK KE CONSUME DAN INI NAMA CLIENTNYA")
 
         if Enum.any?(entries, & &1.done?) do
-          consume_uploaded_entries(socket, :photo, fn %{path: path}, entry ->
+          consume_uploaded_entries(socket, :attachments, fn %{path: path}, entry ->
             extension = Path.extname(entry.client_name)
             filename = "#{Ecto.UUID.generate()}#{extension}"
             object_key = "tickets/#{ticket.id}/#{filename}"
@@ -313,7 +368,7 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Detail do
   def handle_event("reset-photo", %{"ref" => ref}, socket) do
     {:noreply,
       socket
-        |> cancel_upload(:photo, ref)
+        |> cancel_upload(:attachments, ref)
     }
   end
 
@@ -827,40 +882,147 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Detail do
                     </div>
 
                     <!-- Attachment -->
-                    <div class="w-full rounded-md bg-white border border-gray-200 mt-2 dark:bg-gray-950 dark:border-blue-900">
-                      <div class="inset-x-0 px-4 pt-3 flex justify-between items-center mb-4">
+                    <div class="w-full rounded-md bg-white border border-gray-200 mt-2 dark:bg-gray-950 dark:border-blue-900 pb-3">
+                      <form
+                        phx-submit="upload-attachment"
+                        phx-change="validate"
+                        phx-submit="save"
+                      >
+                      <div class="inset-x-0 px-4 pt-3 flex justify-between items-center mb-3">
                         <div class="text-xs font-semibold flex items-end justify-center gap-1">
                           <.icon name="hero-document-text" class="size-5" />
                           <span>Dokumen & Lampiran</span>
                         </div>
-                        <button class="min-w-0 text-xs bg-blue-50 border border-blue-500 rounded-md mt-2 py-2 px-3
-                          gap-2 hover:bg-blue-100 hover:cursor-pointer dark:bg-blue-950 dark:border-blue-500 dark:text-blue-300
-                          hover:dark:bg-blue-900">
-                          <.icon name="hero-plus" />
-                           <label
-                            for={@uploads.photo.ref}
-                            class="hover:cursor-pointer"
-                          >
-                            <span>Tambah lampiran</span>
-                          </label>
 
-                          <.live_file_input upload={@uploads.photo} class="hidden" />
-                        </button>
+                        <div class="relative">
+
+                            <label
+                              for="photo-upload-input"
+                              class="inline-flex items-center gap-2 cursor-pointer
+                                    text-xs bg-blue-50 border border-blue-500
+                                    rounded-md mt-2 py-2 px-3 hover:bg-blue-100
+                                    dark:bg-blue-950 dark:border-blue-500
+                                    dark:text-blue-300 dark:hover:bg-blue-900"
+                            >
+                              <.icon name="hero-plus" class="size-4" />
+                              <span>Tambah lampiran</span>
+                            </label>
+
+                            <.live_file_input
+                              upload={@uploads.attachments}
+                              id="photo-upload-input"
+                              class="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+                            />
+
+                        </div>
                       </div>
 
-                      <%= if (@ticket_attachment == []) do %>
-                        <div class="flex gap-1 items-center justify-center px-4 py-3 mx-4 my-2 bg-gray-100 rounded-md
+                      <%= if(@uploads.attachments.entries != []) do %>
+                        <%= for entry <- @uploads.attachments.entries do %>
+                        <div class="flex min-w-0 gap-4 border border-gray-200 rounded-md mx-4 px-3 py-2 w-auto items-stretch item-center justify-between
+                          dark:border-blue-900 dark:text-blue-500">
+                          <div class="flex gap-2">
+                            <div class="self-stretch flex items-start bg-blue-200 rounded-md h-fit w-fit p-1 text-blue-500">
+                              <.icon name="hero-photo" class="size-5" />
+                            </div>
+
+                            <div class="text-xs flex flex-col gap-2 flex-1 items-start justify-start">
+                              <span><%= entry.client_name %></span>
+                              <span><%= Float.round(entry.client_size / 1_000_000, 2)%> MB</span>
+                            </div>
+                          </div>
+
+                          <div class="flex self-stretch justify-between items-start gap-1">
+                            <button type="submit" class="w-auto rounded-md text-xs flex items-start
+                              px-2 py-1 text-blue-500 bg-blue-50 border border-blue-500 hover:cursor-pointer
+                              dark:bg-gray-950">
+                              Upload
+                            </button>
+                            <button
+                              type="button"
+                              phx-click="reset-photo"
+                              phx-value-ref={entry.ref}
+                              class="flex items-start hover:cursor-pointer
+                              hover:bg-gray-100 rounded-md p-1 w-fit h-fit"
+                            >
+                              <.icon name="hero-x-mark" class="size-4" />
+                            </button>
+                          </div>
+                        </div>
+                        <% end %>
+                      <% end %>
+                    </form>
+                      <%= if (@ticket_attachments == []) do %>
+                        <div class="flex flex-col gap-1 items-center justify-center px-4 py-3 mx-4 my-2 bg-gray-100 rounded-md
                           border border-gray-100
                           dark:bg-gray-950 dark:border-blue-900">
-                          <.icon name="hero-no-symbol" class="size-5 bg-gray-400 "/>
+                          <.icon name="hero-square-2-stack" class="size-7 bg-gray-400 "/>
                           <p class="text-xs text-gray-500">
                             Belum ada lampiran
                           </p>
+                          <p class="text-[10px] text-gray-500">
+                            JPG, PNG, PDF, DOCX, XLSX · Maks. 10 MB
+                          </p>
                         </div>
                       <% else %>
-                          halo
-                      <% end %>
+                        <div class="grid grid-cols-1 sm:grid-cols-2">
+                        <%= for attachment <- @ticket_attachments do %>
+                          <div
+                            class="flex min-w-0 items-center justify-between gap-3
+                                  rounded-lg border border-blue-200 bg-white
+                                  mx-4 px-3 py-2
+                                  dark:border-blue-900 dark:bg-gray-900"
+                          >
+                            <div class="flex min-w-0 flex-1 items-center gap-3">
+                              <div
+                                class="flex size-11 shrink-0 items-center justify-center
+                                      rounded-lg bg-blue-100 text-blue-600
+                                      dark:bg-blue-950 dark:text-blue-400"
+                              >
+                                <.icon name="hero-photo" class="size-6" />
+                              </div>
 
+                              <div class="flex min-w-0 flex-1 flex-col gap-1">
+                                <span class="truncate text-xs font-medium text-gray-800 dark:text-gray-100">
+                                  <%= attachment.filename %>
+                                </span>
+
+                                <span class="text-xs text-gray-500 dark:text-gray-400">
+                                  <%= Float.round(attachment.size / 1_000_000, 2) %> MB
+                                </span>
+                              </div>
+                            </div>
+
+                            <div class="flex shrink-0 items-center gap-1">
+                              <button
+                                type="button"
+                                phx-click="detail-photo"
+                                phx-value-url={Minio.url(attachment.object_key)}
+                                aria-label="Lihat lampiran"
+                                class="flex size-9 items-center justify-center rounded-md
+                                      text-gray-500 transition
+                                      hover:bg-blue-50 hover:text-blue-600
+                                      dark:hover:bg-gray-800 dark:hover:text-blue-400"
+                              >
+                                <.icon name="hero-eye" class="size-5" />
+                              </button>
+
+                              <button
+                                type="button"
+                                phx-click="reset-photo"
+                                aria-label="Hapus lampiran"
+                                class="flex size-9 items-center justify-center rounded-md
+                                      text-gray-500 transition
+                                      hover:bg-red-50 hover:text-red-600
+                                      dark:hover:bg-red-950 dark:hover:text-red-400"
+                              >
+                                <.icon name="hero-x-mark" class="size-5" />
+                              </button>
+                            </div>
+                          </div>
+                        <% end %>
+                        </div>
+                      <% end %>
                     </div>
                   </div>
 

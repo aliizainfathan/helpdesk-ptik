@@ -15,7 +15,7 @@ defmodule HelpdeskPtik.Helpdesk.TicketAttachment do
   @doc false
   def changeset(ticket_attachment, attrs) do
     ticket_attachment
-    |> cast(attrs, [:filename, :object_key, :mine_type, :size])
-    |> validate_required([:filename, :object_key, :mine_type, :size])
+    |> cast(attrs, [:filename, :object_key, :mine_type, :size, :ticket_id])
+    |> validate_required([:filename, :object_key, :mine_type, :size, :ticket_id])
   end
 end
