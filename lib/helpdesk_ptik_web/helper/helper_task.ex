@@ -85,4 +85,16 @@ defmodule HelpdeskPtikWeb.Helper.HelperTask do
     _ -> {2 * 60 * 60, 48 * 60 * 60}
   end
 end
+
+  def extension_file(exc) do
+    slice = String.split(exc, "/")
+    String.upcase(Enum.at(slice, 1))
+  end
+
+  def type_file(file) do
+    file
+      |> String.split("/")
+      |> Enum.at(0)
+
+  end
 end

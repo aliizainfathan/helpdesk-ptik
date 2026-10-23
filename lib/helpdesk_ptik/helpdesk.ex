@@ -736,4 +736,10 @@ end
   )
   |> Repo.all()
   end
+
+  def delete_attachment(object_key) do
+    from(ta in TicketAttachment,
+    where: ta.object_key == ^object_key)
+    |> Repo.delete_all()
+  end
 end

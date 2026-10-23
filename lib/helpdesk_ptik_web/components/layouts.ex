@@ -2290,4 +2290,29 @@ defmodule HelpdeskPtikWeb.Layouts do
     """
   end
 
+  def modal_delete_attachment(assigns) do
+    ~H"""
+      <%= if @show_modal_delete_attachment do %>
+        <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-6">
+          <div class="relative w-full max-w-md overflow-hidden
+               rounded-lg bg-white shadow-2xl
+               dark:bg-gray-900 flex justify-center p-6">
+            <div class="bg-white flex flex-col justify-center items-center gap-2 dark:bg-gray-900">
+              <div class="flex size-14 justify-center shrink-0 items-center bg-red-200 rounded-full">
+                <.icon name="hero-trash" class="text-red-500 size-13" />
+              </div>
+
+              <p class="font-bold text-lg">Peringatan Hapus!</p>
+              <p class="text-sm text-left">Apakah kamu yakin akan menghapus lampiran "<span class="font-semibold"><%= @attachment_data["filename"] %>"</span>, tindakan tidak bisa dibatalkan.</p>
+              <div class="w-full gap-2 flex justify-center">
+                <button type="button" phx-click="cancel-delete-attachment" class="flex-1 bg-gray-100 rounded-sm shadow-md p-2 hover:bg-gray-200 dark:bg-gray-800 dark:hover:bg-gray-700">Cancel</button>
+                <button type="button" phx-click="confirm-delete-attachment" class="flex-1 bg-red-400 rounded-sm shadow-md p-2 hover:bg-red-500">Yes</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      <% end %>
+    """
+  end
+
 end

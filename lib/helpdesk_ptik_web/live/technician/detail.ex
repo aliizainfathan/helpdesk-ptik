@@ -84,6 +84,8 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Detail do
               |> assign(:ticket_attachments, Helpdesk.get_attachment_by_id(id))
               |> assign(:ticket_sessions, Helpdesk.get_ticket_sessions_by_id(id))
               |> assign(:history_update_status_ticket, Helpdesk.get_history_status_ticket(id))
+              |> assign(:show_modal_delete_attachment, false)
+              |> assign(:attachment_data, nil)
               |> allow_upload(:attachments,
                 accept: ~w(.jpg .jpeg .png .pdf .doc .docx .xls .xlsx),
                 max_entries: 1,
@@ -607,6 +609,48 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Detail do
   end
 
   @impl true
+  def handle_event("delete-attachment",
+      %{"url" => _url, "filename" => _filename} = attrs, socket) do
+    {:noreply,
+        socket
+          |> assign(:attachment_data, attrs)
+          |> assign(:show_modal_delete_attachment, true)
+    }
+  end
+
+  @impl true
+  def handle_event("confirm-delete-attachment", _payload, socket) do
+    object_key = socket.assigns.attachment_data["url"]
+    case Minio.delete_file(object_key) do
+      {:ok, _file} ->
+        case Helpdesk.delete_attachment(object_key) do
+          {_count, nil} ->
+            {:noreply,
+              socket
+                |> assign(:ticket_attachments, Helpdesk.get_attachment_by_id(socket.assigns.ticket.id))
+                |> assign(:show_modal_delete_attachment, false)
+                |> put_flash(:info, "Berhasil menghapus lampiran.")
+            }
+          {:error, changeset} -> {:error, changeset}
+        end
+      {:error, reason} ->
+        {:noreply,
+          socket
+            |> put_flash(:error, reason)
+        }
+    end
+  end
+
+  @impl true
+  def handle_event("cancel-delete-attachment", _, socket) do
+    {:noreply,
+      socket
+        |> assign(:attachment_data, nil)
+        |> assign(:show_modal_delete_attachment, false)
+    }
+  end
+
+  @impl true
   def handle_info({:new_message, message}, socket) do
     message = Repo.preload(message, :user)
     {:noreply, update(socket, :messages, fn messages ->
@@ -882,145 +926,159 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Detail do
                     </div>
 
                     <!-- Attachment -->
-                    <div class="w-full rounded-md bg-white border border-gray-200 mt-2 dark:bg-gray-950 dark:border-blue-900 pb-3">
+                    <div class="w-full min-w-0 mt-2 rounded-md border border-gray-200 bg-white pb-4 dark:border-blue-900 dark:bg-gray-950">
                       <form
                         phx-submit="upload-attachment"
                         phx-change="validate"
                         phx-submit="save"
                       >
-                      <div class="inset-x-0 px-4 pt-3 flex justify-between items-center mb-3">
-                        <div class="text-xs font-semibold flex items-end justify-center gap-1">
-                          <.icon name="hero-document-text" class="size-5" />
-                          <span>Dokumen & Lampiran</span>
+                      <div class="mb-4 flex flex-col gap-3 px-4 pt-4 sm:flex-row sm:items-center sm:justify-between">
+                        <div class="flex min-w-0 items-center gap-2">
+                          <.icon name="hero-document-text" class="size-5 shrink-0 text-gray-800 dark:text-gray-100" />
+                          <span class="text-xs font-semibold text-gray-900 dark:text-gray-100">
+                            Dokumen & Lampiran
+                          </span>
                         </div>
+                        <div class="relative w-full sm:w-auto">
+                          <label
+                            for="photo-upload-input"
+                            class="flex w-full cursor-pointer items-center justify-center gap-2 rounded-md border border-blue-500 bg-blue-50 px-3 py-2 text-xs
+                             text-blue-700 transition hover:bg-blue-100 sm:w-auto dark:border-blue-500 dark:bg-blue-950 dark:text-blue-300 dark:hover:bg-blue-900"
+                          >
+                            <.icon name="hero-plus" class="size-4 shrink-0" />
+                            <span>Tambah lampiran</span>
+                          </label>
 
-                        <div class="relative">
-
-                            <label
-                              for="photo-upload-input"
-                              class="inline-flex items-center gap-2 cursor-pointer
-                                    text-xs bg-blue-50 border border-blue-500
-                                    rounded-md mt-2 py-2 px-3 hover:bg-blue-100
-                                    dark:bg-blue-950 dark:border-blue-500
-                                    dark:text-blue-300 dark:hover:bg-blue-900"
-                            >
-                              <.icon name="hero-plus" class="size-4" />
-                              <span>Tambah lampiran</span>
-                            </label>
-
-                            <.live_file_input
-                              upload={@uploads.attachments}
-                              id="photo-upload-input"
-                              class="absolute inset-0 h-full w-full cursor-pointer opacity-0"
-                            />
-
+                          <.live_file_input
+                            upload={@uploads.attachments}
+                            id="photo-upload-input"
+                            class="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+                          />
                         </div>
                       </div>
 
-                      <%= if(@uploads.attachments.entries != []) do %>
-                        <%= for entry <- @uploads.attachments.entries do %>
-                        <div class="flex min-w-0 gap-4 border border-gray-200 rounded-md mx-4 px-3 py-2 w-auto items-stretch item-center justify-between
-                          dark:border-blue-900 dark:text-blue-500">
-                          <div class="flex gap-2">
-                            <div class="self-stretch flex items-start bg-blue-200 rounded-md h-fit w-fit p-1 text-blue-500">
-                              <.icon name="hero-photo" class="size-5" />
-                            </div>
+                      <%!-- Daftar file yang belum diunggah --%>
+                      <%= if @uploads.attachments.entries != [] do %>
+                        <div class="mb-4 grid grid-cols-1 gap-2 px-4 sm:grid-cols-2">
+                          <%= for entry <- @uploads.attachments.entries do %>
+                            <div class="flex min-w-0 items-center gap-2 rounded-lg border border-blue-200 bg-blue-50 p-2 dark:border-blue-900 dark:bg-gray-900">
 
-                            <div class="text-xs flex flex-col gap-2 flex-1 items-start justify-start">
-                              <span><%= entry.client_name %></span>
-                              <span><%= Float.round(entry.client_size / 1_000_000, 2)%> MB</span>
-                            </div>
-                          </div>
+                              <div class="flex size-10 shrink-0 items-center justify-center rounded-md bg-blue-100 text-blue-600 dark:bg-blue-950 dark:text-blue-400">
+                                <.icon name="hero-document" class="size-5" />
+                              </div>
 
-                          <div class="flex self-stretch justify-between items-start gap-1">
-                            <button type="submit" class="w-auto rounded-md text-xs flex items-start
-                              px-2 py-1 text-blue-500 bg-blue-50 border border-blue-500 hover:cursor-pointer
-                              dark:bg-gray-950">
-                              Upload
-                            </button>
-                            <button
-                              type="button"
-                              phx-click="reset-photo"
-                              phx-value-ref={entry.ref}
-                              class="flex items-start hover:cursor-pointer
-                              hover:bg-gray-100 rounded-md p-1 w-fit h-fit"
-                            >
-                              <.icon name="hero-x-mark" class="size-4" />
-                            </button>
-                          </div>
+                              <div class="min-w-0 flex-1">
+                                <p class="truncate text-xs font-medium text-gray-800 dark:text-gray-100" title={entry.client_name}>
+                                  <%= entry.client_name %>
+                                </p>
+                                <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                                  <%= Float.round(entry.client_size / 1_000_000, 2) %> MB
+                                </p>
+                              </div>
+
+                              <div class="flex shrink-0 items-center gap-1">
+                                <button
+                                  type="submit"
+                                  class="flex size-8 items-center justify-center rounded-md text-blue-600 transition hover:bg-blue-100 dark:hover:bg-blue-900"
+                                  aria-label="Upload lampiran"
+                                >
+                                  <.icon name="hero-arrow-up-tray" class="size-4" />
+                                </button>
+
+                                <button
+                                  type="button"
+                                  phx-click="reset-photo"
+                                  phx-value-ref={entry.ref}
+                                  class="flex size-8 items-center justify-center rounded-md text-gray-500 transition hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950"
+                                  aria-label="Batalkan lampiran"
+                                >
+                                  <.icon name="hero-x-mark" class="size-4" />
+                                </button>
+                              </div>
+                            </div>
+                          <% end %>
                         </div>
-                        <% end %>
                       <% end %>
-                    </form>
-                      <%= if (@ticket_attachments == []) do %>
-                        <div class="flex flex-col gap-1 items-center justify-center px-4 py-3 mx-4 my-2 bg-gray-100 rounded-md
-                          border border-gray-100
-                          dark:bg-gray-950 dark:border-blue-900">
-                          <.icon name="hero-square-2-stack" class="size-7 bg-gray-400 "/>
-                          <p class="text-xs text-gray-500">
+                      </form>
+
+                      <%= if @ticket_attachments == [] do %>
+                        <div class="mx-4 flex flex-col items-center justify-center gap-2 rounded-md border border-gray-200 bg-gray-50 px-3 py-6 text-center dark:border-blue-900 dark:bg-gray-900">
+                          <.icon name="hero-square-2-stack" class="size-7 text-gray-400" />
+                          <p class="text-xs text-gray-500 dark:text-gray-400">
                             Belum ada lampiran
                           </p>
-                          <p class="text-[10px] text-gray-500">
+                          <p class="text-[10px] text-gray-400 dark:text-gray-500">
                             JPG, PNG, PDF, DOCX, XLSX · Maks. 10 MB
                           </p>
                         </div>
                       <% else %>
-                        <div class="grid grid-cols-1 sm:grid-cols-2">
-                        <%= for attachment <- @ticket_attachments do %>
-                          <div
-                            class="flex min-w-0 items-center justify-between gap-3
-                                  rounded-lg border border-blue-200 bg-white
-                                  mx-4 px-3 py-2
-                                  dark:border-blue-900 dark:bg-gray-900"
-                          >
-                            <div class="flex min-w-0 flex-1 items-center gap-3">
-                              <div
-                                class="flex size-11 shrink-0 items-center justify-center
-                                      rounded-lg bg-blue-100 text-blue-600
-                                      dark:bg-blue-950 dark:text-blue-400"
-                              >
-                                <.icon name="hero-photo" class="size-6" />
+                        <div class="grid min-w-0 grid-cols-1 gap-3 px-4 sm:grid-cols-2">
+                          <%= for attachment <- @ticket_attachments do %>
+                            <div class={[
+                              "flex min-w-0 max-w-full items-center gap-2 rounded-lg border p-2 sm:gap-3",
+                              Style.style_attachment(attachment.mine_type)
+                            ]}>
+                              <div class={[
+                                "flex size-10 shrink-0 items-center justify-center rounded-md",
+                                Style.style_attachment(attachment.mine_type)
+                              ]}>
+                                <.icon
+                                  name={Style.icon_attachment(attachment.mine_type)}
+                                  class="size-5"
+                                />
                               </div>
 
-                              <div class="flex min-w-0 flex-1 flex-col gap-1">
-                                <span class="truncate text-xs font-medium text-gray-800 dark:text-gray-100">
+                              <div class="min-w-0 flex-1">
+                                <p
+                                  class="truncate text-xs font-medium text-gray-800 dark:text-gray-100"
+                                  title={attachment.filename}
+                                >
                                   <%= attachment.filename %>
-                                </span>
+                                </p>
 
-                                <span class="text-xs text-gray-500 dark:text-gray-400">
+                                <p class="mt-1 truncate text-xs text-gray-500 dark:text-gray-400">
+                                  <%= HelperTask.extension_file(attachment.mine_type) %>
+                                  <span class="mx-1">·</span>
                                   <%= Float.round(attachment.size / 1_000_000, 2) %> MB
-                                </span>
+                                </p>
+                              </div>
+
+                              <div class="flex shrink-0 items-center gap-0.5">
+                                <%= if HelperTask.type_file(attachment.mine_type) == "image" do %>
+                                  <button
+                                    type="button"
+                                    phx-click="detail-photo"
+                                    phx-value-url={Minio.url(attachment.object_key)}
+                                    aria-label="Lihat lampiran"
+                                    class="flex size-8 items-center justify-center rounded-md text-gray-500 transition hover:bg-blue-100 hover:text-blue-600 dark:hover:bg-gray-800 dark:hover:text-blue-400"
+                                  >
+                                    <.icon name="hero-eye" class="size-4" />
+                                  </button>
+                                <% else %>
+                                  <a
+                                    href={Minio.url(attachment.object_key)}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    aria-label="Lihat lampiran"
+                                    class="flex size-8 items-center justify-center rounded-md text-gray-500 transition hover:bg-blue-100 hover:text-blue-600 dark:hover:bg-gray-800 dark:hover:text-blue-400"
+                                  >
+                                    <.icon name="hero-arrow-down-on-square" class="size-4" />
+                                  </a>
+                                <% end %>
+
+                                <button
+                                  type="button"
+                                  phx-click="delete-attachment"
+                                  phx-value-url={attachment.object_key}
+                                  phx-value-filename={attachment.filename}
+                                  aria-label="Hapus lampiran"
+                                  class="flex size-8 items-center justify-center rounded-md text-gray-500 transition hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950 dark:hover:text-red-400"
+                                >
+                                  <.icon name="hero-x-mark" class="size-4" />
+                                </button>
                               </div>
                             </div>
-
-                            <div class="flex shrink-0 items-center gap-1">
-                              <button
-                                type="button"
-                                phx-click="detail-photo"
-                                phx-value-url={Minio.url(attachment.object_key)}
-                                aria-label="Lihat lampiran"
-                                class="flex size-9 items-center justify-center rounded-md
-                                      text-gray-500 transition
-                                      hover:bg-blue-50 hover:text-blue-600
-                                      dark:hover:bg-gray-800 dark:hover:text-blue-400"
-                              >
-                                <.icon name="hero-eye" class="size-5" />
-                              </button>
-
-                              <button
-                                type="button"
-                                phx-click="reset-photo"
-                                aria-label="Hapus lampiran"
-                                class="flex size-9 items-center justify-center rounded-md
-                                      text-gray-500 transition
-                                      hover:bg-red-50 hover:text-red-600
-                                      dark:hover:bg-red-950 dark:hover:text-red-400"
-                              >
-                                <.icon name="hero-x-mark" class="size-5" />
-                              </button>
-                            </div>
-                          </div>
-                        <% end %>
+                          <% end %>
                         </div>
                       <% end %>
                     </div>
@@ -1386,6 +1444,7 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Detail do
       <Layouts.modal_edit_ticket show_modal_edit={@show_modal_edit} edit_ticket_data={@edit_ticket_data} uploads={@uploads} />
       <Layouts.modal_done_status show_modal_done_status={@show_modal_done_status} ticket_id={@ticket_id} ticket={@ticket} />
       <Layouts.flash_group flash={@flash} />
+      <Layouts.modal_delete_attachment show_modal_delete_attachment={@show_modal_delete_attachment} attachment_data={@attachment_data} />
     """
   end
 end

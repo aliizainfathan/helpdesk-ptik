@@ -1,4 +1,5 @@
 defmodule HelpdeskPtikWeb.Helper.Style do
+alias HelpdeskPtikWeb.Helper.HelperTask
 
   def notification_bg_color(type_notification) do
     case type_notification do
@@ -71,6 +72,26 @@ defmodule HelpdeskPtikWeb.Helper.Style do
         _ -> "bg-gray-600 text-gray-200"
       end
     end
+
+  def icon_attachment(attachment) do
+    type_file = HelperTask.type_file(attachment)
+
+    case type_file do
+      "application" -> "hero-document"
+      "image" -> "hero-photo"
+      _ -> "hero-x-circle"
+    end
+  end
+
+  def style_attachment(attachment) do
+    type_file = HelperTask.type_file(attachment)
+
+    case type_file do
+      "application" -> "bg-yellow-100 text-yellow-600 dark:bg-orange-950 dark:text-orange-400"
+      "image" -> "bg-blue-100 text-blue-600 dark:bg-blue-950 dark:text-blue-400"
+      _ -> "bg-gray-100 text-gray-600 dark:bg-gray-950 dark:text-gray-400"
+    end
+  end
 
   def time_ago(datetime) do
     inserted_at = DateTime.from_naive!(datetime, "Etc/UTC")
