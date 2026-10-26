@@ -314,7 +314,8 @@ def get_ticket_for_technician(ticket_id, technician_id) do
 
  def history_ticket(id) do
   from(th in TicketHistory,
-    where: th.ticket_id == ^id
+    where: th.ticket_id == ^id,
+    limit: 5
   )
   |> Repo.all()
   end
@@ -737,9 +738,60 @@ end
   |> Repo.all()
   end
 
-  def delete_attachment(object_key) do
-    from(ta in TicketAttachment,
-    where: ta.object_key == ^object_key)
-    |> Repo.delete_all()
+  def delete_attachment(object_key, current_user, ticket_id) do
+    Repo.transaction(fn ->
+      {deleted_count, _} =
+        from(ta in TicketAttachment,
+          where: ta.object_key == ^object_key
+        )
+        |> Repo.delete_all()
+
+      if deleted_count == 0 do
+        Repo.rollback(:attachment_not_found)
+      end
+
+      history_attrs =
+        case current_user.role do
+          "technician" ->
+            %{
+              action: "technician",
+              old_value: "-",
+              new_value: "-",
+              user_id: current_user.id,
+              description: "Menghapus lampiran ticket"
+            }
+          "user" ->
+             %{
+              action: "user",
+              old_value: "-",
+              new_value: "-",
+              user_id: current_user.id,
+              description: "Menghapus lampiran ticket"
+            }
+          _ ->
+            %{
+              action: "admin",
+              old_value: "-",
+              new_value: "-",
+              user_id: current_user.id,
+              description: "Menghapus lampiran ticket"
+            }
+        end
+
+
+        history =
+          case add_history_ticket(ticket_id, history_attrs) do
+            {:ok, history} ->
+              history
+
+            {:error, changeset} ->
+              Repo.rollback(changeset)
+          end
+
+      %{
+        deleted_count: deleted_count,
+        history: history
+      }
+    end)
   end
 end

@@ -86,6 +86,8 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Detail do
               |> assign(:history_update_status_ticket, Helpdesk.get_history_status_ticket(id))
               |> assign(:show_modal_delete_attachment, false)
               |> assign(:attachment_data, nil)
+              |> assign(:communication_tab_focus, false)
+              |> assign(:mentoring_tab_focus, true)
               |> allow_upload(:attachments,
                 accept: ~w(.jpg .jpeg .png .pdf .doc .docx .xls .xlsx),
                 max_entries: 1,
@@ -623,8 +625,8 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Detail do
     object_key = socket.assigns.attachment_data["url"]
     case Minio.delete_file(object_key) do
       {:ok, _file} ->
-        case Helpdesk.delete_attachment(object_key) do
-          {_count, nil} ->
+        case Helpdesk.delete_attachment(object_key, socket.assigns.current_user, socket.assigns.ticket.id) do
+          {:ok, %{deleted_count: _deleted_count, history: _history}} ->
             {:noreply,
               socket
                 |> assign(:ticket_attachments, Helpdesk.get_attachment_by_id(socket.assigns.ticket.id))
@@ -647,6 +649,24 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Detail do
       socket
         |> assign(:attachment_data, nil)
         |> assign(:show_modal_delete_attachment, false)
+    }
+  end
+
+  @impl true
+  def handle_event("communication-card-button", _, socket) do
+    {:noreply,
+      socket
+      |> assign(:communication_tab_focus, true)
+      |> assign(:mentoring_tab_focus, false)
+    }
+  end
+
+  @impl true
+  def handle_event("mentoring-card-button", _, socket) do
+    {:noreply,
+      socket
+      |> assign(:communication_tab_focus, false)
+      |> assign(:mentoring_tab_focus, true)
     }
   end
 
@@ -827,11 +847,12 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Detail do
 
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 mt-2 mb-2">
                   <div class="sm:col-span-2">
-                    <div class="w-full bg-white rounded-lg dark:bg-gray-900 flex flex-col border border-gray-200 dark:border-blue-900">
-                      <div class="w-full text-xs flex gap-10 bg-gray-40 p-3 font-semibold bg-white rounded-t-lg dark:bg-gray-950 dark:border-gray-800">
-                          <button type="button">Komunikasi</button>
-                          <button type="button">Pendampingan</button>
+                    <div class="w-full bg-white rounded-lg dark:bg-gray-900 flex flex-col border border-gray-200 dark:border-blue-900 h-135 overflow-hidden">
+                      <div class="w-full text-xs flex gap-6 px-4 py-3 font-semibold bg-white border-b rounded-t-lg border-gray-200 dark:bg-gray-950 dark:border-blue-900">
+                          <button type="button" phx-click="communication-card-button" class={["pb-2 border-b-2 transition-colors", if(@communication_tab_focus, do: "border-blue-500 text-blue-600 dark:text-blue-400", else: "border-transparent text-gray-500 hover:text-gray-700")]}>Komunikasi</button>
+                          <button type="button" phx-click="mentoring-card-button" class={["pb-2 border-b-2 transition-colors", if(@mentoring_tab_focus, do: "border-blue-500 text-blue-600 dark:text-blue-400", else: "border-transparent text-gray-500 hover:text-gray-700")]}>Pendampingan</button>
                       </div>
+                      <%= if(@communication_tab_focus) do %>
                       <div class="rounded-md bg-white w-auto px-3 py-2 flex flex-col dark:bg-gray-950 gap-2">
                         <div class="relative w-fit flex items-center justify-center rounded-md py-1 gap-2 bg-gray-100 border border-gray-300 dark:border-blue-900
                           dark:bg-gray-900 text-[10px] shrink-0">
@@ -923,6 +944,202 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Detail do
                           </div>
                         </div>
                       </div>
+                      <% end %>
+
+                      <%= if(@mentoring_tab_focus) do %>
+                      <div class="rounded-md bg-white w-auto px-3 py-2 flex flex-col dark:bg-gray-950 gap-2 overflow-y-auto">
+                        <div class="w-auto flex gap-2">
+                          <div class="p-1 w-fit h-fit rounded-lg bg-blue-400 text-white dark:bg-blue-500">
+                              <.icon name="hero-calendar-days" class="size-6" />
+                          </div>
+                          <div class="flex flex-col leading-4">
+                            <span class="text-xs font-semibold">Buat Jadwal Pendampingan</span>
+                            <span class="text-[10px]">Atur sesi pendampingan untuk penyelesaian masalah ticket ini.</span>
+                          </div>
+                        </div>
+                        <div class="border border-gray-200 px-3 py-1 flex dark:bg-gray-950 dark:border-blue-900 rounded-md">
+                          <div class="w-full px-1 py-2">
+                            <form class="flex flex-col gap-1">
+                              <div class="flex flex-col gap-1">
+                                <div class="text-xs font-semibold">
+                                  Jenis Pendampingan <span class="text-red-500">*</span>
+                                </div>
+                                <div class="flex flex-col sm:flex-row gap-2">
+                                  <div class="flex-1 flex gap-2 items-center justify-start border rounded-lg px-2 py-2 transition-colors cursor-pointer border-gray-200 dark:border-blue-900 bg-white dark:bg-gray-950 has-checked:border-blue-500 has-checked:ring-2 has-checked:ring-blue-400 dark:has-checked:border-blue-500">
+                                    <input type="radio" id="mentoring-type-onsite" name="mentoring-type" value="onsite" class="accent-blue-500" required="required">
+                                    <label for="mentoring-type-onsite" class="cursor-pointer w-full">
+                                      <div class="flex gap-1 items-start justify-center">
+                                        <.icon name="hero-building-office" class="size-5 text-blue-500 shrink-0"/>
+                                        <div class="flex flex-col justify-between">
+                                          <span class="text-xs font-semibold">Onsite</span>
+                                          <span class="text-[10px] text-gray-500 dark:text-gray-400">Pendampingan langsung di lokasi UPT TIK</span>
+                                        </div>
+                                      </div>
+                                    </label>
+                                  </div>
+
+                                  <div class="flex-1 flex gap-2 items-center justify-start border rounded-lg px-2 py-2 transition-colors cursor-pointer border-gray-200 dark:border-blue-900 bg-white dark:bg-gray-950 has-checked:border-blue-500 has-checked:ring-2 has-checked:ring-blue-400 dark:has-checked:border-blue-500">
+                                    <input type="radio" id="mentoring-type-remote" name="mentoring-type" value="remote" class="accent-blue-500" required="required">
+                                    <label for="mentoring-type-remote" class="cursor-pointer w-full">
+                                      <div class="flex gap-1 items-start justify-center">
+                                        <.icon name="hero-computer-desktop" class="size-5 text-blue-500 shrink-0"/>
+                                        <div class="flex flex-col justify-between">
+                                          <span class="text-xs font-semibold">Remote</span>
+                                          <span class="text-[10px] text-gray-500 dark:text-gray-400">Pendampingan jarak jauh melalui chat.</span>
+                                        </div>
+                                      </div>
+                                    </label>
+                                  </div>
+                                </div>
+                              </div>
+
+                              <div class="flex flex-col gap-1">
+                                <div class="text-xs font-semibold">
+                                  Tanggal <span class="text-red-500">*</span>
+                                </div>
+
+                                <div class="flex flex-col sm:flex-row gap-2">
+                                  <div class="flex-1 relative min-w-0">
+                                    <div class="w-full border border-gray-200 rounded-sm text-xs px-2 py-1
+                                      focus-within:border-blue-500 focus-within:ring-2
+                                      focus-within:ring-blue-500/20
+                                      dark:border-blue-900">
+                                      <input
+                                        type="date"
+                                        required
+                                        class="w-full bg-transparent outline-none focus:outline-none"
+                                      />
+                                    </div>
+                                  </div>
+
+                                  <div class="flex-1 relative min-w-0">
+                                    <div class="w-full border border-gray-200 rounded-sm text-xs ps-5 py-1
+                                      flex items-center
+                                      focus-within:border-blue-500 focus-within:ring-2
+                                      focus-within:ring-blue-500/20
+                                      dark:border-blue-900">
+                                      <select
+                                        name="time-start-mentoring"
+                                        required
+                                        class="w-full min-w-0 truncate bg-transparent outline-none
+                                              focus:outline-none"
+                                      >
+                                        <option value="" selected disabled>Jam mulai pendampingan</option>
+                                        <option value="08:00">08.00</option>
+                                        <option value="09:00">09.00</option>
+                                        <option value="10:00">10.00</option>
+                                        <option value="11:00">11.00</option>
+                                        <option value="13:00">13.00</option>
+                                        <option value="14:00">14.00</option>
+                                        <option value="15:00">15.00</option>
+                                      </select>
+                                      <.icon name="hero-clock" class="absolute size-4 left-1" />
+                                    </div>
+                                  </div>
+
+                                  <div class="flex-1 relative min-w-0">
+                                    <div class="w-full border border-gray-200 rounded-sm text-xs ps-5 py-1
+                                                flex items-center
+                                                focus-within:border-blue-500 focus-within:ring-2
+                                                focus-within:ring-blue-500/20
+                                                dark:border-blue-900">
+                                      <select
+                                        name="time-end-mentoring"
+                                        required
+                                        class="w-full min-w-0 truncate bg-transparent outline-none
+                                              focus:outline-none"
+                                      >
+                                        <option value="" selected disabled>Jam selesai pendampingan</option>
+                                        <option value="08:00">08.00</option>
+                                        <option value="09:00">09.00</option>
+                                        <option value="10:00">10.00</option>
+                                        <option value="11:00">11.00</option>
+                                        <option value="13:00">13.00</option>
+                                        <option value="14:00">14.00</option>
+                                        <option value="15:00">15.00</option>
+                                      </select>
+                                      <.icon name="hero-clock" class="absolute size-4 left-1" />
+                                    </div>
+                                  </div>
+                                </div>
+                              </div>
+
+                              <div class="w-full min-w-0">
+                                <div class="flex flex-col gap-1 text-xs">
+                                  <span class="font-semibold">Lokasi <span class="text-red-500">*</span></span>
+                                  <div class="relative flex items-center">
+                                    <input type="text" id="location-mentoring" name="location-mentoring"
+                                      class="w-full rounded-md border border-gray-200 dark:border-blue-900 outline-none ps-6
+                                            focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500/20 py-1">
+                                    <.icon name="hero-map-pin" class="absolute size-4 left-1" />
+                                  </div>
+                                  <span class="text-gray-400">Contoh: Ruang Teknisi, lantai 2.</span>
+                                </div>
+                              </div>
+
+                              <div class="flex flex-col sm:flex-row gap-2">
+                                <div class="flex-1 flex flex-col gap-1">
+                                  <div class="flex gap-1 items-center text-xs">
+                                    <.icon name="hero-rocket-launch" class="size-4" />
+                                    <span class="font-semibold">Tujuan Pendampingan <span class="text-red-500">*</span></span>
+                                  </div>
+                                  <textarea name="goals-mentoring" id="goals-mentoring" rows="3"
+                                    class="w-full resize-none border border-gray-200 rounded-md outline-none text-xs px-2 py-1 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500/20 dark:border-blue-900"
+                                    placeholder="Contoh: Verifikasi akun dan konfigurasi ulang akses layanan."></textarea>
+                                </div>
+
+                                <div class="flex-1 flex flex-col gap-1">
+                                  <div class="flex gap-1 items-center text-xs">
+                                    <.icon name="hero-document-text" class="size-4" />
+                                    <span class="font-semibold">Catatan Untuk Pengguna <span class="text-red-500">*</span></span>
+                                  </div>
+                                  <textarea name="notes-mentoring" id="notes-mentoring" rows="3"
+                                    class="w-full resize-none border border-gray-200 rounded-md outline-none text-xs px-2 py-1 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500/20 dark:border-blue-900"
+                                    placeholder="Contoh: Mohon membawa KTM dan pastikan membawa perangkat laptop yang akan digunakan."></textarea>
+                                </div>
+                              </div>
+
+                              <div class="w-full min-w-0">
+                                <div class="flex flex-col gap-1 text-xs">
+                                  <div>
+                                    <span class="font-semibold">Teknisi Pendamping <span class="text-red-500">*</span></span>
+                                  </div>
+                                  <div class="relative flex items-center">
+                                    <div class="w-full border border-gray-200 rounded-sm text-xs ps-5 py-1
+                                                flex items-center
+                                                focus-within:border-blue-500 focus-within:ring-2
+                                                focus-within:ring-blue-500/20
+                                                dark:border-blue-900">
+                                      <select
+                                        name="technician-mentor"
+                                        required
+                                        class="w-full min-w-0 truncate bg-transparent outline-none
+                                              focus:outline-none"
+                                      >
+                                        <option value="" selected disabled>Teknisi Pendamping</option>
+                                      </select>
+                                      <.icon name="hero-user" class="absolute size-4 left-1" />
+                                    </div>
+                                  </div>
+                                </div>
+                              </div>
+
+                              <div class="w-full mt-1 flex gap-1">
+                                <button type="submit" class="flex items-center justify-center gap-1
+                                  bg-blue-500 text-white text-xs rounded-md px-3 py-2 hover:bg-blue-600">
+                                  <.icon name="hero-calendar-days" class="size-4" />
+                                  <span>Buat Jadwal</span>
+                                </button>
+                                <button type="reset" class="flex items-center justify-center
+                                  bg-gray-400 text-white text-xs rounded-md px-3 py-2 hover:bg-gray-500">
+                                  Batal
+                                </button>
+                              </div>
+                            </form>
+                          </div>
+                        </div>
+                      </div>
+                      <% end %>
                     </div>
 
                     <!-- Attachment -->
@@ -932,33 +1149,38 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Detail do
                         phx-change="validate"
                         phx-submit="save"
                       >
-                      <div class="mb-4 flex flex-col gap-3 px-4 pt-4 sm:flex-row sm:items-center sm:justify-between">
+                      <div class="mb-2 flex gap-3 px-4 pt-4 items-center justify-between">
                         <div class="flex min-w-0 items-center gap-2">
                           <.icon name="hero-document-text" class="size-5 shrink-0 text-gray-800 dark:text-gray-100" />
                           <span class="text-xs font-semibold text-gray-900 dark:text-gray-100">
                             Dokumen & Lampiran
                           </span>
                         </div>
-                        <div class="relative w-full sm:w-auto">
-                          <label
-                            for="photo-upload-input"
-                            class="flex w-full cursor-pointer items-center justify-center gap-2 rounded-md border border-blue-500 bg-blue-50 px-3 py-2 text-xs
-                             text-blue-700 transition hover:bg-blue-100 sm:w-auto dark:border-blue-500 dark:bg-blue-950 dark:text-blue-300 dark:hover:bg-blue-900"
-                          >
-                            <.icon name="hero-plus" class="size-4 shrink-0" />
-                            <span>Tambah lampiran</span>
-                          </label>
+                          <div class="relative w-auto">
+                            <label
+                              for="photo-upload-input"
+                              class="group flex w-fit cursor-pointer items-center justify-center gap-2
+                                    rounded-md border border-blue-500 bg-blue-50 px-3 py-2 text-xs
+                                    text-blue-700 transition-colors duration-200
+                                    hover:bg-blue-100
+                                    dark:border-blue-500 dark:bg-blue-950
+                                    dark:text-blue-300 dark:hover:bg-blue-900"
+                            >
+                              <.icon name="hero-plus" class="size-4 shrink-0" />
+                              <span class="hidden sm:inline">Tambah lampiran</span>
+                            </label>
 
-                          <.live_file_input
-                            upload={@uploads.attachments}
-                            id="photo-upload-input"
-                            class="absolute inset-0 h-full w-full cursor-pointer opacity-0"
-                          />
-                        </div>
+                            <.live_file_input
+                              upload={@uploads.attachments}
+                              id="photo-upload-input"
+                              class="absolute inset-0 h-full w-full opacity-0"
+                            />
+                          </div>
                       </div>
 
                       <%!-- Daftar file yang belum diunggah --%>
                       <%= if @uploads.attachments.entries != [] do %>
+                        <span class="mx-4 text-xs">Upload file:</span>
                         <div class="mb-4 grid grid-cols-1 gap-2 px-4 sm:grid-cols-2">
                           <%= for entry <- @uploads.attachments.entries do %>
                             <div class="flex min-w-0 items-center gap-2 rounded-lg border border-blue-200 bg-blue-50 p-2 dark:border-blue-900 dark:bg-gray-900">
@@ -1416,35 +1638,12 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Detail do
         </div>
       </div>
 
-      <%= if @show_photo  do %>
-         <div
-            class="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-6"
-          >
-            <div
-                class="relative max-w-5xl max-h-[90vh] flex gap-4"
-              >
-              <img
-                src={@photo_url}
-                alt="ticket_attachment"
-                class="max-w-[85vh] rounded-lg object-contain shadow-2xl"
-              />
-              <div class="w-full">
-                <button class="flex items-start hover:cursor-pointer hover:bg-blue-400 hover:rounded-full transition" phx-click="close-photo">
-                  <.icon name="hero-x-mark" class="font-bold text-white w-8 h-8 hover:bg-gray-900" />
-                </button>
-              </div>
-
-            </div>
-          </div>
-      <% end %>
-
-
-
       <Layouts.modal_communication_center current_user={@current_user} messages={@messages} show_modal_communication={@show_modal_communication} ticket={@ticket} />
       <Layouts.modal_edit_ticket show_modal_edit={@show_modal_edit} edit_ticket_data={@edit_ticket_data} uploads={@uploads} />
       <Layouts.modal_done_status show_modal_done_status={@show_modal_done_status} ticket_id={@ticket_id} ticket={@ticket} />
       <Layouts.flash_group flash={@flash} />
       <Layouts.modal_delete_attachment show_modal_delete_attachment={@show_modal_delete_attachment} attachment_data={@attachment_data} />
+      <Layouts.show_photo_attachment show_photo={@show_photo} photo_url={@photo_url} />
     """
   end
 end

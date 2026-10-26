@@ -2299,7 +2299,7 @@ defmodule HelpdeskPtikWeb.Layouts do
                dark:bg-gray-900 flex justify-center p-6">
             <div class="bg-white flex flex-col justify-center items-center gap-2 dark:bg-gray-900">
               <div class="flex size-14 justify-center shrink-0 items-center bg-red-200 rounded-full">
-                <.icon name="hero-trash" class="text-red-500 size-13" />
+                <.icon name="hero-trash" class="text-red-500 size-9" />
               </div>
 
               <p class="font-bold text-lg">Peringatan Hapus!</p>
@@ -2315,4 +2315,29 @@ defmodule HelpdeskPtikWeb.Layouts do
     """
   end
 
+def show_photo_attachment(assigns) do
+  ~H"""
+    <%= if @show_photo  do %>
+         <div
+            class="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-6"
+          >
+            <div
+                class="relative max-w-5xl max-h-[90vh] flex gap-4"
+              >
+              <img
+                src={@photo_url}
+                alt="ticket_attachment"
+                class="max-w-[85vh] rounded-lg object-contain shadow-2xl"
+              />
+              <div class="w-full">
+                <button class="flex items-start hover:cursor-pointer hover:bg-gray-200 hover:rounded-md transition" phx-click="close-photo">
+                  <.icon name="hero-x-mark" class="text-white size-6 hover:bg-gray-900" />
+                </button>
+              </div>
+
+            </div>
+          </div>
+      <% end %>
+    """
+  end
 end
