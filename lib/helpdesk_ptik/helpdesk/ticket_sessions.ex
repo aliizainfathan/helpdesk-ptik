@@ -12,27 +12,27 @@ defmodule HelpdeskPtik.Helpdesk.TicketSession do
     belongs_to :user, HelpdeskPtik.Accounts.User,
       foreign_key: :created_by_id
 
-    field :scheduled_at, :utc_datetime
-    field :duration_minutes, :integer, default: 30
+    field :scheduled_at, :date
 
     field :method, :string
     field :location, :string
     field :meeting_url, :string
+    field :goals, :string
 
     field :status, :string, default: "requested"
     field :notes, :string
-    field :started_at, :utc_datetime
-    field :ended_at, :utc_datetime
+    field :started_at, :time
+    field :ended_at, :time
 
     timestamps()
   end
 
-  def chnageset(ticket_sessions, attrs) do
+  def changeset(ticket_sessions, attrs) do
     ticket_sessions
-      |> cast(attrs, [:ticket_id, :technician_id, :created_by_id, :scheduled_at, :duration_minutes, :method, :location,
-        :meeting_url, :status, :notes, :strated_at, :ended_at])
-      |> validate_required([:ticket_id, :technician_id, :created_by_id, :scheduled_at, :duration_minutes, :method, :location,
-        :meeting_url, :status, :notes, :strated_at, :ended_at])
+      |> cast(attrs, [:ticket_id, :technician_id, :created_by_id, :scheduled_at, :method, :location,
+        :meeting_url, :status, :notes, :goals, :started_at, :ended_at])
+      |> validate_required([:ticket_id, :technician_id, :created_by_id, :scheduled_at, :method, :location,
+        :status, :started_at, :ended_at])
   end
 
 end

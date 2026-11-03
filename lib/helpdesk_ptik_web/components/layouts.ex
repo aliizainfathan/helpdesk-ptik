@@ -2340,4 +2340,111 @@ def show_photo_attachment(assigns) do
       <% end %>
     """
   end
+
+  def modal_detail_ticket_session(assigns) do
+    ~H"""
+      <%= if @show_modal_detail_session  do %>
+         <div
+            class="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-6"
+          >
+            <div
+                class="relative min-w-xl max-h-[90vh] flex gap-4"
+              >
+              <div class="flex flex-col w-full bg-white rounded-lg border border-gray-200 dark:border-blue-900 px-5 py-5 dark:bg-gray-800 gap-4">
+                <div class="min-w-0 w-full flex items-center justify-between">
+                  <div class="flex items-center gap-2">
+                    <div class="bg-blue-50 text-blue-500 rounded-lg p-1">
+                      <.icon name="hero-calendar-days" class="size-7"/>
+                    </div>
+                    <div class="flex flex-col text-gray-900 dark:text-white">
+                      <span class="font-semibold text-sm">Detail Sesi Pendampingan</span>
+                      <span class="text-xs">Informasi jadwal dan pelaksanaan sesi</span>
+                    </div>
+                  </div>
+                  <div class="flex items-center">
+                    <span class={[
+                      "inline-flex items-center justify-center whitespace-nowrap rounded-full px-3 py-1.5 text-[10px]", Style.color_status_monitoring(@current_ticket_session.status)
+                    ]}>
+                      <%= String.capitalize(@current_ticket_session.status) %>
+                    </span>
+                  </div>
+                </div>
+
+                <hr class="border-gray-200 dark:border-gray-600">
+
+                <div class="flex flex-col gap-2 rounded-lg bg-gray-100 dark:bg-gray-900 px-3 py-2">
+                  <span class="text-xs">JADWAL PENDAMPINGAN</span>
+                  <% {tanggal, bulan, tahun} = HelperTask.convert_date_slice(@current_ticket_session.scheduled_at) %>
+                  <div class="flex gap-4">
+                    <div class="flex flex-col items-center gap-1 p-3 bg-gray-300 dark:bg-gray-500 rounded-md">
+                      <span class="text-xs text-gray-900 dark:text-white"><%= bulan %></span>
+                      <span class="text-2xl text-blue-400"><%= tanggal %></span>
+                      <span class="text-xs text-gray-900 dark:text-white"><%= tahun %></span>
+                    </div>
+                    <div class="flex-1 flex flex-col items-start justify-center gap-4">
+                      <div class="flex items-center justify-center text-sm gap-1">
+                        <.icon name="hero-clock" />
+
+                        <span class="whitespace-nowrap">
+                          <%= HelperTask.convert_time_to_format_wib(@current_ticket_session.started_at) %> - <%= HelperTask.convert_time_to_format_wib(@current_ticket_session.ended_at)%> WIB
+                        </span>
+                      </div>
+                      <div class="flex items-center justify-center text-sm gap-1">
+                        <.icon name="hero-map-pin" />
+                        <span><%= String.upcase(@current_ticket_session.method) %> - <%= String.upcase(@current_ticket_session.location) %></span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="flex flex-col gap-2">
+                  <span class="font-semibold text-sm">Informasi Teknisi</span>
+                  <div class="flex gap-2">
+                    <div class="shrink-0 w-fit h-fit bg-gray-200 dark:bg-gray-500 rounded-md px-2 py-2 flex items-center justify-center">
+                      <.icon name="hero-user" class="size-5"/>
+                    </div>
+                    <div class="flex-1 flex flex-col">
+                      <span class="text-sm font-semibold">Teknisi Pendamping</span>
+                      <span class="text-xs"><%= @current_ticket_session.name_technician %></span>
+                    </div>
+                  </div>
+                  <div class="flex gap-2">
+                    <div class="shrink-0 w-fit h-fit bg-gray-200 dark:bg-gray-500 rounded-md px-2 py-2 flex items-center justify-center">
+                      <.icon name="hero-tag" class="size-5"/>
+                    </div>
+                    <div class="flex-1 flex flex-col">
+                      <span class="text-sm font-semibold">Status Sesi</span>
+
+                      <%= case @current_ticket_session.status do %>
+                      <% "requested" -> %>
+                         <span class="text-xs">Menunggu Konfirmasi</span>
+                         <span class="text-xs">Sesi belum dimulai. Informasi pelaksanaan akan diperbarui sesuai progress.</span>
+                       <% "scheduled" -> %>
+                         <span class="text-xs">Sesi Telah Terjadwal</span>
+                         <span class="text-xs">Sesi telah terjadwal. Informasi pelaksanaan akan diperbarui sesuai progress.</span>
+                       <% "done" -> %>
+                         <span class="text-xs">Sesi Telah Selesai</span>
+                         <span class="text-xs">Sesi telah selesai. Informasi pelaksanaan akan diperbarui sesuai progress.</span>
+                      <% end %>
+                    </div>
+                  </div>
+                </div>
+
+                <hr class="border-gray-200 dark:border-gray-600">
+
+                <div class="w-full flex items-center justify-end">
+                   <button class="w-fit h-fit flex items-center justify-center
+                    bg-gray-400 text-white text-sm rounded-md px-3 py-2 hover:bg-gray-500"
+                    phx-click="close-modal-detail-session"
+                    type="button">
+                      Tutup
+                   </button>
+                </div>
+
+              </div>
+            </div>
+          </div>
+      <% end %>
+    """
+  end
 end

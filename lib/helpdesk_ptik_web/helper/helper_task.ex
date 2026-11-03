@@ -20,6 +20,8 @@ defmodule HelpdeskPtikWeb.Helper.HelperTask do
     end
   end
 
+  # helper convert time
+
   def convert_utc_datetime(%NaiveDateTime{} = utc_datetime) do
     utc_datetime
     |> DateTime.from_naive!("Etc/UTC")
@@ -39,6 +41,94 @@ defmodule HelpdeskPtikWeb.Helper.HelperTask do
 
     {tanggal, jam}
   end
+
+  def parse_datetime("", _time), do: nil
+  def parse_datetime(_date, ""), do: nil
+
+  def parse_datetime(date, time) do
+    time = String.replace(time, ".", ":")
+
+    time =
+      if String.length(time) == 5 do
+        time <> ":00"
+      else
+        time
+      end
+
+    with {:ok, parsed_date} <- Date.from_iso8601(date),
+        {:ok, parsed_time} <- Time.from_iso8601(time),
+        {:ok, local_datetime} <-
+          NaiveDateTime.new(parsed_date, parsed_time) do
+      local_datetime
+      |> DateTime.from_naive!("Etc/UTC")
+      |> DateTime.add(-7 * 60 * 60, :second)
+    else
+      _ -> nil
+    end
+  end
+
+  def convert_date_slice(%Date{} = date) do
+    tanggal = date.day
+    bulan = Calendar.strftime(date, "%B")
+    tahun = date.year
+
+    {tanggal, bulan, tahun}
+  end
+
+  def convert_date_slice(nil), do: {nil, nil, nil}
+
+  def convert_utc_to_wib(%Time{} = time) do
+    Time.add(time, 7 * 3600, :second)
+  end
+
+  def convert_format_time_wib(%Time{} = time), do: time
+
+  def convert_format_time_wib(%NaiveDateTime{} = datetime) do
+    NaiveDateTime.to_time(datetime)
+  end
+
+  def convert_format_time_wib(time) when is_binary(time) do
+    time
+    |> String.trim()
+    |> String.replace(".", ":")
+    |> then(fn time ->
+      case String.split(time, ":") do
+        [hour, minute] ->
+          Time.from_iso8601("#{hour}:#{minute}:00")
+
+        _ ->
+          Time.from_iso8601(time)
+      end
+    end)
+    |> case do
+      {:ok, parsed_time} -> parsed_time
+      {:error, _reason} -> nil
+    end
+  end
+
+  def convert_format_time_wib(nil), do: nil
+
+  def convert_time_to_format_wib(%Time{} = time) do
+    Calendar.strftime(time, "%H.%M")
+  end
+
+  def convert_time_to_format_wib(%NaiveDateTime{} = datetime) do
+    Calendar.strftime(datetime, "%H.%M")
+  end
+
+  def convert_time_to_format_wib(time) when is_binary(time) do
+    case Time.from_iso8601(time) do
+      {:ok, parsed_time} ->
+        convert_time_to_format_wib(parsed_time)
+
+      {:error, _reason} ->
+        ""
+    end
+  end
+
+  def convert_time_to_format_wib(nil), do: ""
+
+  # helper pagination
 
   def pagination_pages(current_page, last_page) do
     cond do
@@ -96,5 +186,34 @@ end
       |> String.split("/")
       |> Enum.at(0)
 
+  end
+
+  def parse_int(""), do: nil
+  def parse_int(val) when is_binary(val), do: String.to_integer(val)
+  def parse_int(val), do: val
+
+  def parse_datetime("", _time), do: nil
+  def parse_datetime(_date, ""), do: nil
+
+  def parse_datetime(date, time) do
+    time = String.replace(time, ".", ":")
+
+    time =
+      if String.length(time) == 5 do
+        time <> ":00"
+      else
+        time
+      end
+
+    with {:ok, parsed_date} <- Date.from_iso8601(date),
+        {:ok, parsed_time} <- Time.from_iso8601(time),
+        {:ok, local_datetime} <-
+          NaiveDateTime.new(parsed_date, parsed_time) do
+      local_datetime
+      |> DateTime.from_naive!("Etc/UTC")
+      |> DateTime.add(-7 * 60 * 60, :second)
+    else
+      _ -> nil
+    end
   end
 end

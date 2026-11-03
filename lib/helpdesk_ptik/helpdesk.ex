@@ -694,23 +694,55 @@ end
     on: ts.created_by_id == u.id,
     where: ts.ticket_id == ^id,
     select: %{
+      id: ts.id,
       ticket_id: ts.ticket_id,
       technician_id: ts.technician_id,
       created_by_id: ts.created_by_id,
       name_created: u.name,
       scheduled_at: ts.scheduled_at,
-      duration_minutes: ts.duration_minutes,
       method: ts.method,
       location: ts.location,
       meeting_url: ts.meeting_url,
       status: ts.status,
       notes: ts.notes,
+      goals: ts.goals,
       started_at: ts.started_at,
       ended_at: ts.ended_at,
       inserted_at: ts.inserted_at,
       updated_at: ts.updated_at,
     })
     |> Repo.all()
+  end
+
+  def get_session_ticket_new(ticket_id) do
+    from(ts in TicketSession,
+    join: u in User,
+    on: ts.created_by_id == u.id,
+    join: technician in User,
+    on: ts.technician_id == technician.id,
+    where: ts.ticket_id == ^ticket_id,
+    order_by: [desc: ts.inserted_at],
+    limit: 1,
+    select: %{
+      id: ts.id,
+      ticket_id: ts.ticket_id,
+      technician_id: ts.technician_id,
+      created_by_id: ts.created_by_id,
+      name_technician: technician.name,
+      name_created: u.name,
+      scheduled_at: ts.scheduled_at,
+      method: ts.method,
+      location: ts.location,
+      meeting_url: ts.meeting_url,
+      status: ts.status,
+      notes: ts.notes,
+      goals: ts.goals,
+      started_at: ts.started_at,
+      ended_at: ts.ended_at,
+      inserted_at: ts.inserted_at,
+      updated_at: ts.updated_at,
+    })
+    |> Repo.one()
   end
 
   def get_history_status_ticket(ticket_id) do
@@ -793,5 +825,32 @@ end
         history: history
       }
     end)
+  end
+
+  def get_technician_by_ticket_id(ticket_id) do
+    from(t in Ticket,
+    join: u in User,
+    on: u.id == t.technician_id,
+    where: t.id == ^ticket_id,
+    select: u
+    )
+    |> Repo.all()
+  end
+
+  def add_ticket_session(attrs) do
+    %TicketSession{}
+      |> TicketSession.changeset(attrs)
+      |> Repo.insert()
+  end
+
+  def edit_ticket_session(id, attrs) do
+    ts = Repo.get(TicketSession, id)
+    ts
+      |> TicketSession.changeset(attrs)
+      |> Repo.update()
+  end
+
+  def get_session_mentoring(id) do
+    Repo.get!(TicketSession, id)
   end
 end
