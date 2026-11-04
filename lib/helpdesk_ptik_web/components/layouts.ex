@@ -2447,4 +2447,117 @@ def show_photo_attachment(assigns) do
       <% end %>
     """
   end
+
+  def settings_sidebar_action_technician(assigns) do
+    ~H"""
+    <div
+      id="technician-actions-overlay"
+      class={[
+        "fixed inset-0 z-50 flex items-start justify-end bg-black/20 p-6",
+        if(@show_technician_actions_ticket, do: "flex", else: "hidden")
+      ]}
+    >
+      <div
+        id="technician-actions-sidebar"
+        class={[
+          "w-80 h-full flex flex-col gap-2 rounded-md",
+          "bg-white dark:bg-gray-900 px-4 py-2",
+          "transform transition-transform duration-300 ease-in-out",
+          if(@show_technician_actions_ticket,
+            do: "translate-x-0",
+            else: "translate-x-full"
+          )
+        ]}
+      >
+        <div class="w-full flex justify-between border-b border-gray-200 dark:border-gray-500">
+          <div class="flex items-center gap-1 px-4 py-2 text-md">
+            <.icon name="hero-cog-6-tooth" class="size-8" />
+            <span>Tindakan Teknisi</span>
+          </div>
+
+          <div class="flex items-center">
+            <button
+              type="button"
+              phx-click="close-technician-actions-ticket"
+              class="rounded-md hover:bg-gray-100 dark:hover:bg-gray-700"
+            >
+              <.icon name="hero-x-mark" class="size-6"/>
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 items-stretch gap-2 mt-2 text-xs">
+          <button
+            phx-click="update-status"
+            phx-value-status="open"
+            disabled={@ticket.status in ["on_progress", "done"]}
+            class={[
+              "w-full min-w-0 min-h-12 px-2 py-2 rounded-md",
+              "flex flex-col items-center justify-center gap-1",
+              "text-white text-center font-medium",
+              if(@ticket.status in ["on_progress", "done"],
+                do: "bg-blue-500 opacity-50 cursor-not-allowed",
+                else: "bg-blue-500 hover:bg-blue-600"
+              )
+            ]}
+          >
+            <.icon name="hero-play" class="size-5 shrink-0" />
+            <span>Mulai Penanganan</span>
+          </button>
+
+          <button
+            type="button"
+            class="w-full min-w-0 min-h-12 px-2 py-2 rounded-md
+                  flex flex-col items-center justify-center gap-1
+                  bg-gray-500 text-white text-center font-medium
+                  hover:bg-gray-600"
+          >
+            <.icon name="hero-chat-bubble-left-ellipsis" class="size-5 shrink-0" />
+            <span>Kirim Pesan</span>
+          </button>
+
+          <button
+            type="button"
+            class="w-full min-w-0 min-h-12 px-2 py-2 rounded-md
+                  flex flex-col items-center justify-center gap-1
+                  bg-gray-500 text-white text-center font-medium
+                  hover:bg-gray-600"
+          >
+            <.icon name="hero-calendar-days" class="size-5 shrink-0" />
+            <span>Jadwalkan Pendampingan</span>
+          </button>
+
+          <button
+            type="button"
+            class="w-full min-w-0 min-h-12 px-2 py-2 rounded-md
+                  flex flex-col items-center justify-center gap-1
+                  bg-gray-500 text-white text-center font-medium
+                  hover:bg-gray-600"
+          >
+            <.icon name="hero-pencil-square" class="size-5 shrink-0" />
+            <span>Catat Tindakan</span>
+          </button>
+
+          <button
+            phx-click="update-status"
+            phx-value-status="on_progress"
+            disabled={@ticket.status == "done"}
+            class={[
+              "w-full min-w-0 min-h-12 px-2 py-2 rounded-md",
+              "flex flex-col items-center justify-center gap-1",
+              "text-white text-center font-medium",
+              if(@ticket.status == "done",
+                do: "bg-green-600 opacity-50 cursor-not-allowed",
+                else: "bg-green-600 hover:bg-green-700"
+              )
+            ]}
+          >
+            <.icon name="hero-check-circle" class="size-5 shrink-0" />
+            <span>Tandai Selesai</span>
+          </button>
+        </div>
+      </div>
+    </div>
+    """
+  end
 end

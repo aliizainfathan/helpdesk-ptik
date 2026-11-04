@@ -39,6 +39,7 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.CreateNewTicket do
       |> assign(:show_all_notifications, false)
       |> assign(:show_modal_delete, false)
       |> assign(:delete_notification_id, nil)
+      |> assign(:sidebar_collapsed, false)
       |> allow_upload(:photo,
        accept: ~w(.jpg .jpeg .png .webp),
        max_entries: 1,
@@ -46,8 +47,17 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.CreateNewTicket do
      )}
     end
 
+  @impl true
+  def handle_event("toggle-sidebar", _params, socket) do
+    {:noreply,
+      update(socket, :sidebar_collapsed, fn collapsed ->
+        not collapsed
+      end)
+    }
+  end
+
     # event validate form
-     @impl true
+    @impl true
     def handle_event("validate", params, socket) do
       IO.inspect(params, label: "=== VALIDATE PARAMS ===")
 
@@ -56,98 +66,102 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.CreateNewTicket do
 
     # event create ticket
     @impl true
-    def handle_event("create_ticket", params, socket) do
-      IO.inspect(params, label: "=== PARAMS ===")
+     def handle_event("create_ticket", params, socket) do
+        # get user_id to params
+        user_id = socket.assigns.current_user.id
 
-      IO.inspect(
-        socket.assigns.uploads.photo.entries,
-        label: "=== PHOTO ENTRIES ==="
-      )
+        # get technician_id to params
+        all_technician_id = Helpdesk.get_technicians_by_category(params["category_id"])
+        case all_technician_id do
+          [] -> {:noreply,
+                  socket
+                    |> put_flash(:error, "Belum ada teknisi dalam kategori yang dipilih.")
+                }
+          technician ->
+            technician_id = Enum.random(technician).technician_id
+            # insert user_id and technician_id to params
+            params =
+              params
+              |> Map.put("user_id", user_id)
+              |> Map.put("technician_id", technician_id)
+            case Helpdesk.create_ticket(params) do
+              {:ok, ticket} ->
+                # notif email ke users
+                Mailer.deliver(Email.ticket_created(ticket))
 
-      # get user_id to params
-      user_id = socket.assigns.current_user.id
+                notif_data = %{
+                    type: "ticket_created",
+                    ticket_id: ticket.id,
+                    message: "new ticket created #{ticket.ticket_number}"}
 
-      # get technisian_id to paramss
-      all_technisian_id = Helpdesk.get_technicians_by_category(params["category_id"])
+                notification_result = Helpdesk.insert_notifications(notif_data, technician_id)
 
-      technisian_id = Enum.random(all_technisian_id).technician_id
+                case notification_result do
+                  {:ok, notif_ticket} ->
 
-      # insert user_id and technisian_id to params
-      params =
-        params
-        |> Map.put("user_id", user_id)
-        |> Map.put("technician_id", technisian_id)
+                    # PubSub ticket create notification to page technician
+                    Phoenix.PubSub.broadcast(HelpdeskPtik.PubSub,
+                      HelperTask.notifications_technician(technician_id), {:notifications, notif_ticket})
 
-
-      case Helpdesk.create_ticket(params) do
-        {:ok, ticket} ->
-          # notif email ke users
-          Mailer.deliver(Email.ticket_created(ticket.id))
-
-          notif_data = %{
-              type: "ticket_created",
-              ticket_id: ticket.id,
-              message: "new ticket created #{ticket.ticket_number}"}
-
-          case Helpdesk.insert_notifications(notif_data, user_id) do
-            {:ok, notif_ticket} ->
-              # PubSub ticket create notification to page technician
-              Phoenix.PubSub.broadcast(HelpdeskPtik.PubSub, HelperTask.notifications_user(technisian_id), {:notifications,
-                notif_ticket})
-
-              # PubSub interface ke page technician
-              Phoenix.PubSub.broadcast(HelpdeskPtik.PubSub, "technician:#{technisian_id}", {:ticket_created, ticket})
-              # validation, save, and proccess data
-              consume_uploaded_entries(socket, :photo, fn %{path: path}, entry ->
-                extension = Path.extname(entry.client_name)
-                filename = "#{Ecto.UUID.generate()}#{extension}"
-                object_key = "tickets/#{ticket.id}/#{filename}"
-
-                # debugging output
-                IO.inspect(path, label: "=== FILE PATH ===")
-                IO.inspect(entry.client_name, label: "=== FILE NAME ===")
-                IO.inspect(object_key, label: "=== OBJECT KEY ===")
-
-                case Minio.upload(path, object_key) do
-                  {:ok, response} ->
-                    IO.inspect(response, label: "=== MINIO SUCCESS ===")
-
-                    case Helpdesk.update_ticket(ticket, %{
-                          photo_key: object_key
-                        }) do
-                      {:ok, ticket} ->
-                        IO.inspect(ticket.photo_key, label: "=== PHOTO KEY ===")
-                        {:ok, object_key}
-
-                      {:error, changeset} ->
-                        IO.inspect(changeset, label: "=== UPDATE ERROR ===")
-                        {:postpone, changeset}
-                    end
-
-                  {:error, reason} ->
-                    IO.inspect(reason, label: "=== MINIO ERROR ===")
-                    {:postpone, reason}
+                  {:error, changeset} ->
+                    IO.inspect(changeset, label: "Gagal menyimpan notifikasi")
                 end
-              end)
-            {:error, _changeset} -> {:noreply, socket}
+
+                # new ticket query broadcast to page technician
+                new_ticket = Helpdesk.get_ticket_after_update(ticket.id)
+                # PubSub interface ke page technician
+                Phoenix.PubSub.broadcast(HelpdeskPtik.PubSub,
+                  "technician:#{technician_id}", {:ticket_created, new_ticket})
+
+
+                entries = socket.assigns.uploads.photo.entries
+
+                if Enum.any?(entries, & &1.done?) do
+                  consume_uploaded_entries(socket, :photo, fn %{path: path}, entry ->
+                      extension = Path.extname(entry.client_name)
+                      filename = "#{Ecto.UUID.generate()}#{extension}"
+                      object_key = "tickets/#{ticket.id}/#{filename}"
+
+                      # debugging output
+                      IO.inspect(path, label: "=== FILE PATH ===")
+                      IO.inspect(entry.client_name, label: "=== FILE NAME ===")
+                      IO.inspect(object_key, label: "=== OBJECT KEY ===")
+
+                      case Minio.upload(path, object_key) do
+                        {:ok, response} ->
+                          IO.inspect(response, label: "=== MINIO SUCCESS ===")
+
+                          case Helpdesk.update_ticket(ticket, %{
+                                photo_key: object_key
+                              }) do
+                            {:ok, _ticket} ->
+                              {:ok, object_key}
+
+                            {:error, changeset} ->
+                              {:postpone, changeset}
+                          end
+
+                        {:error, reason} ->
+                          {:postpone, reason}
+                      end
+                    end)
+                end
+
+              {:noreply, socket
+                  |> put_flash(:info, "Ticket created successfully!")
+              }
+
+              {:error, changeset} ->
+                IO.inspect(changeset.errors, label: "TICKET VALIDATION ERRORS")
+                IO.inspect(changeset.changes, label: "TICKET CHANGES")
+                IO.inspect(changeset.data, label: "TICKET DATA")
+
+                {:noreply,
+                socket
+                |> assign(:form, to_form(changeset))
+                |> put_flash(:error, "Gagal membuat ticket. Periksa masukan.")}
           end
-
-          # insert log ticket
-          %TicketHistory{
-            action: "system",
-            old_value: "-",
-            new_value: "-",
-            ticket_id: ticket.id,
-            user_id: ticket.user_id,
-            description: "Create ticket"
-            }
-          |> Repo.insert()
-
-          {:noreply, socket}
-
-        {:error, changeset} ->
-          {:noreply, assign(socket, :form, to_form(changeset))}
-        end
+      end
     end
 
     @impl true
@@ -251,12 +265,17 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.CreateNewTicket do
     def render(assigns) do
       ~H"""
         <div class="flex min-h-screen bg-blue-50/40 text-gray-900 dark:bg-gray-900 dark:text-white font-poppins">
-          <Layouts.sidebar current_user={@current_user} current_path={@current_path} />
+          <Layouts.sidebar current_user={@current_user} current_path={@current_path}  sidebar_collapsed={@sidebar_collapsed} />
           <div class="flex flex-col flex-1 min-w-0">
             <Layouts.navbar title="Create New Ticket" current_user={@current_user} notifications={@notifications}
-            show_notifications={@show_notifications} show_all_notifications={@show_all_notifications} all_notifications_user="{@all_notifications_user}"/>
+            show_notifications={@show_notifications} show_all_notifications={@show_all_notifications} all_notifications_user={@all_notifications_user}
+            sidebar_collapsed={@sidebar_collapsed} />
 
-            <main class="flex-1 p-6 overflow-y-auto">
+           <main class={[
+            "min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain px-3 py-1",
+            "transition-[margin] duration-300 ease-in-out",
+            @sidebar_collapsed && "ml-16",
+            !@sidebar_collapsed && "ml-60"]}>
 
              <!-- Breadcrumb -->
               <div class="mb-1">
@@ -571,6 +590,7 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.CreateNewTicket do
           </div>
         </div>
         <Layouts.modal_delete show_modal_delete={@show_modal_delete} />
+        <Layouts.flash_group flash={@flash} />
       """
     end
 end

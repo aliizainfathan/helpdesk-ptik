@@ -237,10 +237,10 @@ def get_ticket_for_technician(ticket_id, technician_id) do
           |> Repo.insert!()
 
         data_log_ticket = %{action: "system",
-          old_value: "-",
-          new_value: "-",
+          value: "-",
+          label: "create",
           user_id: ticket.user_id,
-          description: "Create ticket"}
+          description: "Create ticket #{ticket_number}"}
 
         case add_history_ticket(ticket.id, data_log_ticket) do
           {:ok, _history_ticket} -> ticket
@@ -281,8 +281,7 @@ def get_ticket_for_technician(ticket_id, technician_id) do
 
       history_attrs = %{
         action: "technician",
-        old_value: old_status,
-        new_value: status,
+        value: status,
         user_id: user_id,
         description: "Update status ticket #{old_status} => #{status}"
       }
@@ -693,6 +692,7 @@ end
     join: u in User,
     on: ts.created_by_id == u.id,
     where: ts.ticket_id == ^id,
+    order_by: [desc: ts.inserted_at],
     select: %{
       id: ts.id,
       ticket_id: ts.ticket_id,
@@ -751,8 +751,7 @@ end
       order_by: [asc: th.inserted_at],
       select: %{
         action: th.action,
-        old_value: th.old_value,
-        new_value: th.new_value,
+        value: th.value,
         ticket_id: th.ticket_id,
         user_id: th.user_id,
         inserted_at: th.inserted_at,
@@ -787,24 +786,21 @@ end
           "technician" ->
             %{
               action: "technician",
-              old_value: "-",
-              new_value: "-",
+              value: "-",
               user_id: current_user.id,
               description: "Menghapus lampiran ticket"
             }
           "user" ->
              %{
               action: "user",
-              old_value: "-",
-              new_value: "-",
+              value: "-",
               user_id: current_user.id,
               description: "Menghapus lampiran ticket"
             }
           _ ->
             %{
               action: "admin",
-              old_value: "-",
-              new_value: "-",
+              value: "-",
               user_id: current_user.id,
               description: "Menghapus lampiran ticket"
             }
