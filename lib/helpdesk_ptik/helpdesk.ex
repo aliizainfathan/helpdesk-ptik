@@ -237,7 +237,7 @@ def get_ticket_for_technician(ticket_id, technician_id) do
           |> Repo.insert!()
 
         data_log_ticket = %{action: "system",
-          value: "-",
+          title: "Create Ticket",
           label: "create",
           user_id: ticket.user_id,
           description: "Create ticket #{ticket_number}"}
@@ -281,9 +281,10 @@ def get_ticket_for_technician(ticket_id, technician_id) do
 
       history_attrs = %{
         action: "technician",
-        value: status,
+        title: "Update Status Ticket",
+        label: "status",
         user_id: user_id,
-        description: "Update status ticket #{old_status} => #{status}"
+        description: "Update status #{old_status} ke #{status}"
       }
 
       history =
@@ -311,10 +312,11 @@ def get_ticket_for_technician(ticket_id, technician_id) do
     Ticket.changeset(ticket, attrs)
   end
 
- def history_ticket(id) do
+ def history_ticket_new(id) do
   from(th in TicketHistory,
     where: th.ticket_id == ^id,
-    limit: 5
+    order_by: [desc: th.inserted_at],
+    limit: 3
   )
   |> Repo.all()
   end
@@ -566,12 +568,6 @@ end
       |> Repo.update()
   end
 
-  def insert_log_activities_ticket(attrs) do
-    %TicketHistory{}
-      |> TicketHistory.changeset(attrs)
-      |> Repo.insert()
-  end
-
   def read_message(id_ticket) do
     from(tm in TicketMessage,
     where: tm.ticket_id == ^id_ticket and is_nil(tm.read_at))
@@ -751,7 +747,7 @@ end
       order_by: [asc: th.inserted_at],
       select: %{
         action: th.action,
-        value: th.value,
+        title: th.title,
         ticket_id: th.ticket_id,
         user_id: th.user_id,
         inserted_at: th.inserted_at,
@@ -786,23 +782,26 @@ end
           "technician" ->
             %{
               action: "technician",
-              value: "-",
+              title: "Menghapus Lampiran",
+              label: "lampiran",
               user_id: current_user.id,
-              description: "Menghapus lampiran ticket"
+              description: "Menghapus lampiran ticket."
             }
           "user" ->
              %{
               action: "user",
-              value: "-",
+              title: "Menghapus Lampiran",
+              label: "lampiran",
               user_id: current_user.id,
-              description: "Menghapus lampiran ticket"
+              description: "Menghapus lampiran ticket."
             }
           _ ->
             %{
               action: "admin",
-              value: "-",
+              title: "Menghapus Lampiran",
+              label: "lampiran",
               user_id: current_user.id,
-              description: "Menghapus lampiran ticket"
+              description: "Menghapus lampiran ticket."
             }
         end
 

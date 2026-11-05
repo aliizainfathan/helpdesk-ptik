@@ -4,7 +4,7 @@ defmodule HelpdeskPtik.TicketHistory do
 
   schema "ticket_histories" do
     field :action, :string
-    field :value, :string
+    field :title, :string
     field :ticket_id, :id
     field :user_id, :id
     field :description, :string
@@ -16,7 +16,7 @@ defmodule HelpdeskPtik.TicketHistory do
   @doc false
   def changeset(ticket_history, attrs) do
     ticket_history
-    |> cast(attrs, [:action, :value, :label, :description, :ticket_id, :user_id])
-    |> validate_required([:action, :value, :label, :ticket_id, :user_id])
+    |> cast(attrs, [:action, :title, :label, :description, :ticket_id, :user_id])
+    |> validate_required([:action, :title, :label, :ticket_id, :user_id])
   end
 end

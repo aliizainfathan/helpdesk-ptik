@@ -24,7 +24,7 @@ alias HelpdeskPtikWeb.Helper.HelperTask
   def icon_status(type_status) do
     case type_status do
       "open" -> "hero-folder-open"
-      "on_progress" -> "hero-arrow-path-rounded-square"
+      "on_progress" -> "hero-arrow-path"
       "done" -> "hero-check-circle"
       "ticket_status_completed" -> "hero-check-circle"
       _ -> "nil"
@@ -41,10 +41,10 @@ alias HelpdeskPtikWeb.Helper.HelperTask
 
   def color_priority(priority) do
     case priority do
-      "low" -> "bg-green-500 text-white"
-      "medium" -> "bg-yellow-500 text-white"
-      "high" -> "bg-orange-500 text-white"
-      _ -> "bg-red-500 text-white"
+      "low" -> "bg-green-500 text-green-900"
+      "medium" -> "bg-yellow-500 text-yelloe-900"
+      "high" -> "bg-orange-500 text-orange-900"
+      _ -> "bg-red-500 text-red-900"
     end
   end
 
@@ -69,7 +69,7 @@ alias HelpdeskPtikWeb.Helper.HelperTask
         "requested" -> "bg-blue-600 text-white"
         "accepted" -> "bg-yellow-600 text-white"
         "done" -> "bg-green-600 text-white"
-        _ -> "bg-gray-600 text-gray-200"
+        _ -> "bg-gray-300 text-gray-900"
       end
     end
 
@@ -80,6 +80,28 @@ alias HelpdeskPtikWeb.Helper.HelperTask
       "application" -> "hero-document"
       "image" -> "hero-photo"
       _ -> "hero-x-circle"
+    end
+  end
+
+  def icon_log_ticket(label) do
+    case label do
+      "create" -> "hero-ticket"
+      "message" -> "hero-chat-bubble-oval-left-ellipsis"
+      "status" -> "hero-arrow-path"
+      "sesi" -> "hero-user-group"
+      "lampiran" -> "hero-paper-clip"
+      _ -> "hero-check"
+    end
+  end
+
+ def color_log_ticket(label) do
+    case label do
+      "create" -> "text-emerald-600 bg-emerald-100"
+      "message" -> "text-blue-600 bg-blue-100"
+      "status" -> "text-violet-600 bg-violet-100"
+      "sesi" -> "text-indigo-600 bg-indigo-100"
+      "lampiran" -> "text-amber-600 bg-amber-100"
+      _ -> "text-gray-600 bg-gray-100"
     end
   end
 
