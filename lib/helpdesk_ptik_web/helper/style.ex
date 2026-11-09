@@ -41,10 +41,10 @@ alias HelpdeskPtikWeb.Helper.HelperTask
 
   def color_priority(priority) do
     case priority do
-      "low" -> "bg-green-500 text-green-900"
-      "medium" -> "bg-yellow-500 text-yelloe-900"
-      "high" -> "bg-orange-500 text-orange-900"
-      _ -> "bg-red-500 text-red-900"
+      "low" -> "bg-green-200 text-green-600"
+      "medium" -> "bg-yellow-200 text-yellow-600"
+      "high" -> "bg-orange-200 text-orange-600"
+      _ -> "bg-red-200 text-red-600"
     end
   end
 
@@ -67,7 +67,7 @@ alias HelpdeskPtikWeb.Helper.HelperTask
     def color_status_monitoring(status) do
       case status do
         "requested" -> "bg-blue-600 text-white"
-        "accepted" -> "bg-yellow-600 text-white"
+        "scheduled" -> "bg-amber-600 text-white"
         "done" -> "bg-green-600 text-white"
         _ -> "bg-gray-300 text-gray-900"
       end

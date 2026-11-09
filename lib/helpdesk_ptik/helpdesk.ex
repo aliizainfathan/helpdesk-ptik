@@ -80,6 +80,7 @@ defmodule HelpdeskPtik.Helpdesk do
       })
      |> Repo.all()
   end
+
   def all_ticket_archive(technician_id) do
    from(t in Ticket,
     join: c in Category,
@@ -141,6 +142,8 @@ def get_ticket_for_technician(ticket_id, technician_id) do
     on: c.id == t.category_id,
     join: u in User,
     on: u.id == t.technician_id,
+    join: us in User,
+    on: t.user_id == us.id,
     where:
       t.id == ^ticket_id and
         t.technician_id == ^technician_id,
@@ -152,47 +155,54 @@ def get_ticket_for_technician(ticket_id, technician_id) do
       status: t.status,
       priority: t.priority,
       name: c.name,
+      role_user: u.role,
       name_technician: u.name,
       technician_id: t.technician_id,
       user_id: t.user_id,
       created_at: t.inserted_at,
       category_id: t.category_id,
+      inserted_at: t.inserted_at,
+      updated_at: t.updated_at,
+      name_user: us.name,
+      email_user: us.email
     }
   )
   |> Repo.one()
   end
 
 
-  def get_ticket!(id) do
+  def get_ticket_for_user(ticket_id, user_id) do
     from(t in Ticket,
-      join: c in Category,
-      on: c.id == t.category_id,
-      join: u in User,
-      on: u.id == t.technician_id,
-      join: requester in User,
-      on: requester.id == t.user_id,
-      where: t.id == ^id,
-      select: %{
-        id: t.id,
-        ticket_number: t.ticket_number,
-        title: t.title,
-        description: t.description,
-        status: t.status,
-        priority: t.priority,
-        name: c.name,
-        name_technician: u.name,
-        name_user: requester.name,
-        technician_id: t.technician_id,
-        user_id: t.user_id,
-        created_at: t.inserted_at,
-        category_id: t.category_id,
-        role_user: requester.role,
-        inserted_at: t.inserted_at,
-        updated_at: t.updated_at,
-        email_user: requester.email
-      }
-    )
-    |> Repo.one()
+    join: c in Category,
+    on: c.id == t.category_id,
+    join: u in User,
+    on: u.id == t.user_id,
+    join: tech in User,
+    on: tech.id == t.technician_id,
+    where:
+      t.id == ^ticket_id and
+        t.user_id == ^user_id,
+    select: %{
+      id: t.id,
+      ticket_number: t.ticket_number,
+      title: t.title,
+      description: t.description,
+      status: t.status,
+      priority: t.priority,
+      name: c.name,
+      role_user: u.role,
+      name_user: u.name,
+      technician_id: t.technician_id,
+      user_id: t.user_id,
+      created_at: t.inserted_at,
+      category_id: t.category_id,
+      inserted_at: t.inserted_at,
+      updated_at: t.updated_at,
+      name_technician: tech.name,
+      email_user: u.email
+    }
+  )
+  |> Repo.one()
   end
 
 
@@ -847,5 +857,11 @@ end
 
   def get_session_mentoring(id) do
     Repo.get!(TicketSession, id)
+  end
+
+  def delete_ticket_session(session_id) do
+    session = Repo.get(TicketSession, session_id)
+    session
+      |> Repo.delete()
   end
 end

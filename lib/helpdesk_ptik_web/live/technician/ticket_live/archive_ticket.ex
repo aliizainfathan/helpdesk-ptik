@@ -61,11 +61,21 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.ArchiveTicket do
           |> assign(:category, "")
           |> assign(:priority, "")
           |> assign(:date_range, "")
+          |> assign(:sidebar_collapsed, false)
           |> assign(:page, page)
           |> assign(:per_page, per_page)
           |> assign(:count_pages, count_pages)
           |> assign(:count_ticket, count_ticket)
       }
+  end
+
+  @impl true
+  def handle_event("toggle-sidebar", _params, socket) do
+    {:noreply,
+      update(socket, :sidebar_collapsed, fn collapsed ->
+        not collapsed
+      end)
+    }
   end
 
   @impl true
@@ -161,7 +171,7 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.ArchiveTicket do
       end
 
     {filtered_tickets, count_ticket, count_pages} =
-      HelperTask.pagination_tickets(filtered_all_tickets, page, socket.assigns.per_page)
+      HelperTask.pagination(filtered_all_tickets, page, socket.assigns.per_page)
 
     {:noreply,
     socket
@@ -318,12 +328,16 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.ArchiveTicket do
     ~H"""
       <div class="flex min-h-screen bg-blue-50/40 text-gray-900 dark:bg-gray-900 dark:text-white font-poppins">
 
-       <Layouts.sidebar current_user={@current_user} current_path={@current_path}/>
+       <Layouts.sidebar current_user={@current_user} current_path={@current_path} sidebar_collapsed={@sidebar_collapsed}/>
 
         <div class="flex min-w-0 flex-1 flex-col">
            <Layouts.navbar title="Archive Ticket" current_user={@current_user} notifications={@notifications}
-           show_notifications={@show_notifications} show_all_notifications={@show_all_notifications} />
-          <main class="flex-1 overflow-y-auto p-4 sm:p-6">
+           show_notifications={@show_notifications} show_all_notifications={@show_all_notifications} sidebar_collapsed={@sidebar_collapsed} />
+          <main class={[
+            "min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain px-3 py-1",
+            "transition-[margin] duration-300 ease-in-out",
+            @sidebar_collapsed && "ml-16",
+            !@sidebar_collapsed && "ml-60"]}>
             <!-- Hero -->
             <div class="w-full flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
 
