@@ -1271,8 +1271,8 @@ defmodule HelpdeskPtikWeb.Layouts do
           </div>
         </div>
 
-        <.button phx-click="next-page" class="btn btn-primary w-full">
-          Start Registration
+        <.button phx-click="next-page" class="btn btn-info w-full">
+          Mulai Registrasi
         </.button>
 
         <div class="flex items-center justify-center">

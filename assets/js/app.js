@@ -55,7 +55,40 @@ Hooks.OtpInput ={
     })
   }
 
-}
+};
+
+Hooks.StickyNavbar = {
+  mounted() {
+    this.handleScroll = () => {
+      const scrolled = window.scrollY > 30;
+
+      this.el.classList.toggle("top-3", scrolled);
+      this.el.classList.toggle("mx-auto", scrolled);
+      this.el.classList.toggle("w-[calc(100%-1rem)]", scrolled);
+      this.el.classList.toggle("max-w-7xl", scrolled);
+      this.el.classList.toggle("rounded-full", scrolled);
+      this.el.classList.toggle("border", scrolled);
+      this.el.classList.toggle("border-white/70", scrolled);
+      this.el.classList.toggle("bg-white/20", scrolled);
+      this.el.classList.toggle("backdrop-blur-xl", scrolled);
+      this.el.classList.toggle("shadow-lg", scrolled);
+      this.el.classList.toggle("px-4", scrolled);
+
+      this.el.classList.toggle("border-b", !scrolled);
+      this.el.classList.toggle("border-gray-200", !scrolled);
+      this.el.classList.toggle("bg-gray-50", !scrolled);
+      this.el.classList.toggle("px-10", !scrolled);
+
+    };
+
+    window.addEventListener("scroll", this.handleScroll);
+    this.handleScroll();
+  },
+
+  destroyed() {
+    window.removeEventListener("scroll", this.handleScroll);
+  }
+};
 
 const csrfToken = document.querySelector("meta[name='csrf-token']").getAttribute("content")
 const liveSocket = new LiveSocket("/live", Socket, {
