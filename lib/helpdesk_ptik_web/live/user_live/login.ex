@@ -11,40 +11,40 @@ defmodule HelpdeskPtikWeb.UserLive.Login do
         <!-- decoration -->
          <div
               class="pointer-events-none absolute -left-32 -top-32
-                    size-[420px] rounded-full
+                    size-105 rounded-full
                     bg-blue-100/50"
             >
             </div>
           <div
             class="pointer-events-none absolute -right-32 -top-40
-                  size-[500px] rounded-full
+                  size-125 rounded-full
                   bg-blue-100/60"
           >
 
           <div
             class="pointer-events-none absolute -bottom-40 -left-20
-                  size-[400px] rounded-full
+                  size-100 rounded-full
                   bg-blue-50/40"
           >
           </div>
 
           <div
             class="pointer-events-none absolute -bottom-32 -right-32
-                  size-[450px] rounded-full
+                  w-112.5 rounded-full
                   bg-blue-100/40"
           >
           </div>
 
            <div
             class="pointer-events-none absolute -bottom-130 right-290
-                  size-[450px] rounded-full
+                  w-112.5 rounded-full
                   bg-blue-100/40"
           >
           </div>
 
           <div
             class="pointer-events-none absolute -left-220 -bottom-160
-                  size-[450px] rounded-full
+                  w-112.5 rounded-full
                   bg-blue-100/40"
           >
           </div>
@@ -179,7 +179,7 @@ defmodule HelpdeskPtikWeb.UserLive.Login do
               </div>
 
               <div class="flex items-center justify-center">
-                <div class="w-[300px] mt-10">
+                <div class="w-75 mt-10">
                   <h2 class="font-semibold">Masuk ke Akun Anda</h2>
                   <p class="text-xs max-w-md">Gunakan akun Google
                   Workspace Universitas Trunojoyo untuk mengakses Helpdesk PTIK.</p>
@@ -188,7 +188,7 @@ defmodule HelpdeskPtikWeb.UserLive.Login do
 
               <div class="flex items-center justify-center hover:cursor-pointer">
                 <.link navigate={~p"/auth/google"}
-                class="flex w-[300px] items-center justify-between mt-4 rounded-full bg-blue-100 hover:bg-blue-200
+                class="flex w-75 items-center justify-between mt-4 rounded-full bg-blue-100 hover:bg-blue-200
                  hover:ring-2 hover:ring-blue-300 focus:outline-none border px-4 py-2 dark:bg-gray-200 dark:text-black dark:hover:bg-gray-300
                  dark:hover:ring-gray-500">
                   <div class="flex gap-2 items-center">
@@ -203,7 +203,7 @@ defmodule HelpdeskPtikWeb.UserLive.Login do
               </div>
 
               <div class="flex items-center justify-center">
-                <div class="relative my-6 flex items-center justify-center w-[300px]">
+                <div class="relative my-6 flex items-center justify-center w-75">
                   <div class="absolute inset-x-0 h-px bg-gray-200"></div>
 
                   <span class="relative bg-white px-4 text-xs font-medium text-gray-400 dark:bg-gray-800">
@@ -221,7 +221,7 @@ defmodule HelpdeskPtikWeb.UserLive.Login do
                     phx-trigger-action={@trigger_submit}
                   >
                 <div class="max-w-sm flex items-center justify-center">
-                  <div class="w-[300px] ">
+                  <div class="w-75 ">
                     <.input
                       readonly={!!@current_scope}
                       field={f[:email]}
@@ -260,8 +260,8 @@ defmodule HelpdeskPtikWeb.UserLive.Login do
                     <p>Don't have an Account?</p>
                     <.link navigate={~p"/users/register"} class="text-blue-600 dark:text-blue-400"> Sign Up </.link>
                   </div>
-                  <.button class="btn bg-blue-100 btn-soft w-[300px] mt-2 hover:ring-2 hover:ring-blue-300
-                  hover:bg-blue-300 border-1 border-gray-900 dark:bg-gray-200 dark:text-black dark:hover:bg-gray-300
+                  <.button class="btn bg-blue-100 btn-soft w-75 mt-2 hover:ring-2 hover:ring-blue-300
+                  hover:bg-blue-300 border border-gray-900 dark:bg-gray-200 dark:text-black dark:hover:bg-gray-300
                   dark:hover:ring-gray-500">
                   Log in
                     <.icon name="hero-arrow-long-right" class="flex items-center size-5" />
@@ -306,9 +306,5 @@ defmodule HelpdeskPtikWeb.UserLive.Login do
     {:noreply,
      socket
      |> put_flash(:info, info)}
-  end
-
-  defp local_mail_adapter? do
-    Application.get_env(:helpdesk_ptik, HelpdeskPtik.Mailer)[:adapter] == Swoosh.Adapters.Local
   end
 end

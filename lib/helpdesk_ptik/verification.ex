@@ -1,8 +1,6 @@
 defmodule HelpdeskPtik.Verification do
-  import Ecto.Changeset
   alias HelpdeskPtik.Repo
   alias HelpdeskPtik.EmailVerificationCodes
-  alias HelpdeskPtik.RegistrationRequest
   alias HelpdeskPtik.Helpdesk
   alias HelpdeskPtik.Helpdesk.Email
   alias HelpdeskPtik.Mailer

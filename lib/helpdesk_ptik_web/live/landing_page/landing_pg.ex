@@ -5,6 +5,8 @@ defmodule HelpdeskPtikWeb.Live.LandingPage.LandingPg do
   def mount(_params, _sessions, socket) do
     {:ok, socket
       |> assign(:show_mobile_menu, false)
+      |> assign(:show_modal_learn_more, false)
+      |> assign(:open_faq, nil)
     }
   end
 
@@ -13,6 +15,32 @@ defmodule HelpdeskPtikWeb.Live.LandingPage.LandingPg do
     {:noreply, socket
       |> update(:show_mobile_menu, &(!&1))
     }
+  end
+
+   @impl true
+  def handle_event("open-modal-learn-more", _, socket) do
+    {:noreply, socket
+      |> assign(:show_modal_learn_more, true)
+    }
+  end
+
+  @impl true
+  def handle_event("close-modal-learn-more", _, socket) do
+    {:noreply, socket
+      |> assign(:show_modal_learn_more, false)
+    }
+  end
+
+  @impl true
+  def handle_event("toggle_faq", %{"id" => id}, socket) do
+    open_faq =
+      if socket.assigns.open_faq == id do
+        nil
+      else
+        id
+      end
+
+    {:noreply, assign(socket, :open_faq, open_faq)}
   end
 
   @impl true
@@ -159,7 +187,7 @@ defmodule HelpdeskPtikWeb.Live.LandingPage.LandingPg do
           </div>
         </div>
 
-        <section class="relative isolate overflow-hidden bg-gradient-to-br
+        <section class="relative isolate overflow-hidden bg-linear-to-br
         from-white via-blue-50 to-blue-100">
           <div class="pointer-events-none absolute inset-0 -z-10">
             <div class="absolute -left-32 -top-20
@@ -197,7 +225,7 @@ defmodule HelpdeskPtikWeb.Live.LandingPage.LandingPg do
             <div
               class="absolute right-12 top-20
                     h-64 w-64 rounded-[58%_42%_38%_62%/48%_55%_45%_52%]
-                    bg-gradient-to-br from-blue-200/30
+                    bg-linear-to-br from-blue-200/30
                     via-blue-300/20 to-indigo-200/10 blur-xl">
             </div>
 
@@ -386,7 +414,7 @@ defmodule HelpdeskPtikWeb.Live.LandingPage.LandingPg do
                 <span class="font-bold text-xl">Proses Layanan yang Mudah</span>
                 <span class="text-sm text-gray-600">Ikuti langkah - langkah sederhana untuk mendapatkan bantuan.</span>
               </div>
-              <button class="text-xs bg-blue-500 rounded-xl px-3 py-2 text-white hover:bg-blue-600">
+              <button phx-click="open-modal-learn-more" class="text-xs bg-blue-500 rounded-xl px-3 py-2 text-white hover:bg-blue-600">
                 <span>Pelajari lebih lanjut</span>
                 <.icon name="hero-arrow-right" class="size-3" />
               </button>
@@ -480,27 +508,117 @@ defmodule HelpdeskPtikWeb.Live.LandingPage.LandingPg do
               </div>
 
               <div class="flex flex-col gap-2 w-full lg:w-[90%] mt-2">
-                <div class="flex justify-between items-center bg-white w-full text-xs rounded-xl shadow-sm px-3 py-2.5 transition hover:shadow-md">
-                  <span class="font-medium text-gray-800">Bagaimana cara membuat ticket?</span>
-                  <button><.icon name="hero-chevron-down" class="size-3 text-gray-500"/></button>
+                <div class="bg-white w-full text-xs rounded-xl shadow-sm px-3 py-2.5 transition hover:shadow-md">
+                  <div class="flex justify-between items-center">
+                    <span class="font-medium text-gray-800">Bagaimana cara membuat ticket?</span>
+                    <button type="button"
+                      phx-click="toggle_faq"
+                      phx-value-id="1"
+                      class="text-gray-500 hover:text-blue-600 transition">
+                     <.icon
+                        name={if @open_faq == "1", do: "hero-chevron-up", else: "hero-chevron-down"}
+                        class="size-4 transition-transform duration-300"
+                      />
+                    </button>
+                  </div>
+                  <div class={[
+                    "grid transition-[grid-template-rows] duration-300 ease-in-out",
+                    if(@open_faq == "1", do: "grid-rows-[1fr]", else: "grid-rows-[0fr]")
+                  ]}>
+                    <div class="overflow-hidden min-h-0">
+                      <p class="text-xs text-gray-500 leading-relaxed pt-2">
+                        Kamu dapat membuat ticket dengan menekan tombol
+                        Buat Ticket, kemudian mengisi formulir yang tersedia
+                        sesuai dengan kendala yang dialami.
+                      </p>
+                    </div>
+                  </div>
                 </div>
-                <div class="flex justify-between items-center bg-white w-full text-xs rounded-xl shadow-sm px-3 py-2.5 transition hover:shadow-md">
-                  <span class="font-medium text-gray-800">Berapa lama proses penanganan ticket?</span>
-                  <button><.icon name="hero-chevron-down" class="size-3 text-gray-500"/></button>
+
+                <div class="bg-white w-full text-xs rounded-xl shadow-sm px-3 py-2.5 transition hover:shadow-md">
+                  <div class="w-full flex justify-between">
+                    <span class="font-medium text-gray-800">Berapa lama proses penanganan ticket?</span>
+                    <button type="button"
+                      phx-click="toggle_faq"
+                      phx-value-id="2"
+                      class="text-gray-500 hover:text-blue-600 transition">
+                     <.icon
+                        name={if @open_faq == "2", do: "hero-chevron-up", else: "hero-chevron-down"}
+                        class="size-4 transition-transform duration-300"
+                      />
+                    </button>
+                  </div>
+                  <div class={[
+                    "grid transition-[grid-template-rows] duration-300 ease-in-out",
+                    if(@open_faq == "2", do: "grid-rows-[1fr]", else: "grid-rows-[0fr]")
+                  ]}>
+                    <div class="overflow-hidden min-h-0">
+                      <p class="text-xs text-gray-500 leading-relaxed pt-2">
+                        Waktu penanganan bergantung pada jenis dan tingkat
+                        kesulitan kendala. Kamu dapat memantau perkembangan
+                        ticket melalui fitur Lacak Ticket.
+                      </p>
+                    </div>
+                  </div>
                 </div>
-                <div class="flex justify-between items-center bg-white w-full text-xs rounded-xl shadow-sm px-3 py-2.5 transition hover:shadow-md">
-                  <span class="font-medium text-gray-800">Apakah bisa meminta pendampingan langsung?</span>
-                  <button><.icon name="hero-chevron-down" class="size-3 text-gray-500"/></button>
+
+                <div class="bg-white w-full text-xs rounded-xl shadow-sm px-3 py-2.5 transition hover:shadow-md">
+                  <div class="flex justify-between items-center">
+                    <span class="font-medium text-gray-800">Apakah bisa meminta pendampingan langsung?</span>
+                    <button type="button"
+                      phx-click="toggle_faq"
+                      phx-value-id="3"
+                      class="text-gray-500 hover:text-blue-600 transition">
+                     <.icon
+                        name={if @open_faq == "3", do: "hero-chevron-up", else: "hero-chevron-down"}
+                        class="size-4 transition-transform duration-300"
+                      />
+                    </button>
+                  </div>
+                  <div class={[
+                    "grid transition-[grid-template-rows] duration-300 ease-in-out",
+                    if(@open_faq == "3", do: "grid-rows-[1fr]", else: "grid-rows-[0fr]")
+                  ]}>
+                    <div class="overflow-hidden min-h-0">
+                      <p class="text-xs text-gray-500 leading-relaxed pt-2">
+                        Bisa. Silakan sampaikan kebutuhan pendampingan
+                        melalui ticket agar petugas dapat mengarahkan
+                        proses bantuan yang sesuai.
+                      </p>
+                    </div>
+                  </div>
                 </div>
-                <div class="flex justify-between items-center bg-white w-full text-xs rounded-xl shadow-sm px-3 py-2.5 transition hover:shadow-md">
-                  <span class="font-medium text-gray-800">Bagaimana cara melampirkan bukti masalah?</span>
-                  <button><.icon name="hero-chevron-down" class="size-3 text-gray-500"/></button>
+                <div class="bg-white w-full text-xs rounded-xl shadow-sm px-3 py-2.5 transition hover:shadow-md">
+                  <div class="flex justify-between items-center ">
+                    <span class="font-medium text-gray-800">Bagaimana cara melampirkan bukti masalah?</span>
+                    <button type="button"
+                      phx-click="toggle_faq"
+                      phx-value-id="4"
+                      class="text-gray-500 hover:text-blue-600 transition">
+                     <.icon
+                        name={if @open_faq == "4", do: "hero-chevron-up", else: "hero-chevron-down"}
+                        class="size-4 transition-transform duration-300"
+                      />
+                    </button>
+                  </div>
+                  <div class={[
+                    "grid transition-[grid-template-rows] duration-300 ease-in-out",
+                    if(@open_faq == "4", do: "grid-rows-[1fr]", else: "grid-rows-[0fr]")
+                  ]}>
+                    <div class="overflow-hidden min-h-0">
+                      <p class="text-xs text-gray-500 leading-relaxed pt-2">
+                        Kamu dapat melampirkan screenshot, foto, atau
+                        dokumen pendukung melalui bagian lampiran
+                        pada formulir pembuatan ticket.
+                      </p>
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
-            <div class="relative items-center justify-center w-full lg:w-[45%] hidden sm:hidden min-h-[200px] lg:min-h-[200px] lg:block">
+            <div class="relative items-center justify-center w-full lg:w-[45%] hidden sm:hidden min-h-50 lg:min-h-50 lg:block">
 
-              <div class="absolute w-[340px] h-[340px] lg:w-[440px] lg:h-[440px]
+              <div class="absolute w-85 h-85 lg:w-110 lg:h-110
                           rounded-full bg-blue-300/20 blur-[80px]">
               </div>
 
@@ -522,7 +640,7 @@ defmodule HelpdeskPtikWeb.Live.LandingPage.LandingPg do
                 <img
                   src={~p"/images/technician-ilustrator.png"}
                   alt="Ilustrasi Teknisi Helpdesk"
-                  class="w-full max-w-[560px] h-auto object-contain
+                  class="w-full max-w-140 h-auto object-contain
                         drop-shadow-[0_20px_25px_rgba(30,64,175,0.12)]
                         transition-transform duration-700
                         hover:scale-[1.04] hover:-rotate-1"
@@ -653,6 +771,7 @@ defmodule HelpdeskPtikWeb.Live.LandingPage.LandingPg do
 
 
       <Layouts.flash_group flash={@flash} />
+      <Layouts.modal_learn_more show_modal_learn_more={@show_modal_learn_more} />
     """
   end
 end

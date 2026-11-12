@@ -144,7 +144,7 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Index do
 
   @impl true
   def handle_event("show_modal_edit", %{"id" => id}, socket) do
-    ticket = Helpdesk.get_ticket!(id)
+    ticket = Helpdesk.get_ticket_for_user(id, socket.assigns.current_user.id )
     IO.inspect(ticket, label: "=====INI DATA TICKET YANG MAU DIEDIT=====")
     {:noreply,
       socket

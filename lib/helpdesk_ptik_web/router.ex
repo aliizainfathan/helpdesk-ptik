@@ -96,6 +96,7 @@ defmodule HelpdeskPtikWeb.Router do
       live "/tickets", Live.Technician.TicketLive.Index, :index
       live "/tickets/new", Live.Technician.TicketLive.CreateNewTicket, :create_new_ticket
       live "/tickets/:id", Live.Technician.TicketLive.Detail, :detail
+      live "/dashboard", Live.Technician.TicketLive.Dashboard, :dashboard
       live "/archive", Live.Technician.TicketLive.ArchiveTicket, :archive_ticket
     end
   end

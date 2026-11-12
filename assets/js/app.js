@@ -90,6 +90,16 @@ Hooks.StickyNavbar = {
   }
 };
 
+Hooks.ModalScrollLock = {
+  mounted() {
+    document.body.classList.add("overflow-hidden");
+  },
+
+  destroyed(){
+    document.body.classList.remove("overflow-hidden");
+  }
+};
+
 const csrfToken = document.querySelector("meta[name='csrf-token']").getAttribute("content")
 const liveSocket = new LiveSocket("/live", Socket, {
   longPollFallbackMs: 2500,

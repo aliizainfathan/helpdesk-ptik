@@ -256,7 +256,7 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.ArchiveTicket do
   end
 
   def handle_event("modal-restore", %{"id" => id}, socket) do
-    ticket = Helpdesk.get_ticket!(id)
+    ticket = Helpdesk.get_ticket_for_technician(id, socket.assigns.current_user.id)
     {:noreply,
       socket
         |> assign(:show_modal_restore, true)
@@ -538,7 +538,7 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.ArchiveTicket do
               <% else %>
                 <div class="w-full h-full flex flex-col justify-between">
                   <div>
-                    <table class="w-full min-w-[1000px] table-fixed lg:min-w-0">
+                    <table class="w-full min-w-250 table-fixed lg:min-w-0">
                       <colgroup>
                         <col class="w-[11%]" />
                         <col class="w-[20%]" />

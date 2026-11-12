@@ -147,7 +147,7 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Index do
 
   @impl true
   def handle_event("show_modal_edit", %{"id" => id}, socket) do
-    ticket = Helpdesk.get_ticket!(id)
+    ticket = Helpdesk.get_ticket_for_technician(id, socket.assigns.current_user.id)
     IO.inspect(ticket, label: "=====INI DATA TICKET YANG MAU DIEDIT=====")
     {:noreply,
       socket
@@ -496,11 +496,12 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Index do
                 <div class="w-full flex items-center px-3 py-2 text-md gap-2 dark:text-gray-900">
                   <.icon name="hero-ticket" class="text-blue-500" />
                   <p class="font-semibold">All Tickets</p>
-                  <%= if @filtered_tickets != [] do %>
-                    <span class="font-bold text-blue-500 rounded-full bg-blue-100 border border-blue-200 px-2"><%= length(@filtered_tickets) %></span>
+                  <% open_tickets = Enum.filter(@filtered_tickets, fn ticket -> ticket.status == "open" end) %>
+                  <%= if open_tickets != [] do %>
+                    <span class="font-bold text-blue-500 rounded-full bg-blue-100 border border-blue-200 px-2"><%= length(open_tickets) %></span>
                   <% end %>
                 </div>
-                <%= if @filtered_tickets == []  do %>
+                <%= if open_tickets == []  do %>
                     <div class="h-full w-full flex flex-col items-center justify-center">
                         <.icon name="hero-ticket" class="size-30 text-gray-200" />
                         <div class="flex flex-col items-center text-gray-300">
@@ -510,7 +511,7 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Index do
                     </div>
                 <% else %>
                  <div class="flex-1 min-h-0 overflow-y-auto px-2 pb-2">
-                  <%= for ticket <- @filtered_tickets do %>
+                  <%= for ticket <- open_tickets   do %>
                   <div class="relative bg-white rounded-lg border border-gray-200 p-2 dark:bg-gray-800 mb-2
                   hover:cursor-pointer hover:-translate-y-2 hover:ring-2 hover:ring-blue-200 transition-transform">
                       <div class="flex justify-between items-center">

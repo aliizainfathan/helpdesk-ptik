@@ -1,12 +1,10 @@
 defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.CreateNewTicket do
   use HelpdeskPtikWeb, :live_view
 
-  alias HelpdeskPtik.Repo
   alias HelpdeskPtik.Helpdesk
   alias HelpdeskPtik.Accounts
   alias HelpdeskPtikWeb.Layouts
   alias HelpdeskPtik.Gallery.Minio
-  alias HelpdeskPtik.TicketHistory
   alias HelpdeskPtikWeb.Helper.HelperTask
   alias HelpdeskPtik.Mailer
   alias HelpdeskPtik.Helpdesk.Email

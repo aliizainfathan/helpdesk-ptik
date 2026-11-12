@@ -4,7 +4,6 @@ defmodule HelpdeskPtikWeb.Layouts do
   used by your application.
   """
   alias HelpdeskPtikWeb.Helper.HelperTask
-  alias HelpdeskPtik.Siakad
   use HelpdeskPtikWeb, :html
   alias HelpdeskPtikWeb.Helper.Style
   alias HelpdeskPtik.Helpdesk
@@ -135,7 +134,7 @@ defmodule HelpdeskPtikWeb.Layouts do
   def theme_toggle(assigns) do
     ~H"""
     <div class="card relative flex flex-row items-center border-2 border-base-300 bg-base-300 rounded-full">
-      <div class="absolute w-1/3 h-full rounded-full border-1 border-base-200 bg-base-100 brightness-200 left-0 [[data-theme=light]_&]:left-1/3 [[data-theme=dark]_&]:left-2/3 [[data-theme-source=system]_&]:!left-0 transition-[left]" />
+      <div class="absolute w-1/3 h-full rounded-full border border-base-200 bg-base-100 brightness-200 left-0 [[data-theme=light]_&]:left-1/3 [[data-theme=dark]_&]:left-2/3 [[data-theme-source=system]_&]:!left-0 transition-[left]" />
 
       <button
         class="flex p-2 cursor-pointer w-1/3"
@@ -234,6 +233,20 @@ defmodule HelpdeskPtikWeb.Layouts do
             </.link>
 
           <% else %>
+
+          <.link
+              href={~p"/technician/dashboard"}
+              title={if @sidebar_collapsed, do: "Dashboard", else: nil}
+              class={["group flex items-center gap-3 rounded-lg px-3 py-2.5
+                    text-sm font-medium transition",
+                    Style.active_path(@current_path, "/technician/dashboard")]}
+          >
+              <.icon
+                name="hero-home"
+                class="size-5 group-hover:text-blue-600 dark:group-hover:text-blue-400 shrink-0"
+              />
+              <span :if={!@sidebar_collapsed}>Dashboard</span>
+          </.link>
 
           <.link
               href={~p"/technician/tickets"}
@@ -653,7 +666,7 @@ defmodule HelpdeskPtikWeb.Layouts do
             type="button"
             phx-click="close-notifications"
             class="text-gray-400 hover:text-gray-600 px-2 hover:cursor-pointer
-                  dark:hover:text-gray-200 hover:text-blue-500 hover:rounded-md hover:bg-blue-100 p-1 dark:hover:text-gray-900"
+                  dark:hover:text-gray-200 hover:rounded-md hover:bg-blue-100 p-1 "
           >
             ✕
           </button>
@@ -1139,8 +1152,8 @@ defmodule HelpdeskPtikWeb.Layouts do
             </div>
           </div>
           <div class="bg-gray-100 p-4 flex dark:bg-gray-800 rounded-md">
-            <div class="h-[400px] p-2 w-full flex flex-col justify-between">
-              <div class="space-y-4 overflow-y-auto h-[300px]">
+            <div class="h-100 p-2 w-full flex flex-col justify-between">
+              <div class="space-y-4 overflow-y-auto h-75">
                 <%= if Enum.empty?(@messages) do %>
                   <div class="flex flex-col items-center gap-2 mt-20">
                     <.icon name="hero-chat-bubble-left-right" class="size-10 text-gray-300 dark:text-gray-700" />
@@ -1276,7 +1289,7 @@ defmodule HelpdeskPtikWeb.Layouts do
         </.button>
 
         <div class="flex items-center justify-center">
-          <div class="relative my-6 flex items-center justify-center w-[300px]">
+          <div class="relative my-6 flex items-center justify-center w-75">
             <div class="absolute inset-x-0 h-px bg-gray-200"></div>
 
             <span class="relative bg-white px-4 text-xs font-medium text-gray-400 dark:bg-gray-800">
@@ -1305,8 +1318,8 @@ defmodule HelpdeskPtikWeb.Layouts do
 
             <div class="w-full flex items-center justify-center mt-5">
               <div class="shrink-0 w-full flex items-center flex-col h-20">
-                <div class="flex items-center justify-between w-[280px] mt-4">
-                  <div class="absolute h-0.5 bg-gray-200 w-[280px]"></div>
+                <div class="flex items-center justify-between w-70 mt-4">
+                  <div class="absolute h-0.5 bg-gray-200 w-70"></div>
                   <div class="relative bg-blue-500 w-fit rounded-full px-3 py-0.5 text-white">
                     <span>1</span>
                   </div>
@@ -1341,7 +1354,7 @@ defmodule HelpdeskPtikWeb.Layouts do
                     <span class="text-red-600">*</span>
                   </div>
                   <div class="relative flex items-center">
-                    <div class="absolute w-5 left-2 border-r-1 border-gray-200">
+                    <div class="absolute w-5 left-2 border-r border-gray-200">
                       <.icon name="hero-user" />
                     </div>
                     <input type="text"
@@ -1362,7 +1375,7 @@ defmodule HelpdeskPtikWeb.Layouts do
                     <span class="text-red-600">*</span>
                   </div>
                   <div class="relative flex items-center">
-                    <div class="absolute w-5 left-2 border-r-1 border-gray-200">
+                    <div class="absolute w-5 left-2 border-r border-gray-200">
                       <.icon name="hero-tag" />
                     </div>
                     <input type="text"
@@ -1383,7 +1396,7 @@ defmodule HelpdeskPtikWeb.Layouts do
                     <span class="text-red-600">*</span>
                   </div>
                   <div class="relative flex items-center">
-                    <div class="absolute w-5 left-2 border-r-1 border-gray-200">
+                    <div class="absolute w-5 left-2 border-r border-gray-200">
                       <.icon name="hero-calendar-days" />
                     </div>
                     <input type="date"
@@ -1404,7 +1417,7 @@ defmodule HelpdeskPtikWeb.Layouts do
                     <span class="text-red-600">*</span>
                   </div>
                   <div class="relative flex items-center">
-                    <div class="absolute w-5 left-2 border-r-1 border-gray-200">
+                    <div class="absolute w-5 left-2 border-r border-gray-200">
                       <.icon name="hero-user" />
                     </div>
                     <input type="text"
@@ -1453,8 +1466,8 @@ defmodule HelpdeskPtikWeb.Layouts do
 
             <div class="w-full flex items-center justify-center mt-5">
               <div class="shrink-0 w-full flex items-center flex-col h-20">
-                <div class="flex items-center justify-between w-[280px] mt-4">
-                  <div class="absolute h-0.5 bg-gray-200 w-[280px]"></div>
+                <div class="flex items-center justify-between w-70 mt-4">
+                  <div class="absolute h-0.5 bg-gray-200 w-70"></div>
                   <div class="relative bg-blue-500 w-fit rounded-full px-3 py-0.5 text-white">
                     <span>1</span>
                   </div>
@@ -1516,8 +1529,8 @@ defmodule HelpdeskPtikWeb.Layouts do
 
             <div class="w-full flex items-center justify-center mt-5">
               <div class="shrink-0 w-full flex items-center flex-col h-20">
-                <div class="flex items-center justify-between w-[280px] mt-4">
-                  <div class="absolute h-0.5 bg-gray-200 w-[280px]"></div>
+                <div class="flex items-center justify-between w-70 mt-4">
+                  <div class="absolute h-0.5 bg-gray-200 w-70"></div>
                   <div class="relative bg-blue-500 w-fit rounded-full px-3 py-0.5 text-white">
                     <span>1</span>
                   </div>
@@ -1597,8 +1610,8 @@ defmodule HelpdeskPtikWeb.Layouts do
 
             <div class="w-full flex items-center justify-center mt-5">
               <div class="shrink-0 w-full flex items-center flex-col h-20">
-                <div class="flex items-center justify-between w-[280px] mt-4">
-                  <div class="absolute h-0.5 bg-gray-200 w-[280px]"></div>
+                <div class="flex items-center justify-between w-70 mt-4">
+                  <div class="absolute h-0.5 bg-gray-200 w-70"></div>
                   <div class="relative bg-blue-500 w-fit rounded-full px-3 py-0.5 text-white">
                     <span>1</span>
                   </div>
@@ -1662,8 +1675,8 @@ defmodule HelpdeskPtikWeb.Layouts do
 
           <div class="w-full flex items-center justify-center mt-5">
             <div class="shrink-0 w-full flex items-center flex-col h-20">
-              <div class="flex items-center justify-between w-[280px] mt-4">
-                <div class="absolute h-0.5 bg-gray-200 w-[280px]"></div>
+              <div class="flex items-center justify-between w-70 mt-4">
+                <div class="absolute h-0.5 bg-gray-200 w-70"></div>
                 <div class="relative bg-green-500 w-fit rounded-full px-2 py-1 text-white">
                   <.icon name="hero-check" />
                 </div>
@@ -1697,7 +1710,7 @@ defmodule HelpdeskPtikWeb.Layouts do
                   <span class="text-red-600">*</span>
                 </div>
                 <div class="relative flex items-center">
-                  <div class="absolute w-5 left-2 border-r-1 border-gray-200">
+                  <div class="absolute w-5 left-2 border-r border-gray-200">
                     <.icon name="hero-envelope" />
                   </div>
                   <input type="email"
@@ -1718,7 +1731,7 @@ defmodule HelpdeskPtikWeb.Layouts do
                   <span class="text-red-600">*</span>
                 </div>
                 <div class="relative flex items-center">
-                  <div class="absolute w-5 left-2 border-r-1 border-gray-200">
+                  <div class="absolute w-5 left-2 border-r border-gray-200">
                     <.icon name="hero-lock-closed" />
                   </div>
                   <input type="password"
@@ -1739,7 +1752,7 @@ defmodule HelpdeskPtikWeb.Layouts do
                   <span class="text-red-600">*</span>
                 </div>
                 <div class="relative flex items-center">
-                  <div class="absolute w-5 left-2 border-r-1 border-gray-200">
+                  <div class="absolute w-5 left-2 border-r border-gray-200">
                     <.icon name="hero-lock-closed" />
                   </div>
                   <input type="password"
@@ -1787,8 +1800,8 @@ defmodule HelpdeskPtikWeb.Layouts do
 
               <div class="w-full flex items-center justify-center mt-5">
                 <div class="shrink-0 w-full flex items-center flex-col h-20">
-                  <div class="flex items-center justify-between w-[280px] mt-4">
-                    <div class="absolute h-0.5 bg-gray-200 w-[280px]"></div>
+                  <div class="flex items-center justify-between w-70 mt-4">
+                    <div class="absolute h-0.5 bg-gray-200 w-70"></div>
                     <div class="relative bg-green-500 w-fit rounded-full px-2 py-1 text-white">
                       <.icon name="hero-check" />
                     </div>
@@ -1895,8 +1908,8 @@ defmodule HelpdeskPtikWeb.Layouts do
 
           <div class="w-full flex items-center justify-center mt-5">
             <div class="shrink-0 w-full flex items-center flex-col h-20">
-              <div class="flex items-center justify-between w-[280px] mt-4">
-                <div class="absolute h-0.5 bg-gray-200 w-[280px]"></div>
+              <div class="flex items-center justify-between w-70 mt-4">
+                <div class="absolute h-0.5 bg-gray-200 w-70"></div>
                 <div class="relative bg-green-500 w-fit rounded-full px-2 py-1 text-white">
                   <.icon name="hero-check" />
                 </div>
@@ -2257,7 +2270,7 @@ defmodule HelpdeskPtikWeb.Layouts do
                 placeholder="Contoh: Memeriksa akun pengguna, mengganti password, dan memastikan pengguna berhasil login kembali."
                 class="w-full resize-none rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm
                       text-gray-900 outline-none transition
-                      placeholder:text-gray-400 text-xs
+                      placeholder:text-gray-400
                       focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20
                       dark:border-gray-700 dark:bg-gray-800 dark:text-white
                       dark:placeholder:text-gray-500"
@@ -2560,4 +2573,276 @@ def show_photo_attachment(assigns) do
     </div>
     """
   end
+
+
+def modal_learn_more(assigns) do
+  ~H"""
+  <%= if @show_modal_learn_more do %>
+    <div
+      id="modal-learn-more"
+      phx-hook="ModalScrollLock"
+
+      phx-mounted={JS.transition(
+        {"ease-out duration-200", "opacity-0", "opacity-100"}
+      )}
+      phx-remove={JS.transition(
+        {"ease-in duration-400", "opacity-100", "opacity-0"}
+      )}
+      class="fixed inset-0 z-80 flex items-center justify-center
+             bg-slate-950/60 backdrop-blur-sm p-4 sm:p-6"
+    >
+      <div
+        class="relative w-full max-w-3xl max-h-[90vh] overflow-y-auto
+               rounded-3xl bg-white shadow-2xl"
+      >
+        <button
+          type="button"
+          phx-click="close-modal-learn-more"
+          class="absolute right-5 top-5 z-10 flex size-9 items-center
+                 justify-center rounded-full bg-white/80 text-slate-500
+                 hover:bg-slate-100 hover:text-slate-800 transition"
+        >
+          <.icon name="hero-x-mark" class="size-5"/>
+        </button>
+
+        <div class="relative overflow-hidden bg-linear-to-br
+            from-blue-700 via-blue-600 to-indigo-700
+            px-7 py-10 sm:px-10 sm:py-12">
+
+          <div class="absolute -right-12 -top-12 size-48 rounded-full bg-white/10">
+          </div>
+
+          <div class="absolute -bottom-20 right-32 size-52 rounded-full bg-white/5">
+          </div>
+
+          <div class="relative z-10 max-w-xl">
+            <div class="mb-5 inline-flex items-center gap-2
+                rounded-full border border-white/20
+                bg-white/10 px-3 py-1.5 text-xs
+                font-medium text-blue-50">
+              <.icon name="hero-information-circle" class="size-4"/>
+              Tentang Layanan
+            </div>
+
+            <h2 class="text-2xl sm:text-3xl font-bold
+                       leading-tight text-white">
+              Butuh Bantuan Teknologi?
+              <span class="text-blue-200">
+                Kami Siap Membantu.
+              </span>
+            </h2>
+
+            <p class="mt-4 text-sm sm:text-base leading-relaxed
+                      text-blue-100">
+              Helpdesk UPT TIK Universitas Trunojoyo Madura
+              merupakan platform layanan bantuan teknologi
+              informasi untuk memudahkan pelaporan dan
+              penanganan kendala secara terstruktur.
+            </p>
+          </div>
+        </div>
+
+        <div class="space-y-9 px-6 py-8 sm:px-10">
+          <section>
+            <div class="mb-5">
+              <span class="text-xs font-semibold uppercase
+                           tracking-wider text-blue-600">
+                Alur Layanan
+              </span>
+
+              <h3 class="mt-1 text-xl font-bold text-slate-800">
+                Bagaimana Cara Kerjanya?
+              </h3>
+
+              <p class="mt-1 text-sm text-slate-500">
+                Hanya dengan tiga langkah mudah untuk mendapatkan
+                bantuan teknisi.
+              </p>
+            </div>
+
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+
+              <!-- Step 1 -->
+              <div class="rounded-2xl border border-slate-200
+                          bg-slate-50/70 p-5">
+                <div class="mb-4 flex size-11 items-center
+                            justify-center rounded-xl bg-blue-100
+                            text-blue-600">
+                  <.icon name="hero-ticket" class="size-6"/>
+                </div>
+
+                <span class="text-xs font-bold text-blue-600">
+                  LANGKAH 01
+                </span>
+
+                <h4 class="mt-2 font-bold text-slate-800">
+                  Buat Ticket
+                </h4>
+
+                <p class="mt-2 text-sm leading-relaxed text-slate-500">
+                  Pilih kategori layanan dan jelaskan kendala
+                  teknologi yang kamu alami.
+                </p>
+              </div>
+
+              <div class="rounded-2xl border border-slate-200
+                          bg-slate-50/70 p-5">
+                <div class="mb-4 flex size-11 items-center
+                            justify-center rounded-xl bg-amber-100
+                            text-amber-600">
+                  <.icon name="hero-cog-6-tooth" class="size-6"/>
+                </div>
+
+                <span class="text-xs font-bold text-amber-600">
+                  LANGKAH 02
+                </span>
+
+                <h4 class="mt-2 font-bold text-slate-800">
+                  Proses Penanganan
+                </h4>
+
+                <p class="mt-2 text-sm leading-relaxed text-slate-500">
+                  Teknisi akan memeriksa laporan dan melakukan
+                  penanganan sesuai kendala.
+                </p>
+              </div>
+
+              <div class="rounded-2xl border border-slate-200
+                          bg-slate-50/70 p-5">
+                <div class="mb-4 flex size-11 items-center
+                            justify-center rounded-xl bg-green-100
+                            text-green-600">
+                  <.icon name="hero-check-circle" class="size-6"/>
+                </div>
+
+                <span class="text-xs font-bold text-green-600">
+                  LANGKAH 03
+                </span>
+
+                <h4 class="mt-2 font-bold text-slate-800">
+                  Selesai
+                </h4>
+
+                <p class="mt-2 text-sm leading-relaxed text-slate-500">
+                  Pantau status ticket dan dapatkan informasi
+                  ketika kendala berhasil diselesaikan.
+                </p>
+              </div>
+
+            </div>
+          </section>
+
+          <section>
+            <div class="mb-5">
+              <span class="text-xs font-semibold uppercase
+                           tracking-wider text-blue-600">
+                Jenis Layanan
+              </span>
+
+              <h3 class="mt-1 text-xl font-bold text-slate-800">
+                Apa yang Bisa Kami Bantu?
+              </h3>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3 sm:grid-cols-3">
+
+              <div class="flex items-center gap-3 rounded-xl
+                          border border-slate-200 p-3">
+                <div class="flex size-10 shrink-0 items-center
+                            justify-center rounded-lg bg-blue-50
+                            text-blue-600">
+                  <.icon name="hero-computer-desktop" class="size-5"/>
+                </div>
+                <span class="text-sm font-semibold text-slate-700">
+                  Hardware
+                </span>
+              </div>
+
+              <div class="flex items-center gap-3 rounded-xl
+                          border border-slate-200 p-3">
+                <div class="flex size-10 shrink-0 items-center
+                            justify-center rounded-lg bg-purple-50
+                            text-purple-600">
+                  <.icon name="hero-code-bracket" class="size-5"/>
+                </div>
+                <span class="text-sm font-semibold text-slate-700">
+                  Software
+                </span>
+              </div>
+
+              <div class="flex items-center gap-3 rounded-xl border border-slate-200 p-3">
+                <div class="flex size-10 shrink-0 items-center justify-center rounded-lg bg-green-50
+                  text-green-600">
+                  <.icon name="hero-wifi" class="size-5"/>
+                </div>
+                <span class="text-sm font-semibold text-slate-700">
+                  Jaringan
+                </span>
+              </div>
+
+              <div class="flex items-center gap-3 rounded-xl border border-slate-200 p-3">
+                <div class="flex size-10 shrink-0 items-center justify-center rounded-lg bg-orange-50
+                  text-orange-600">
+                  <.icon name="hero-academic-cap" class="size-5"/>
+                </div>
+                <span class="text-sm font-semibold text-slate-700">
+                  SIAKAD
+                </span>
+              </div>
+
+              <div class="flex items-center gap-3 rounded-xl
+                          border border-slate-200 p-3 col-span-2 sm:col-span-1">
+                <div class="flex size-10 shrink-0 items-center
+                            justify-center rounded-lg bg-indigo-50
+                            text-indigo-600">
+                  <.icon name="hero-users" class="size-5"/>
+                </div>
+                <span class="text-sm font-semibold text-slate-700">
+                  Akun & Akses
+                </span>
+              </div>
+
+            </div>
+          </section>
+
+          <div class="flex gap-3 rounded-2xl border border-blue-100
+                      bg-blue-50 p-4">
+            <.icon name="hero-light-bulb" class="mt-0.5 size-5
+                shrink-0 text-blue-600"/>
+
+            <div>
+              <h4 class="text-sm font-bold text-blue-900">
+                Tips sebelum membuat ticket
+              </h4>
+
+              <p class="mt-1 text-sm leading-relaxed text-blue-800">
+                Pastikan kamu menjelaskan kendala secara detail.
+                Sertakan screenshot jika diperlukan agar teknisi
+                lebih mudah memahami permasalahan.
+              </p>
+            </div>
+          </div>
+
+
+          <div class="flex flex-col-reverse gap-3 border-t
+                      border-slate-100 pt-6 sm:flex-row
+                      sm:items-center sm:justify-start">
+
+            <button
+              type="button"
+              phx-click="close-modal-learn-more"
+              class="rounded-xl px-5 py-3 text-sm font-semibold
+                     text-slate-600 hover:bg-slate-100 transition"
+            >
+              Tutup
+            </button>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  <% end %>
+  """
+end
+
 end

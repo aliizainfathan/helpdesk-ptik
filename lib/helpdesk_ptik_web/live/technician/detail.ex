@@ -1052,7 +1052,7 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Detail do
                         <div class="w-full min-w-0 p-2 sm:p-3">
                           <div class="mx-auto w-full max-w-4xl">
 
-                            <div class="flex h-[480px] sm:h-[560px] w-full min-w-0 flex-col overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm dark:border-gray-800 dark:bg-gray-900">
+                            <div class="flex h-120 sm:h-140 w-full min-w-0 flex-col overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm dark:border-gray-800 dark:bg-gray-900">
 
                               <%!-- HEADER --%>
                               <div class="flex shrink-0 items-center justify-between gap-2 border-b border-gray-200 px-3 py-3 sm:px-5 sm:py-4 dark:border-gray-800">
@@ -1165,7 +1165,7 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Detail do
                                                 </span>
                                               </div>
 
-                                              <div class="break-words rounded-2xl rounded-tl-sm bg-white px-3 py-2.5 text-[11px] leading-relaxed text-gray-700 shadow-sm sm:px-4 sm:py-3 sm:text-xs dark:bg-gray-800 dark:text-gray-200">
+                                              <div class="wrap-break-words rounded-2xl rounded-tl-sm bg-white px-3 py-2.5 text-[11px] leading-relaxed text-gray-700 shadow-sm sm:px-4 sm:py-3 sm:text-xs dark:bg-gray-800 dark:text-gray-200">
                                                 <%= message.message %>
                                               </div>
                                             </div>
@@ -1246,7 +1246,7 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Detail do
                       <% end %>
 
                       <%= if @mentoring_tab_focus do %>
-                        <div class="w-full min-w-0 h-[480px] sm:h-[560px] overflow-y-auto overscroll-contain rounded-md bg-white px-3 py-3 flex flex-col gap-3 dark:bg-gray-950">
+                        <div class="w-full min-w-0 h-120 sm:h-140 overflow-y-auto overscroll-contain rounded-md bg-white px-3 py-3 flex flex-col gap-3 dark:bg-gray-950">
                           <div class="w-auto flex gap-2">
                           <div class="p-1 w-fit h-fit rounded-lg bg-blue-400 text-white dark:bg-blue-500">
                               <.icon name="hero-calendar-days" class="size-6" />
@@ -1456,12 +1456,12 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Detail do
 
                               <div class="flex flex-col w-full min-w-0 flex-1">
                                 <div class="flex flex-col w-full min-w-0">
-                                  <span class="font-semibold text-xs break-words">
+                                  <span class="font-semibold text-xs wrap-break-words">
                                     Pengajuan Sesi Pendampingan
                                   </span>
 
                                   <span class="text-xs text-gray-600 dark:text-gray-300
-                                    break-words whitespace-normal">
+                                    wrap-break-words whitespace-normal">
                                     Pengguna telah mengajukan sesi pendampingan untuk tiket ini,
                                     silahkan tinjau dan konfirmasi jadwalnya.
                                   </span>
@@ -1478,7 +1478,7 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Detail do
 
                                   <div class="flex items-center gap-1 min-w-0">
                                     <.icon name="hero-map-pin" class="size-3 shrink-0" />
-                                    <span class="text-xs truncate max-w-[150px]">
+                                    <span class="text-xs truncate max-w-37.5">
                                       <%= @current_ticket_session.location %>
                                     </span>
                                   </div>
@@ -1695,7 +1695,7 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Detail do
                                     </div>
 
                                     <%= if index < length(@ticket_sessions) - 1 do %>
-                                      <div class="absolute top-3 bottom-[-16px] w-0.5 bg-gray-200 dark:bg-gray-700">
+                                      <div class="absolute top-3 -bottom-4 w-0.5 bg-gray-200 dark:bg-gray-700">
                                       </div>
                                     <% end %>
 
@@ -2120,7 +2120,7 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Detail do
                             </div>
 
                             <%= if index < length(@new_history_ticket) - 1 do %>
-                              <div class="absolute top-9 bottom-[-24px] w-0.5 bg-gray-200 dark:bg-gray-700"></div>
+                              <div class="absolute top-9 -bottom-6 w-0.5 bg-gray-200 dark:bg-gray-700"></div>
                             <% end %>
                           </div>
 

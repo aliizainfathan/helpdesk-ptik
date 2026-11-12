@@ -218,7 +218,7 @@ defmodule HelpdeskPtikWeb.Live.Admin.Index do
 
   @impl true
   def handle_event("show_modal_edit", %{"id" => id}, socket) do
-    ticket = Helpdesk.get_ticket!(id)
+    ticket = Helpdesk.get_all_ticket(id)
     IO.inspect(ticket, label: "=====INI DATA TICKET YANG MAU DIEDIT=====")
     {:noreply,
       socket
@@ -452,7 +452,7 @@ defmodule HelpdeskPtikWeb.Live.Admin.Index do
                   dark:border-gray-800 dark:bg-gray-950 flex flex-col justify-between"
           >
             <div class="flex min-h-0 flex-1 flex-col overflow-x-auto overflow-y-hidden">
-              <table class="w-full min-w-[1070px] table-fixed text-left text-sm">
+              <table class="w-full min-w-257.5 table-fixed text-left text-sm">
                 <colgroup>
                   <col class="w-[11%]" />
                   <col class="w-[20%]" />
