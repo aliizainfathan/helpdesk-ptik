@@ -216,4 +216,23 @@ end
       _ -> nil
     end
   end
+
+  def calculate_rating_offset(rating) do
+    arc_length = 414.69
+
+    rating =
+      rating
+      |> max(0)
+      |> min(5)
+
+    arc_length * (1 - rating / 5)
+  end
+
+  def average_rating(sum_data, count) do
+    if is_nil(sum_data) || count == 0 do
+      0.0
+    else
+      sum_data / count
+    end
+  end
 end

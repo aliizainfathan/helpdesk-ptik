@@ -24,6 +24,7 @@ import {Socket} from "phoenix"
 import {LiveSocket} from "phoenix_live_view"
 import {hooks as colocatedHooks} from "phoenix-colocated/helpdesk_ptik"
 import topbar from "../vendor/topbar"
+import Chart from "chart.js/auto";
 
 let Hooks = {}
 
@@ -90,15 +91,182 @@ Hooks.StickyNavbar = {
   }
 };
 
-Hooks.ModalScrollLock = {
+  Hooks.ModalScrollLock = {
+    mounted() {
+      document.body.classList.add("overflow-hidden");
+    },
+
+    destroyed(){
+      document.body.classList.remove("overflow-hidden");
+    }
+  };
+
+  Hooks.progressRating = {
+    mounted() {
+      const target = Number(this.el.dataset.offset);
+      const maxOffset = 414.69;
+
+      this.el.style.strokeDashoffset = maxOffset;
+      requestAnimationFrame(() => {
+        this.el.style.strokeDashoffset = target;
+      });
+    },
+    updated() {
+    const target = Number(this.el.dataset.offset);
+    this.el.style.strokeDashoffset = target;
+    }
+  };
+
+  
+Hooks.RatingChart = {
   mounted() {
-    document.body.classList.add("overflow-hidden");
+    this.renderChart();
   },
 
-  destroyed(){
-    document.body.classList.remove("overflow-hidden");
+  updated() {
+    this.renderChart();
+  },
+
+  renderChart() {
+    const labels = JSON.parse(this.el.dataset.labels || "[]");
+    const values = JSON.parse(this.el.dataset.values || "[]");
+
+    const ctx = this.el.getContext("2d");
+
+    if (!this.chart) {
+      const gradient = ctx.createLinearGradient(0, 0, 0, 300);
+
+      gradient.addColorStop(0, "rgba(59, 130, 246, 0.25)");
+      gradient.addColorStop(1, "rgba(59, 130, 246, 0.01)");
+
+      this.chart = new Chart(ctx, {
+        type: "line",
+
+        data: {
+          labels: labels,
+          datasets: [{
+            label: "Rating",
+            data: values,
+
+            borderColor: "#3B82F6",
+            backgroundColor: gradient,
+
+            borderWidth: 3,
+            fill: true,
+            tension: 0.4,
+
+            pointRadius: 5,
+            pointHoverRadius: 7,
+            pointBackgroundColor: "#3B82F6",
+            pointBorderColor: "#FFFFFF",
+            pointBorderWidth: 2
+          }]
+        },
+
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+
+          animation: {
+            duration: 800,
+            easing: "easeOutQuart"
+          },
+
+          interaction: {
+            intersect: false,
+            mode: "index"
+          },
+
+          layout: {
+            padding: {
+              top: 10,
+              right: 10,
+              bottom: 12,
+              left: 5
+            }
+          },
+
+          plugins: {
+            legend: {
+              display: false
+            },
+
+            tooltip: {
+              backgroundColor: "#1E293B",
+              titleColor: "#FFFFFF",
+              bodyColor: "#FFFFFF",
+              padding: 12,
+              displayColors: false,
+
+              callbacks: {
+                label: (context) => {
+                  return `Rating: ${context.parsed.y.toFixed(1)} / 5`;
+                }
+              }
+            }
+          },
+
+          scales: {
+            y: {
+              min: 0,
+              max: 5,
+
+              ticks: {
+                display: true,
+                stepSize: 1,
+                color: "#64748B",
+                padding: 10
+              },
+
+              grid: {
+                color: "rgba(148, 163, 184, 0.18)"
+              },
+
+              border: {
+                display: false
+              }
+            },
+
+            x: {
+              type: "category",
+
+              ticks: {
+                display: true,
+                autoSkip: false,
+                maxRotation: 0,
+                minRotation: 0,
+                color: "#64748B",
+                padding: 10
+              },
+
+              grid: {
+                color: "rgba(148, 163, 184, 0.15)"
+              },
+
+              border: {
+                display: false
+              }
+            }
+          }
+        }
+      });
+
+      return;
+    }
+
+    this.chart.data.labels = labels;
+    this.chart.data.datasets[0].data = values;
+
+    this.chart.resize();
+    this.chart.update();
+  },
+
+  destroyed() {
+    this.chart?.destroy();
+    this.chart = null;
   }
 };
+
 
 const csrfToken = document.querySelector("meta[name='csrf-token']").getAttribute("content")
 const liveSocket = new LiveSocket("/live", Socket, {

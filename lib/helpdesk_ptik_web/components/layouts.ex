@@ -226,7 +226,7 @@ defmodule HelpdeskPtikWeb.Layouts do
                     Style.active_path(@current_path, "/tickets")]}
             >
               <.icon
-                name="hero-ticket"
+                name="hero-ticket-solid"
                 class="size-5 group-hover:text-blue-600 dark:group-hover:text-blue-400 shrink-0"
               />
               <span :if={!@sidebar_collapsed}>Tickets</span>
@@ -242,7 +242,7 @@ defmodule HelpdeskPtikWeb.Layouts do
                     Style.active_path(@current_path, "/technician/dashboard")]}
           >
               <.icon
-                name="hero-home"
+                name="hero-home-solid"
                 class="size-5 group-hover:text-blue-600 dark:group-hover:text-blue-400 shrink-0"
               />
               <span :if={!@sidebar_collapsed}>Dashboard</span>
@@ -256,7 +256,7 @@ defmodule HelpdeskPtikWeb.Layouts do
                     Style.active_path(@current_path, "/technician/tickets")]}
           >
               <.icon
-                name="hero-ticket"
+                name="hero-ticket-solid"
                 class="size-5 group-hover:text-blue-600 dark:group-hover:text-blue-400 shrink-0"
               />
               <span :if={!@sidebar_collapsed}>Tickets</span>
@@ -272,7 +272,7 @@ defmodule HelpdeskPtikWeb.Layouts do
                     Style.active_path(@current_path, "/technician/archive")]}
           >
               <.icon
-                name="hero-archive-box"
+                name="hero-archive-box-solid"
                 class="size-5 text-gray-400 group-hover:text-blue-600 dark:group-hover:text-blue-400 shrink-0"
               />
               <span :if={!@sidebar_collapsed}>Archive Ticket</span>
@@ -289,7 +289,7 @@ defmodule HelpdeskPtikWeb.Layouts do
                   transition"
           >
             <.icon
-              name="hero-folder"
+              name="hero-folder-solid"
               class="size-5 text-gray-400 group-hover:text-blue-600 dark:group-hover:text-blue-400 shrink-0"
             />
             <span :if={!@sidebar_collapsed}>Categories</span>
@@ -305,7 +305,7 @@ defmodule HelpdeskPtikWeb.Layouts do
                   transition"
           >
             <.icon
-              name="hero-users"
+              name="hero-users-solid"
               class="size-5 text-gray-400 group-hover:text-blue-600 dark:group-hover:text-blue-400 shrink-0"
             />
             <span :if={!@sidebar_collapsed}>Users</span>
@@ -319,12 +319,12 @@ defmodule HelpdeskPtikWeb.Layouts do
         <div class="flex items-center justify-between rounded-lg px-3 py-2 mb-2 bg-gray-50 dark:bg-gray-950">
           <div class="flex items-center gap-3">
             <.icon
-              name="hero-sun"
+              name="hero-sun-solid"
               class="size-5 dark:hidden"
             />
 
             <.icon
-              name="hero-moon"
+              name="hero-moon-solid"
               class="hidden size-5 dark:block"
             />
 
@@ -367,7 +367,7 @@ defmodule HelpdeskPtikWeb.Layouts do
                   transition"
             title="Log out"
           >
-            <.icon name="hero-arrow-right-start-on-rectangle" class="size-5" />
+            <.icon name="hero-arrow-right-start-on-rectangle-solid" class="size-5" />
           </.link>
         </div>
       </div>

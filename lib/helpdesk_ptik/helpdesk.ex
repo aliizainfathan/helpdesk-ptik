@@ -18,6 +18,7 @@ defmodule HelpdeskPtik.Helpdesk do
   alias HelpdeskPtik.Helpdesk.TicketMessage
   alias HelpdeskPtik.Helpdesk.TicketAttachment
   alias HelpdeskPtik.Helpdesk.TicketSession
+  alias HelpdeskPtik.Helpdesk.TicketFeedback
 
   def list_tickets_user(user_id) do
     from(t in Ticket,
@@ -275,6 +276,8 @@ def get_ticket_for_technician(ticket_id, technician_id) do
         cond do
           is_nil(ticket.first_response_at) and status == "on_progress" ->
             %{first_response_at: time_now}
+          is_nil(ticket.resolved_at) and status == "done" ->
+            %{resolved_at: time_now}
           true -> %{}
         end
 
@@ -863,5 +866,214 @@ end
     session = Repo.get(TicketSession, session_id)
     session
       |> Repo.delete()
+  end
+
+  def sum_rating(technician_id) do
+    query =
+      from(tf in TicketFeedback,
+      where: tf.technician_id == ^technician_id,
+      select: %{sum_rating: sum(tf.rating)}
+      )
+
+    Repo.one(query)
+  end
+
+  def get_rating_technician(technician_id) do
+    from(tf in TicketFeedback, where: tf.technician_id == ^technician_id)
+    |> Repo.all()
+  end
+
+  def get_technician_rating_chart(technician_id, period \\ 30) do
+    query =
+      from(tf in TicketFeedback,
+        where: tf.technician_id == ^technician_id,
+        group_by: fragment("DATE(?)", tf.inserted_at),
+        order_by: fragment("DATE(?)", tf.inserted_at),
+        select: {
+          type(fragment("DATE(?)", tf.inserted_at), :date),
+          avg(tf.rating)
+        }
+      )
+
+    query =
+      case period do
+        :all ->
+          query
+
+        days when is_integer(days) ->
+          start_date =
+            DateTime.add(DateTime.utc_now(), -days, :day)
+
+          from f in query,
+            where: f.inserted_at >= ^start_date
+      end
+
+    Repo.all(query)
+    |> Enum.map(fn {inserted_at, rating} ->
+      %{
+        inserted_at: inserted_at,
+        rating: Decimal.to_float(rating)
+      }
+    end)
+  end
+
+
+def get_technician_rating_distribution(technician_id, period \\ 30) do
+    query =
+      from(tf in TicketFeedback,
+        where: tf.technician_id == ^technician_id,
+        group_by: tf.rating,
+        select: {tf.rating, count(tf.id)}
+      )
+
+    query =
+      case period do
+        :all ->
+          query
+
+        days when is_integer(days) ->
+          start_date = DateTime.add(DateTime.utc_now(), -days, :day)
+
+          from tf in query,
+            where: tf.inserted_at >= ^start_date
+      end
+
+    counts =
+      Repo.all(query)
+      |> Map.new()
+
+    total =
+      Enum.reduce(Map.values(counts), 0, &(&1 + &2))
+
+    Enum.map(5..1//-1, fn rating ->
+      count = Map.get(counts, rating, 0)
+
+      percentage =
+        if total > 0 do
+          round(count / total * 100)
+        else
+          0
+        end
+
+      %{
+        rating: rating,
+        count: count,
+        percentage: percentage
+      }
+    end)
+  end
+
+
+  def get_stats_dashboard_technician(technician_id) do
+    ticket_stats =
+      from(t in Ticket,
+        where:
+          t.technician_id == ^technician_id and
+          t.status == "done" and
+          not is_nil(t.resolved_at),
+        select: {
+          count(t.id),
+          avg(
+            fragment(
+              "EXTRACT(EPOCH FROM (? - ?))",
+              t.resolved_at,
+              t.first_response_at
+            )
+          )
+        }
+      )
+      |> Repo.one()
+
+    {total_ticket_done, avg_resolution_seconds} = ticket_stats
+
+    feedback_stats =
+      from(tf in TicketFeedback,
+        where: tf.technician_id == ^technician_id,
+        select: {
+          count(tf.id),
+          avg(tf.rating)
+        }
+      )
+      |> Repo.one()
+
+    {total_reviews, avg_rating} = feedback_stats
+
+    avg_resolution_seconds =
+      if avg_resolution_seconds do
+        Decimal.to_float(avg_resolution_seconds)
+      else
+        nil
+      end
+
+    avg_rating =
+      if avg_rating do
+        Decimal.to_float(avg_rating)
+      else
+        0.0
+      end
+
+
+    %{
+      total_ticket_done: total_ticket_done,
+      avg_resolution_hours:
+        if(avg_resolution_seconds,
+          do: Float.round(avg_resolution_seconds / 3600, 2),
+          else: nil
+        ),
+      avg_rating: Float.round(avg_rating, 1),
+      total_reviews: total_reviews
+    }
+  end
+
+  def get_comment_technician(technician_id) do
+    from(tf in TicketFeedback,
+      join: u in User,
+      on: tf.user_id == u.id,
+      join: t in Ticket,
+      on: t.id == tf.ticket_id,
+      where: tf.technician_id == ^technician_id,
+      select: %{
+        comment: tf.comment,
+        rating: tf.rating,
+        inserted_at: tf.inserted_at,
+        ticket_id: tf.ticket_id,
+        name_user: u.name,
+        role_user: u.role,
+        ticket_status: t.status
+      }
+    )
+    |> Repo.all()
+  end
+
+
+  def get_comment_technician_limit(technician_id) do
+    from(tf in TicketFeedback,
+      join: u in User,
+      on: tf.user_id == u.id,
+      join: t in Ticket,
+      on: t.id == tf.ticket_id,
+      where: tf.technician_id == ^technician_id,
+      limit: 3,
+      select: %{
+        comment: tf.comment,
+        rating: tf.rating,
+        inserted_at: tf.inserted_at,
+        ticket_id: tf.ticket_id,
+        name_user: u.name,
+        role_user: u.role,
+        ticket_status: t.status
+      }
+    )
+    |> Repo.all()
+  end
+
+  def get_all_history_technician_limit(technician_id) do
+    from(th in TicketHistory,
+      where: th.user_id == ^technician_id,
+      limit: 3,
+      order_by: [desc: th.inserted_at],
+      select: th
+    )
+    |> Repo.all()
   end
 end
