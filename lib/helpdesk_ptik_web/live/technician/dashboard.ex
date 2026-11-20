@@ -1,8 +1,9 @@
 defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Dashboard do
-alias HelpdeskPtikWeb.Helper.HelperTask
+  alias HelpdeskPtikWeb.Helper.HelperTask
   use HelpdeskPtikWeb, :live_view
   alias HelpdeskPtik.Helpdesk
   alias HelpdeskPtik.Accounts
+  alias HelpdeskPtikWeb.Helper.Style
 
   @impl true
   def mount(_params, session, socket) do
@@ -46,12 +47,15 @@ alias HelpdeskPtikWeb.Helper.HelperTask
                 avg_resolution_hours = stats.avg_resolution_hours
                 avg_rating = stats.avg_rating
                 count_reviews = stats.total_reviews
+                page = 1
+                per_page = 5
 
                 {:ok,
                   socket
                     |> assign(:current_user, current_user)
                     |> assign(:ticket, Helpdesk.list_ticket_technician(current_user.id))
                     |> assign(:sidebar_collapsed, false)
+                    |> assign(:mobile_sidebar_open, false)
                     |> assign(:notifications, all_notifications_user)
                     |> assign(:show_notifications, false)
                     |> assign(:show_all_notifications, false)
@@ -68,6 +72,11 @@ alias HelpdeskPtikWeb.Helper.HelperTask
                     |> assign(:count_reviews, count_reviews)
                     |> assign(:technician_comment, Helpdesk.get_comment_technician_limit(current_user.id))
                     |> assign(:recent_activities, Helpdesk.get_all_history_technician_limit(current_user.id))
+                    |> assign(:show_modal_feedback, false)
+                    |> assign(:page, page)
+                    |> assign(:per_page, per_page)
+                    |> assign(:count_comment, nil)
+                    |> assign(:count_pages, nil)
                 }
               _ ->
                 {:ok, socket
@@ -93,6 +102,15 @@ alias HelpdeskPtikWeb.Helper.HelperTask
       end)}
   end
 
+  def handle_event("toggle-mobile-sidebar", _params, socket) do
+  {:noreply,
+   update(socket, :mobile_sidebar_open, &(!&1))}
+  end
+
+  def handle_event("close-mobile-sidebar", _params, socket) do
+    {:noreply, assign(socket, :mobile_sidebar_open, false)}
+  end
+
   @impl true
   def handle_event("notification-button", _, socket) do
     {:noreply,
@@ -116,7 +134,6 @@ alias HelpdeskPtikWeb.Helper.HelperTask
         |> push_navigate(to: ~p"/technician/tickets/#{ticket_id}")
     }
   end
-
 
   @impl true
   def handle_event("all-notifications", _, socket) do
@@ -218,6 +235,51 @@ alias HelpdeskPtikWeb.Helper.HelperTask
     }
   end
 
+  @impl true
+  def handle_event("open-modal-feedback", _params, socket) do
+    case Helpdesk.get_comment_technician(socket.assigns.current_user.id) do
+      comment ->
+        {comment, count_comment, count_pages} =
+          HelperTask.pagination(comment, socket.assigns.page, socket.assigns.per_page)
+        {:noreply,
+          socket
+            |> assign(:technician_comment, comment)
+            |> assign(:show_modal_feedback, true)
+            |> assign(:count_pages, count_pages)
+            |> assign(:count_comment, count_comment)
+        }
+      _ ->
+        {:error, socket}
+    end
+  end
+
+  @impl true
+  def handle_event("close-modal-feedback", _params, socket) do
+    {:noreply,
+      socket
+        |> assign(:show_modal_feedback, false)
+        |> assign(:technician_comment,
+           Helpdesk.get_comment_technician_limit(socket.assigns.current_user.id))
+    }
+  end
+
+  @impl true
+  def handle_event("change-page", %{"page" => page}, socket) do
+    page = String.to_integer(page)
+
+    {comment, count_comment, count_pages} =
+      HelperTask.pagination(socket.assigns.technician_comment, page, socket.assigns.per_page)
+
+    {:noreply,
+      socket
+        |> assign(:page, page)
+        |> assign(:technician_comment, comment)
+        |> assign(:show_modal_feedback, true)
+        |> assign(:count_comment, count_comment)
+        |> assign(:count_pages, count_pages)
+    }
+  end
+
 
   @impl true
   def handle_info({:notifications, notifications}, socket) do
@@ -232,17 +294,35 @@ alias HelpdeskPtikWeb.Helper.HelperTask
   @impl true
   def render(assigns) do
     ~H"""
-      <div class="flex min-h-screen bg-blue-50/50 text-gray-900 dark:bg-gray-900 dark:text-white font-poppins">
+      <div class={[
+        "min-h-screen bg-blue-50/50 text-gray-900 dark:bg-gray-900 dark:text-white font-poppins",
+        if(@show_modal_feedback, do: "h-screen overflow-hidden", else: "overflow-auto")
+      ]}>
+        <Layouts.sidebar
+          current_user={@current_user}
+          current_path={@current_path}
+          sidebar_collapsed={@sidebar_collapsed}
+          mobile_sidebar_open={@mobile_sidebar_open}
+        />
 
-        <Layouts.sidebar current_user={@current_user} current_path={@current_path} sidebar_collapsed={@sidebar_collapsed} />
+        <div class={[
+          "flex min-h-screen min-w-0 flex-1 flex-col",
+          "transition-[margin] duration-300 ease-in-out",
+          @sidebar_collapsed && "lg:ml-16",
+          !@sidebar_collapsed && "lg:ml-60"
+        ]}>
 
-        <div class="flex min-w-0 flex-1 flex-col">
+          <Layouts.navbar
+            title="Dashboard"
+            current_user={@current_user}
+            notifications={@notifications}
+            show_notifications={@show_notifications}
+            show_all_notifications={@show_all_notifications}
+            sidebar_collapsed={@sidebar_collapsed}
+            mobile_sidebar_open={@mobile_sidebar_open}
+          />
 
-          <Layouts.navbar title="Tickets" current_user={@current_user} notifications={@notifications}
-          show_notifications={@show_notifications} show_all_notifications={@show_all_notifications} sidebar_collapsed={@sidebar_collapsed} />
-
-          <main class={["flex-1 overflow-y-auto min-w-0 transition-[margin] duration-300 ease-in-out",
-            @sidebar_collapsed && "ml-16", !@sidebar_collapsed && "ml-60"]}>
+          <main class="flex-1 min-w-0 w-full overflow-x-hidden">
             <section class="relative w-full min-w-0 bg-linear-to-r from-blue-50 via-blue-100 to-sky-100 px-6 flex flex-col lg:flex-row lg:justify-between overflow-hidden">
               <div class="absolute inset-0 pointer-events-none overflow-hidden">
 
@@ -452,10 +532,10 @@ alias HelpdeskPtikWeb.Helper.HelperTask
                         value={@rating_period}
                         class="rounded-full p-2 border border-gray-300 text-xs bg-white text-gray-700 outline-none focus:border-blue-500 dark:bg-gray-800 dark:text-white dark:border-gray-700"
                       >
-                        <option value="7">7 hari terakhir</option>
-                        <option value="30">30 hari terakhir</option>
-                        <option value="90">90 hari terakhir</option>
-                        <option value="all">Semua Waktu</option>
+                        <option value="7" selected={@rating_period == "7"}>7 hari terakhir</option>
+                        <option value="30" selected={@rating_period == "30"}>30 hari terakhir</option>
+                        <option value="90" selected={@rating_period == "90"}>90 hari terakhir</option>
+                        <option value="all" selected={@rating_period == :all}>Semua Waktu</option>
                       </select>
                     </form>
                   </div>
@@ -625,12 +705,14 @@ alias HelpdeskPtikWeb.Helper.HelperTask
             <section class="grid grid-cols-1 sm:grid-cols-1 lg:grid-cols-3 py-2 px-6 gap-4">
               <div class="col-span-1 sm:col-span-1 lg:col-span-2 w-full min-w-0 px-4 py-3 bg-white shadow rounded-xl flex flex-col gap-2">
                 <div class="flex justify-between min-w-0 w-full items-center border-b border-gray-200 pb-2 flex-col sm:flex-col lg:flex-row gap-2">
-                  <div class="flex gap-1 w-full items-start sm:items-start lg:items-center">
-                    <.icon name="hero-chat-bubble-oval-left-ellipsis-solid"
-                      class="w-8 h-8 text-blue-600"/>
-                    <span class="text-md font-bold">Komentar Pengguna Terbaru</span>
+                  <div class="flex gap-2 w-full items-start sm:items-start lg:items-center">
+                    <div class="rounded-xl bg-blue-50 p-1">
+                      <.icon name="hero-chat-bubble-oval-left-ellipsis-solid"
+                        class="w-8 h-8 text-blue-600"/>
+                    </div>
+                    <span class="text-md font-bold">Ulasan Pengguna Terbaru</span>
                   </div>
-                  <button class="flex gap-1 text-blue-600 text-xs w-full items-center justify-end sm:justify-end">
+                  <button type="button" phx-click="open-modal-feedback" class="flex gap-1 text-blue-600 text-xs w-full items-center justify-end sm:justify-end">
                     <span>Lihat Semua</span>
                     <.icon name="hero-arrow-right" class="size-3"/>
                   </button>
@@ -721,28 +803,10 @@ alias HelpdeskPtikWeb.Helper.HelperTask
                         <div class="flex flex-col items-center shrink-0">
                           <div class={[
                             "size-9 rounded-full flex items-center justify-center",
-                            case activity.label do
-                              :ticket_created -> "bg-blue-50 text-blue-600"
-                              :status_updated -> "bg-amber-50 text-amber-600"
-                              :ticket_completed -> "bg-green-50 text-green-600"
-                              :new_message -> "bg-indigo-50 text-indigo-600"
-                              :mentoring_created -> "bg-purple-50 text-purple-600"
-                              :feedback_received -> "bg-orange-50 text-orange-600"
-                              _ -> "bg-gray-100 text-gray-500"
-                            end
+                            Style.color_log_ticket(activity.label)
                           ]}>
                             <.icon
-                              name={
-                                case activity.label do
-                                  :ticket_created -> "hero-ticket"
-                                  :status_updated -> "hero-arrow-path"
-                                  :ticket_completed -> "hero-check-circle"
-                                  :new_message -> "hero-chat-bubble-left-right"
-                                  :mentoring_created -> "hero-calendar-days"
-                                  :feedback_received -> "hero-star"
-                                  _ -> "hero-bell"
-                                end
-                              }
+                              name={Style.icon_log_ticket(activity.label)}
                               class="size-4"
                             />
                           </div>
@@ -765,7 +829,7 @@ alias HelpdeskPtikWeb.Helper.HelperTask
                             </span>
                           </div>
 
-                          <p class="text-xs text-gray-500 leading-relaxed break-words">
+                          <p class="text-xs text-gray-500 leading-relaxed wrap-break-word">
                             <%= activity.description %>
                           </p>
 
@@ -784,7 +848,7 @@ alias HelpdeskPtikWeb.Helper.HelperTask
                         Belum Ada Aktivitas
                       </p>
 
-                      <p class="text-xs text-gray-400 mt-1 max-w-[220px]">
+                      <p class="text-xs text-gray-400 mt-1 max-w-55">
                         Aktivitas penanganan ticket akan muncul di sini.
                       </p>
                     </div>
@@ -799,6 +863,8 @@ alias HelpdeskPtikWeb.Helper.HelperTask
         </div>
       </div>
       <Layouts.flash_group flash={@flash} />
+      <Layouts.modal_feedback show_modal_feedback={@show_modal_feedback} technician_comment={@technician_comment} per_page={@per_page} page={@page}
+      count_comment={@count_comment} count_pages={@count_pages} />
     """
   end
 end

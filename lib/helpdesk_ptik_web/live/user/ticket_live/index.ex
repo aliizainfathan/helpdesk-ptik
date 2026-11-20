@@ -49,8 +49,20 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Index do
       |> assign(:delete_notification_id, nil)
       |> assign(:edit_ticket_data, nil)
       |> assign(:sidebar_collapsed, false)
+      |> assign(:mobile_sidebar_open, false)
     }
 
+  end
+
+  @impl true
+  def handle_event("toggle-mobile-sidebar", _params, socket) do
+  {:noreply,
+   update(socket, :mobile_sidebar_open, &(!&1))}
+  end
+
+  @impl true
+  def handle_event("close-mobile-sidebar", _params, socket) do
+    {:noreply, assign(socket, :mobile_sidebar_open, false)}
   end
 
   @impl true
@@ -198,18 +210,19 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Index do
     ~H"""
     <div class="flex min-h-screen bg-gray-50 text-gray-900 dark:bg-gray-900 dark:text-white font-poppins">
 
-      <Layouts.sidebar current_user={@current_user} current_path={@current_path} sidebar_collapsed={@sidebar_collapsed} />
+      <Layouts.sidebar current_user={@current_user} current_path={@current_path} sidebar_collapsed={@sidebar_collapsed} mobile_sidebar_open={@mobile_sidebar_open}/>
 
-      <div class="flex min-w-0 flex-1 flex-col">
+     <div class={[
+          "flex min-h-screen min-w-0 flex-1 flex-col",
+          "transition-[margin] duration-300 ease-in-out",
+          @sidebar_collapsed && "lg:ml-16",
+          !@sidebar_collapsed && "lg:ml-60"
+        ]}>
 
         <Layouts.navbar title="Tickets" current_user={@current_user} notifications={@notifications}
-        show_notifications={@show_notifications} show_all_notifications={@show_all_notifications} sidebar_collapsed={@sidebar_collapsed} />
+        show_notifications={@show_notifications} show_all_notifications={@show_all_notifications} sidebar_collapsed={@sidebar_collapsed} mobile_sidebar_open={@mobile_sidebar_open} />
 
-        <main class={[
-            "min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain px-3 py-1",
-            "transition-[margin] duration-300 ease-in-out",
-            @sidebar_collapsed && "ml-16",
-            !@sidebar_collapsed && "ml-60"]}>
+        <main class="flex-1 min-w-0 w-full overflow-x-hidden p-4">
 
             <!-- Page Header -->
             <div class="mb-6 flex items-center justify-between">

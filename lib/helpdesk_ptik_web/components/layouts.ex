@@ -166,13 +166,23 @@ defmodule HelpdeskPtikWeb.Layouts do
   def sidebar(assigns) do
     ~H"""
     <aside
-       class={[
-          "fixed inset-y-0 left-0 z-40 flex flex-col",
-          "border-r border-gray-200 bg-white dark:bg-slate-950 dark:border-gray-700",
-          "transition-[width] duration-300 ease-in-out",
-          @sidebar_collapsed && "w-16",
-          !@sidebar_collapsed && "w-60"
-        ]}
+      class={[
+        "fixed inset-y-0 left-0 z-50 flex flex-col",
+        "border-r border-gray-200 bg-white dark:bg-slate-950 dark:border-gray-700",
+        "transition-all duration-300 ease-in-out",
+
+        # Desktop
+        "hidden lg:flex",
+        @sidebar_collapsed && "lg:w-16",
+        !@sidebar_collapsed && "lg:w-60",
+
+        # Mobile
+        "max-lg:flex max-lg:w-72",
+        if(@mobile_sidebar_open,
+          do: "max-lg:translate-x-0",
+          else: "max-lg:-translate-x-full"
+        )
+      ]}
     >
       <!-- Logo -->
       <div class="flex h-16 items-center px-5 border-b border-gray-200 dark:border-gray-700 justify-between">
@@ -195,8 +205,9 @@ defmodule HelpdeskPtikWeb.Layouts do
           type="button"
           phx-click="toggle-sidebar"
           aria-label="Toggle sidebar"
-          class="flex size-9 shrink-0 items-center justify-center rounded-lg
-                text-slate-950 hover:bg-slate-200 hover:cursor-pointer dark:text-white dark:hover-bg-slate-950 dark:hover:text-slate-950"
+          class="hidden lg:flex size-9 shrink-0 items-center justify-center
+                rounded-lg text-slate-950 hover:bg-slate-200
+                dark:text-white"
         >
           <.icon
             name={
@@ -204,6 +215,20 @@ defmodule HelpdeskPtikWeb.Layouts do
                 do: "hero-chevron-double-right",
                 else: "hero-chevron-double-left"
             }
+            class="size-5"
+          />
+        </button>
+
+        <button
+          type="button"
+          phx-click="close-mobile-sidebar"
+          aria-label="close button sidebar"
+          class="flex lg:hidden size-9 shrink-0 items-center justify-center
+                rounded-lg text-slate-950 hover:bg-slate-200
+                dark:text-white"
+        >
+          <.icon
+            name="hero-x-mark"
             class="size-5"
           />
         </button>
@@ -559,82 +584,95 @@ defmodule HelpdeskPtikWeb.Layouts do
     """
   end
 
- def navbar(assigns) do
-  ~H"""
-  <header
-    class={[
-      "flex h-16 shrink-0 items-center justify-between
-      border-b border-gray-200 bg-white px-6
-      dark:border-gray-800 dark:bg-gray-950
-      min-w-0 transition-[margin] duration-300 ease-in-out",
-      @sidebar_collapsed && "ml-16",
-      !@sidebar_collapsed && "ml-60"
-      ]}>
-    <!-- Left -->
-    <div>
-      <h2 class="text-lg font-semibold text-gray-900 dark:text-white">
-        {@title}
-      </h2>
 
-      <p class="text-xs text-gray-500 dark:text-gray-400">
-        Manage your helpdesk tickets
-      </p>
-    </div>
+  def navbar(assigns) do
+    ~H"""
+    <header
+      class={[
+        "sticky top-0 z-30 flex h-16 shrink-0 items-center justify-between",
+        "border-b border-gray-200 bg-white px-4 sm:px-6",
+        "dark:border-gray-800 dark:bg-gray-950",
+        "min-w-0 transition-[margin] duration-300 ease-in-out"
+      ]}
+    >
+      <div class="flex min-w-0 items-center gap-3">
 
-    <!-- Right -->
-    <div class="flex items-center gap-3">
-      <!-- Notification -->
-      <button
-        type="button"
-        phx-click="notification-button"
-        class="relative flex size-9 items-center justify-center
-               rounded-lg text-gray-500
-               hover:bg-gray-100 hover:text-gray-700
-               dark:text-gray-400 dark:hover:bg-gray-900 dark:hover:text-white
-               transition hover:cursor-pointer"
-      >
-        <.icon name="hero-bell" class="size-5" />
-
-        <%= if Enum.any?(@notifications, fn n -> is_nil(n.read_at) end) do %>
-          <span
-            class="absolute right-2 top-2 size-1.5 rounded-full bg-red-500"
-          >
-          </span>
-        <% end %>
-      </button>
-
-      <!-- Divider -->
-      <div class="h-6 w-px bg-gray-200 dark:bg-gray-800"></div>
-
-      <!-- User -->
-      <div class="flex items-center gap-2">
-        <div
-          class="flex size-8 items-center justify-center rounded-full
-                 bg-blue-100 text-blue-600
-                 dark:bg-blue-900/50 dark:text-blue-400"
+        <button
+          type="button"
+          phx-click="toggle-mobile-sidebar"
+          aria-label="Open sidebar"
+          class="flex lg:hidden size-10 shrink-0 items-center justify-center
+                rounded-xl text-gray-600
+                hover:bg-gray-100 hover:text-blue-600
+                dark:text-gray-300 dark:hover:bg-gray-800
+                transition"
         >
-          <.icon name="hero-user" class="size-4" />
-        </div>
+          <.icon name="hero-bars-3" class="size-6" />
+        </button>
 
-        <div class="hidden sm:block">
-          <p class="text-sm font-medium text-gray-900 dark:text-white">
-            <%= @current_user.name %>
-          </p>
+        <div class="min-w-0">
+          <h2 class="truncate text-base sm:text-lg font-semibold text-gray-900 dark:text-white">
+            {@title}
+          </h2>
 
-          <p class="text-[11px] text-gray-500 dark:text-gray-400">
-              <%= @current_user.role %>
+          <p class="hidden sm:block truncate text-xs text-gray-500 dark:text-gray-400">
+            Manage your helpdesk tickets
           </p>
         </div>
       </div>
-    </div>
-  </header>
-  <.notifications
-    notifications={@notifications}
-    show_notifications={@show_notifications}
-    show_all_notifications={@show_all_notifications}
-  />
-  """
+
+      <div class="flex shrink-0 items-center gap-2 sm:gap-3">
+
+        <button
+          type="button"
+          phx-click="notification-button"
+          aria-label="Notifications"
+          class="relative flex size-9 items-center justify-center
+                rounded-lg text-gray-500
+                hover:bg-gray-100 hover:text-gray-700
+                dark:text-gray-400 dark:hover:bg-gray-900 dark:hover:text-white
+                transition"
+        >
+          <.icon name="hero-bell" class="size-5" />
+
+          <%= if Enum.any?(@notifications, fn n -> is_nil(n.read_at) end) do %>
+            <span class="absolute right-2 top-2 size-1.5 rounded-full bg-red-500">
+            </span>
+          <% end %>
+        </button>
+
+        <div class="h-6 w-px bg-gray-200 dark:bg-gray-800"></div>
+
+        <div class="flex items-center gap-2">
+          <div
+            class="flex size-8 shrink-0 items-center justify-center rounded-full
+                  bg-blue-100 text-blue-600
+                  dark:bg-blue-900/50 dark:text-blue-400"
+          >
+            <.icon name="hero-user" class="size-4" />
+          </div>
+
+          <div class="hidden sm:block max-w-32">
+            <p class="truncate text-sm font-medium text-gray-900 dark:text-white">
+              {@current_user.name}
+            </p>
+
+            <p class="truncate text-[11px] text-gray-500 dark:text-gray-400">
+              {@current_user.role}
+            </p>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <.notifications
+      notifications={@notifications}
+      show_notifications={@show_notifications}
+      show_all_notifications={@show_all_notifications}
+    />
+    """
   end
+
   def notifications(assigns) do
     ~H"""
     <%= if @show_notifications do %>
@@ -761,7 +799,7 @@ defmodule HelpdeskPtikWeb.Layouts do
   def modal_delete(assigns) do
     ~H"""
       <%= if @show_modal_delete do %>
-        <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-6">
+        <div class="fixed inset-0 z-50 flex items-center justify-center bg-gray-950/40 backdrop-blur-[2px] p-6">
           <div class="relative w-full max-w-md overflow-hidden
                rounded-lg bg-white shadow-2xl
                dark:bg-gray-900 flex justify-center p-6">
@@ -786,7 +824,7 @@ defmodule HelpdeskPtikWeb.Layouts do
   def modal_edit_ticket(assigns) do
     ~H"""
       <%= if (@show_modal_edit) do %>
-        <div class="fixed inset-0 z-50 bg-black/70 flex items-center justify-center">
+        <div class="fixed inset-0 z-50 bg-gray-950/40 backdrop-blur-[2px] flex items-center justify-center">
           <div class="w-full flex flex-col gap-2 relative p-3 max-w-sm rounded-lg bg-white shadow-2xl dark:bg-gray-900 dark:text-white animate-[modal-in_0.2s_ease-out] transition">
             <div class="-m-3 mb-3 px-3 py-3 flex w-auto items-center text-white justify-between rounded-t-lg bg-blue-400">
               <div class="flex gap-1 dark:text-white items-center">
@@ -1029,7 +1067,7 @@ defmodule HelpdeskPtikWeb.Layouts do
   def modal_archive_ticket(assigns) do
     ~H"""
       <%= if(@show_modal_archive) do %>
-        <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-10">
+        <div class="fixed inset-0 z-50 flex items-center justify-center bg-gray-950/40 backdrop-blur-[2px] p-10">
           <div
             class="relative w-full max-w-sm rounded-lg bg-white p-6 shadow-2xl
                   dark:bg-gray-900"
@@ -1077,7 +1115,7 @@ defmodule HelpdeskPtikWeb.Layouts do
   def modal_restore_ticket(assigns) do
     ~H"""
       <%= if(@show_modal_restore) do %>
-        <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-10">
+        <div class="fixed inset-0 z-50 flex items-center justify-center bg-gray-950/40 backdrop-blur-[2px] p-10">
           <div
             class="relative w-full max-w-sm rounded-lg bg-white p-6 shadow-2xl
                   dark:bg-gray-900"
@@ -1102,7 +1140,7 @@ defmodule HelpdeskPtikWeb.Layouts do
               border border-gray-400 hover:bg-gray-300 hover:cursor-pointer transition">
                 Cancel
               </button>
-              <button type="button" phx-click="restore-ticket-submit" phx-value-id={@ticket_data.id}
+              <button type="button" phx-click="restore-ticket-submit"
                 class="flex-1 gap-1 text-sm bg-blue-400 text-white rounded-md shadow-sm px-5 py-2
                 border border-sky-400 hover:bg-blue-500 hover:cursor-pointer transition">
                 Restore
@@ -1122,123 +1160,407 @@ defmodule HelpdeskPtikWeb.Layouts do
     """
   end
 
-  def modal_communication_center(assigns) do
+  def modal_feedback(assigns) do
     ~H"""
-    <%= if (@show_modal_communication) do %>
-      <div class="fixed inset-0 z-50 flex items-center h-auto justify-center bg-black/70 p-10 sm:justify-end sm:items-end">
-        <div class="shadow-md rounded-lg bg-white dark:bg-gray-900 w-100 border border-gray-200 dark:border-gray-400">
-          <div class="w-full bg-blue-500 rounded-t-md text-white px-5 py-3 font-bold flex justify-between items-center gap-1 border-b border-gray-200 dark:bg-gray-950 dark:border-gray-800">
-            <div>
-              <div class="flex gap-2 items-center">
-                <.icon class="text-lg" name="hero-chat-bubble-left-right" />
-                <div class="flex shrink-0 flex-col">
-                  <h2>Communication Center</h2>
-                  <p class="text-xs"><%= @ticket.ticket_number %></p>
+    <%= if @show_modal_feedback do %>
+
+      <div class="fixed inset-0 z-50 flex items-center justify-center
+                  bg-gray-950/40 backdrop-blur-[2px]
+                  p-3 sm:p-5 lg:p-8">
+
+        <div class="relative flex w-full max-w-5xl flex-col
+                    min-h-[calc(100dvh-9rem)] sm:min-h-[85vh]
+                    overflow-hidden rounded-2xl
+                    bg-white shadow-2xl dark:bg-gray-900
+                    border border-gray-100 dark:border-blue-900">
+
+          <!-- Header -->
+          <div class="flex shrink-0 items-center justify-between
+                      border-b border-gray-100 dark:border-blue-900
+                      px-4 py-4 sm:px-6 sm:py-5 lg:px-8">
+
+            <div class="flex min-w-0 items-center gap-3">
+              <div class="flex size-10 shrink-0 items-center justify-center
+                          rounded-xl bg-blue-600 text-blue-50">
+                <.icon name="hero-chat-bubble-left-right-solid"
+                      class="size-8" />
+              </div>
+
+              <div class="min-w-0">
+                <h2 class="text-base font-bold text-gray-900 sm:text-lg">
+                  Komentar Pengguna
+                </h2>
+                <p class="mt-0.5 text-xs text-gray-500 sm:text-sm">
+                  Daftar komentar terbaru dari tiket helpdesk
+                </p>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              phx-click="close-modal-log-ticket"
+              class="ml-3 flex size-9 shrink-0 items-center justify-center
+                    rounded-lg text-gray-400 transition
+                    hover:bg-gray-100 hover:text-gray-700"
+            >
+              <.icon name="hero-x-mark" class="size-5" />
+            </button>
+          </div>
+
+          <!-- Content -->
+          <div class="min-h-0 flex-1 overflow-y-auto
+                      px-4 py-3 sm:px-6 sm:py-5 lg:px-8">
+
+            <%= for {comment, index} <- Enum.with_index(@technician_comment) do %>
+              <div class={[
+                "w-full flex flex-col sm:flex-col lg:flex-row justify-between px-2 gap-1 mb-3 py-2",
+                if(rem(index + 1, 5) != 0, do: "border-b border-gray-200 dark:border-blue-900", else: "border-0")
+              ]}>
+                <div class="flex items-start gap-3 w-full sm:w-full lg:w-[80%] min-w-0">
+                  <div class="bg-blue-200 text-blue-600 shadow rounded-full flex items-center justify-center p-1 shrink-0">
+                    <.icon name="hero-user-solid" class="size-8" />
+                  </div>
+
+                  <div class="flex flex-col gap-1 flex-1 min-w-0">
+                    <div class="flex items-center gap-1 min-w-0 flex-wrap">
+                      <span class="text-sm font-semibold">
+                        <%= comment.name_user %>
+                      </span>
+
+                      <span class="text-[10px] rounded-full bg-blue-100 text-blue-600 font-semibold px-1 shrink-0">
+                        <%= String.capitalize(comment.role_user) %>
+                      </span>
+                    </div>
+
+                    <div class="flex items-center gap-1.5 mt-0.5">
+                      <%= for indeks <- 1..5 do %>
+                        <iconify-icon
+                          icon="solar:star-bold"
+                          width="15"
+                          height="15"
+                          class={[
+                            "shrink-0",
+                            if(indeks <= comment.rating,
+                              do: "text-amber-400",
+                              else: "text-gray-200"
+                            )
+                          ]}
+                        />
+                      <% end %>
+                    </div>
+
+                    <div class="w-full min-w-0">
+                      <p class="text-xs whitespace-normal wrap-break-word">
+                        "<%= comment.comment %>"
+                      </p>
+                    </div>
+
+                  </div>
+                </div>
+
+                <div class="flex flex-col justify-center items-end sm:items-end lg:item-center gap-1">
+                  <div class="flex gap-1 items-start shrink-0">
+                    <.icon name="hero-calendar-days" class="size-4" />
+                    <span class="text-xs"><%= Calendar.strftime(comment.inserted_at, "%d %b %Y") %></span>
+                  </div>
+                  <div class="text-xs rounded-lg w-fit h-fit shrink-0 bg-green-200 text-green-700 px-2 py-1 font-semibold">
+                    <span><%= if comment.ticket_status == "done", do: "Ticket Selesai" %></span>
+                  </div>
                 </div>
               </div>
-            </div>
-            <div phx-click="close-modal-communication-center" class="rounded-md hover:bg-gray-100 dark:hover:bg-gray-400 hover:cursor-pointer
-              hover:text-gray-900 dark:text-white px-1 py-1 flex items-center justify-center">
-                <.icon name="hero-x-mark" class="size-5" />
-            </div>
+            <% end %>
+
           </div>
-          <div class="w-full flex bg-gray-50 dark:bg-gray-900 px-7 py-3 gap-3 items-center border-b border-gray-200 dark:border-gray-400/40">
-            <div class="w-fit rounded-full text-white bg-blue-500 px-4 py-2 shrink-0">
-              <span class="font-semibold"><%= Helpdesk.initials_name(Helpdesk.get_user_ticket(@ticket.id).name) %></span>
-            </div>
-            <div>
-              <div class="rounded-full text-sm"><%= HelperTask.get_full_name_user(Helpdesk.get_user_ticket(@ticket.id).name) %></div>
-              <div class="text-xs"><%= String.capitalize(Helpdesk.get_user_ticket(@ticket.id).role) %></div>
-            </div>
-          </div>
-          <div class="bg-gray-100 p-4 flex dark:bg-gray-800 rounded-md">
-            <div class="h-100 p-2 w-full flex flex-col justify-between">
-              <div class="space-y-4 overflow-y-auto h-75">
-                <%= if Enum.empty?(@messages) do %>
-                  <div class="flex flex-col items-center gap-2 mt-20">
-                    <.icon name="hero-chat-bubble-left-right" class="size-10 text-gray-300 dark:text-gray-700" />
-                    <p class="font-medium text-gray-500 dark:text-gray-400">No messages yet</p>
-                  </div>
-                <% else %>
-                  <%= for message <- @messages do %>
-                    <%= if message.user_id != @current_user.id do %>
-                      <!-- technician message -->
-                      <div class="flex items-start gap-3">
 
-                        <!-- Message -->
-                        <div class="max-w-[75%]">
-                          <div class="flex items-center gap-2 mb-1">
-                            <span class="text-sm font-semibold">
-                              <%= message.user.name %>
-                            </span>
+          <!-- Footer -->
+          <div class="flex shrink-0 items-center justify-end
+            border-t border-gray-100 dark:bg-gray-900 dark:border-blue-900
+            bg-white px-4 py-3 sm:px-6 sm:py-4 lg:px-8">
+            <div class="flex w-full flex-row gap-3
+            bg-white p-4 items-center justify-between dark:bg-gray-900">
 
-                            <% {tanggal, jam} = HelperTask.convert_utc_datetime(message.inserted_at) %>
-                            <span class="text-xs text-gray-400">
-                              <%= tanggal %>, <%= jam %>
-                            </span>
-                          </div>
-
-                          <div class="bg-gray-200 dark:bg-gray-700 rounded-2xl rounded-tl-sm px-4 py-3 text-sm">
-                            <%= message.message%>
-                          </div>
-                        </div>
-
-                      </div>
-
-                    <% else %>
-
-                      <!-- customer message -->
-                      <div class="flex items-start justify-end gap-3">
-
-                        <!-- Message -->
-                        <div class="max-w-[75%]">
-                          <div class="flex items-center justify-end gap-2 mb-1">
-                            <% {tanggal, jam} = HelperTask.convert_utc_datetime(message.inserted_at) %>
-                            <span class="text-xs text-gray-400">
-                              <%= tanggal %>, <%= jam %>
-                            </span>
-
-                            <span class="text-sm font-semibold">
-                              me
-                            </span>
-                          </div>
-
-                          <div class="bg-blue-500 text-white rounded-2xl rounded-tr-sm px-4 py-3 text-sm">
-                            <%= message.message %>
-                          </div>
-                        </div>
-                      </div>
-                    <% end %>
+              <!-- Showing Information -->
+              <p class="text-xs sm:text-sm text-gray-500 dark:text-gray-400 whitespace-nowrap">
+                Showing
+                <span class="font-semibold text-gray-800 dark:text-white">
+                  <%= if @count_comment == 0 do %>
+                    0
+                  <% else %>
+                    <%= (@page - 1) * @per_page + 1 %>-<%= min(@per_page * @page, @count_comment) %>
                   <% end %>
-                <% end %>
-              </div>
+                </span>
+                of
+                <span class="font-semibold text-gray-800 dark:text-white">
+                  <%= @count_comment %>
+                </span>
+                ulasan
+              </p>
 
-              <!---field input message --->
-              <div class="border-t border-gray-200 dark:border-gray-700 mt-3 pt-4">
-                <form phx-submit="send_message" class="flex gap-2">
-                  <div class="flex-1">
-                    <textarea
-                        name="message"
-                        rows="2"
-                        placeholder="Type your message..."
-                        class="w-full resize-none rounded-lg border border-gray-300 bg-gray-50 p-3 text-sm
-                        focus:border-blue-500 focus:ring-blue-900 focus:outline-none dark:border-gray-600 dark:bg-gray-700 dark:text-white"
-                      ></textarea>
-                  </div>
-                  <div class="flex items-center p-2">
-                    <button type="submit" class="w-full flex p-3 items-center justify-center gap-2 rounded-full bg-blue-600 text-sm font-semibold text-white hover:bg-blue-700">
-                        <.icon name="hero-paper-airplane" />
-                    </button>
-                  </div>
-                </form>
+              <div class="flex items-center gap-1.5">
+
+                <button
+                  type="button"
+                  phx-click="change-page"
+                  phx-value-page={@page - 1}
+                  disabled={@page == 1}
+                  class="flex size-8 items-center justify-center rounded-lg
+                        border border-gray-200 text-gray-500
+                        hover:bg-gray-100 disabled:cursor-not-allowed
+                        disabled:opacity-40 dark:border-gray-700
+                        dark:text-gray-400 dark:hover:bg-gray-800"
+                >
+                  <.icon name="hero-chevron-left" class="size-4"/>
+                </button>
+
+                <%= for page <- HelperTask.pagination_pages(@page, @count_pages) do %>
+                  <button
+                    type="button"
+                    phx-click="change-page"
+                    phx-value-page={page}
+                    class={[
+                      "flex size-8 items-center justify-center rounded-lg",
+                      "border text-xs font-medium transition",
+                      if(page == @page,
+                        do: "border-blue-600 bg-blue-600 text-white",
+                        else: "border-gray-200 bg-white text-gray-600 hover:bg-gray-100 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-400 dark:hover:bg-gray-800"
+                      )
+                    ]}
+                  >
+                    <%= page %>
+                  </button>
+                <% end %>
+
+                <button
+                  type="button"
+                  phx-click="change-page"
+                  phx-value-page={@page + 1}
+                  disabled={@page >= @count_pages or @count_pages == 0}
+                  class="flex size-8 items-center justify-center rounded-lg
+                        border border-gray-200 text-gray-500
+                        hover:bg-gray-100 disabled:cursor-not-allowed
+                        disabled:opacity-40 dark:border-gray-700
+                        dark:text-gray-400 dark:hover:bg-gray-800"
+                >
+                  <.icon name="hero-chevron-right" class="size-4"/>
+                </button>
+
               </div>
             </div>
+
+
+            <button
+              type="button"
+              phx-click="close-modal-feedback"
+              class="rounded-xl bg-blue-600 px-5 py-2.5
+                    text-sm font-semibold text-white
+                    transition hover:bg-blue-700
+                    focus:outline-none focus:ring-4 focus:ring-blue-100"
+            >
+              Tutup
+            </button>
           </div>
+
         </div>
       </div>
     <% end %>
     """
   end
+
+  def modal_log_ticket(assigns) do
+    ~H"""
+      <%= if @show_modal_log_ticket do %>
+
+      <div class="fixed inset-0 z-50 flex items-center justify-center
+                  bg-gray-950/40 backdrop-blur-[2px]
+                  p-3 sm:p-5 lg:p-8">
+
+        <div class="relative flex w-full max-w-2xl flex-col
+                    min-h-[calc(100dvh-9rem)] sm:min-h-[85vh]
+                    overflow-hidden rounded-2xl
+                    bg-white shadow-2xl dark:bg-gray-900
+                    border border-gray-100 dark:border-blue-900">
+
+          <!-- Header -->
+          <div class="flex shrink-0 items-center justify-between
+                      border-b border-gray-100 dark:border-blue-900
+                      px-4 py-4 sm:px-6 sm:py-5 lg:px-8">
+
+            <div class="flex min-w-0 items-center gap-3">
+              <div class="flex size-10 shrink-0 items-center justify-center
+                          rounded-xl bg-blue-600 text-blue-50">
+                <.icon name="hero-clipboard-document-list-solid"
+                      class="size-8" />
+              </div>
+
+              <div class="min-w-0">
+                <h2 class="text-base font-bold text-gray-900 sm:text-lg">
+                  Log Ticket
+                </h2>
+                <p class="mt-0.5 text-xs text-gray-500 sm:text-sm">
+                  Daftar log aktivitas dari ticket terkini.
+                </p>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              phx-click="close-modal-log-ticket"
+              class="ml-3 flex size-9 shrink-0 items-center justify-center
+                    rounded-lg text-gray-400 transition
+                    hover:bg-gray-100 hover:text-gray-700"
+            >
+              <.icon name="hero-x-mark" class="size-5" />
+            </button>
+          </div>
+
+          <!-- Content -->
+          <div class="min-h-0 flex-1 overflow-y-auto
+                      px-4 py-3 sm:px-6 sm:py-5 lg:px-8">
+
+            <%= for {activity, index} <- Enum.with_index(@history_ticket_modal) do %>
+              <div class={[
+                "w-full flex flex-col sm:flex-col lg:flex-row justify-between px-2 gap-1 mb-3 py-3",
+                if(rem(index + 1, 5) != 0 and index < length(@history_ticket_modal) - 1, do: "border-b border-gray-200 dark:border-blue-900", else: "border-0")
+              ]}>
+                <div class="flex items-start gap-3 w-full sm:w-full lg:w-[80%] min-w-0">
+                  <div class={["shadow rounded-full flex items-center justify-center p-1 shrink-0", Style.color_log_ticket(activity.label)]}>
+                    <.icon name={Style.icon_log_ticket(activity.label)} class="size-8" />
+                  </div>
+
+                  <div class="flex flex-col gap-1 flex-1 min-w-0">
+                    <div class="flex items-center gap-1 min-w-0 flex-wrap">
+                      <span class="text-sm font-semibold">
+                        <%= if(activity.title == nil, do: "Tidak ada Judul", else: activity.label) %>
+                      </span>
+                    </div>
+
+                    <div class="w-full min-w-0">
+                      <p class="text-xs whitespace-normal wrap-break-word">
+                        "<%= activity.description %>"
+                      </p>
+                    </div>
+
+                  </div>
+                </div>
+
+                <div class="flex flex-col justify-center items-end sm:items-end lg:item-center gap-1">
+                  <div class="flex gap-1 items-start shrink-0">
+                    <.icon name="hero-calendar-days" class="size-4" />
+                    <span class="text-xs"><%= Calendar.strftime(activity.inserted_at, "%d %b %Y") %></span>
+                  </div>
+                  <div class="flex items-start justify-end shrink-0 pt-0.5">
+                    <span class={[
+                      "rounded-full w-fit h-fit px-2.5 py-1",
+                      "text-[10px] sm:text-[11px] font-medium",
+                      "whitespace-nowrap shrink-0",
+                      Style.color_log_ticket(activity.label)
+                    ]}>
+                      <%= if(activity.label == nil,
+                        do: "Tidak memiliki label",
+                        else: String.capitalize(activity.label)
+                      ) %>
+                    </span>
+                  </div>
+                </div>
+              </div>
+            <% end %>
+
+          </div>
+
+          <!-- Footer -->
+          <div class="flex shrink-0 items-center justify-end
+            border-t border-gray-100 dark:bg-gray-900 dark:border-blue-900
+            bg-white px-4 py-3 sm:px-6 sm:py-4 lg:px-8">
+            <div class="flex w-full flex-row gap-3
+            bg-white p-4 items-center justify-between dark:bg-gray-900">
+
+              <!-- Showing Information -->
+              <p class="text-xs sm:text-sm text-gray-500 dark:text-gray-400 whitespace-nowrap">
+                Showing
+                <span class="font-semibold text-gray-800 dark:text-white">
+                  <%= if @count_activity == 0 do %>
+                    0
+                  <% else %>
+                    <%= (@page - 1) * @per_page + 1 %>-<%= min(@per_page * @page, @count_activity) %>
+                  <% end %>
+                </span>
+                of
+                <span class="font-semibold text-gray-800 dark:text-white">
+                  <%= @count_activity %>
+                </span>
+                aktivitas
+              </p>
+
+              <div class="flex items-center gap-1.5">
+
+                <button
+                  type="button"
+                  phx-click="change-page"
+                  phx-value-page={@page - 1}
+                  disabled={@page == 1}
+                  class="flex size-8 items-center justify-center rounded-lg
+                        border border-gray-200 text-gray-500
+                        hover:bg-gray-100 disabled:cursor-not-allowed
+                        disabled:opacity-40 dark:border-gray-700
+                        dark:text-gray-400 dark:hover:bg-gray-800"
+                >
+                  <.icon name="hero-chevron-left" class="size-4"/>
+                </button>
+
+                <%= for page <- HelperTask.pagination_pages(@page, @count_pages) do %>
+                  <button
+                    type="button"
+                    phx-click="change-page"
+                    phx-value-page={page}
+                    class={[
+                      "flex size-8 items-center justify-center rounded-lg",
+                      "border text-xs font-medium transition",
+                      if(page == @page,
+                        do: "border-blue-600 bg-blue-600 text-white",
+                        else: "border-gray-200 bg-white text-gray-600 hover:bg-gray-100 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-400 dark:hover:bg-gray-800"
+                      )
+                    ]}
+                  >
+                    <%= page %>
+                  </button>
+                <% end %>
+
+                <button
+                  type="button"
+                  phx-click="change-page"
+                  phx-value-page={@page + 1}
+                  disabled={@page >= @count_pages or @count_pages == 0}
+                  class="flex size-8 items-center justify-center rounded-lg
+                        border border-gray-200 text-gray-500
+                        hover:bg-gray-100 disabled:cursor-not-allowed
+                        disabled:opacity-40 dark:border-gray-700
+                        dark:text-gray-400 dark:hover:bg-gray-800"
+                >
+                  <.icon name="hero-chevron-right" class="size-4"/>
+                </button>
+
+              </div>
+            </div>
+
+
+            <button
+              type="button"
+              phx-click="close-modal-log-ticket"
+              class="rounded-xl bg-blue-600 px-5 py-2.5
+                    text-sm font-semibold text-white
+                    transition hover:bg-blue-700
+                    focus:outline-none focus:ring-4 focus:ring-blue-100"
+            >
+              Tutup
+            </button>
+          </div>
+
+        </div>
+      </div>
+    <% end %>
+    """
+  end
+
 
   def registration_intro(assigns) do
     ~H"""
@@ -2082,7 +2404,7 @@ defmodule HelpdeskPtikWeb.Layouts do
   def show_photo_modal(assigns) do
     ~H"""
       <%= if(@show_photo_modal) do %>
-        <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-6">
+        <div class="fixed inset-0 z-50 flex items-center justify-center bg-gray-950/40 backdrop-blur-[2px] p-6">
           <div class="flex items-start justify-center gap-3">
             <div class="relative w-full max-w-lg overflow-hidden
                 rounded-lg bg-white shadow-2xl
@@ -2110,7 +2432,7 @@ defmodule HelpdeskPtikWeb.Layouts do
   def modal_reject_registration(assigns) do
     ~H"""
       <%= if(@show_modal_reject_registration) do %>
-        <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-10">
+        <div class="fixed inset-0 z-50 flex items-center justify-center bg-gray-950/40 backdrop-blur-[2px] p-10">
           <div
             class="relative w-full max-w-sm rounded-lg bg-white p-6 shadow-2xl
                   dark:bg-gray-900"
@@ -2174,7 +2496,7 @@ defmodule HelpdeskPtikWeb.Layouts do
   def modal_accept_registration(assigns) do
     ~H"""
       <%= if(@show_modal_accept_registration) do %>
-        <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-10">
+        <div class="fixed inset-0 z-50 flex items-center justify-center bg-gray-950/40 backdrop-blur-[2px] p-10">
           <div
             class="relative w-full max-w-sm rounded-lg bg-white p-6 shadow-2xl
                   dark:bg-gray-900"
@@ -2232,7 +2554,7 @@ defmodule HelpdeskPtikWeb.Layouts do
   def modal_done_status(assigns) do
     ~H"""
       <%= if(@show_modal_done_status) do %>
-        <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-10">
+        <div class="fixed inset-0 z-50 flex items-center justify-center bg-gray-950/40 backdrop-blur-[2px] p-10">
           <div
             class="relative w-full max-w-xl rounded-lg bg-white p-6 shadow-2xl
                   dark:bg-gray-900"
@@ -2306,7 +2628,7 @@ defmodule HelpdeskPtikWeb.Layouts do
   def modal_delete_attachment(assigns) do
     ~H"""
       <%= if @show_modal_delete_attachment do %>
-        <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-6">
+        <div class="fixed inset-0 z-50 flex items-center justify-center bg-gray-950/40 backdrop-blur-[2px] p-6">
           <div class="relative w-full max-w-md overflow-hidden
                rounded-lg bg-white shadow-2xl
                dark:bg-gray-900 flex justify-center p-6">
@@ -2358,7 +2680,7 @@ def show_photo_attachment(assigns) do
     ~H"""
       <%= if @show_modal_detail_session  do %>
          <div
-            class="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-6"
+            class="fixed inset-0 z-50 flex items-center justify-center bg-gray-950/40 backdrop-blur-[2px] p-6"
           >
             <div
                 class="relative min-w-xl max-h-[90vh] flex gap-4"
@@ -2435,7 +2757,7 @@ def show_photo_attachment(assigns) do
                        <% "scheduled" -> %>
                          <span class="text-xs">Sesi Telah Terjadwal</span>
                          <span class="text-xs">Sesi telah terjadwal. Informasi pelaksanaan akan diperbarui sesuai progress.</span>
-                       <% "done" -> %>
+                       <% "resolved" -> %>
                          <span class="text-xs">Sesi Telah Selesai</span>
                          <span class="text-xs">Sesi telah selesai. Informasi pelaksanaan akan diperbarui sesuai progress.</span>
                       <% end %>
@@ -2485,7 +2807,7 @@ def show_photo_attachment(assigns) do
         <div class="w-full flex justify-between border-b border-gray-200 dark:border-gray-500">
           <div class="flex items-center gap-1 px-4 py-2 text-md">
             <.icon name="hero-cog-6-tooth" class="size-8" />
-            <span>Tindakan Teknisi</span>
+            <span class="font-semibold">Tindakan Teknisi</span>
           </div>
 
           <div class="flex items-center">
@@ -2844,5 +3166,62 @@ def modal_learn_more(assigns) do
   <% end %>
   """
 end
+
+def modal_reject_mentoring(assigns) do
+    ~H"""
+      <%= if(@show_modal_reject_mentoring) do %>
+        <div class="fixed inset-0 z-50 flex items-center justify-center bg-gray-950/40 backdrop-blur-[2px] p-10">
+          <div
+            class="relative w-full max-w-md rounded-lg bg-white p-3 shadow-2xl
+                  dark:bg-gray-900"
+          >
+            <div class="flex gap-3 items-start px-4 py-4 border-b border-gray-200">
+              <div class="w-fit h-fit bg-red-300 rounded-full p-2 shadow dark:border-white
+              dark:text-white size-13 text-red-600">
+                <.icon name="hero-trash-solid" class="size-10"/>
+              </div>
+              <div class="flex-1 flex- flex-col gap-1">
+                <div class="flex w-full h-full items-center justify-start">
+                  <span class="font-bold text-xl">
+                    Tolak atau Batalkan Sesi Mentoring?
+                  </span>
+                </div>
+                <div class="dark:text-white text-xs">
+                  Anda akan membatalkan pengajuan sesi pendampingan ini,
+                  <span class="font-semibold">
+                    Tindakan ini tidak dapat dikembalikan.
+                  </span>
+                </div>
+
+              </div>
+            </div>
+
+            <div class="flex items-center justify-end gap-2 mt-4 w-full">
+              <button type="button" phx-click="close-modal-reject-mentoring" class="text-sm bg-gray-200 text-gray-900 rounded-md shadow-sm px-5 py-2
+              border border-gray-400 hover:bg-gray-300 transition-colors">
+                Cancel
+              </button>
+              <button type="button" phx-click="reject-mentoring"
+                phx-value-id={@current_ticket_session.id}
+                class="flex items-center gap-1 text-sm bg-red-500 text-white rounded-md shadow-sm px-5 py-2
+                border border-red-500 hover:bg-red-600 transition-colors">
+                <.icon name="hero-trash-solid" />
+                Batalkan Sesi
+              </button>
+            </div>
+
+            <button
+              type="button"
+              phx-click="close-modal-reject-mentoring"
+              class="absolute shrink-0 rounded-md p-1 top-0 right-1 hover:bg-gray-100
+                    dark:hover:bg-gray-800"
+              >
+                <.icon name="hero-x-mark" class="size-6 text-2xl" />
+            </button>
+          </div>
+        </div>
+      <% end %>
+    """
+  end
 
 end

@@ -38,6 +38,7 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.CreateNewTicket do
       |> assign(:show_modal_delete, false)
       |> assign(:delete_notification_id, nil)
       |> assign(:sidebar_collapsed, false)
+      |> assign(:mobile_sidebar_open, false)
       |> allow_upload(:photo,
        accept: ~w(.jpg .jpeg .png .webp),
        max_entries: 1,
@@ -52,6 +53,17 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.CreateNewTicket do
         not collapsed
       end)
     }
+  end
+
+   @impl true
+  def handle_event("toggle-mobile-sidebar", _params, socket) do
+  {:noreply,
+   update(socket, :mobile_sidebar_open, &(!&1))}
+  end
+
+  @impl true
+  def handle_event("close-mobile-sidebar", _params, socket) do
+    {:noreply, assign(socket, :mobile_sidebar_open, false)}
   end
 
     # event validate form
@@ -106,7 +118,7 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.CreateNewTicket do
                 end
 
                 # new ticket query broadcast to page technician
-                new_ticket = Helpdesk.get_ticket_after_update(ticket.id)
+                new_ticket = Helpdesk.list_ticket_technician(ticket.id)
                 # PubSub interface ke page technician
                 Phoenix.PubSub.broadcast(HelpdeskPtik.PubSub,
                   "technician:#{technician_id}", {:ticket_created, new_ticket})
@@ -263,17 +275,19 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.CreateNewTicket do
     def render(assigns) do
       ~H"""
         <div class="flex min-h-screen bg-blue-50/40 text-gray-900 dark:bg-gray-900 dark:text-white font-poppins">
-          <Layouts.sidebar current_user={@current_user} current_path={@current_path}  sidebar_collapsed={@sidebar_collapsed} />
-          <div class="flex flex-col flex-1 min-w-0">
+          <Layouts.sidebar current_user={@current_user} current_path={@current_path}  sidebar_collapsed={@sidebar_collapsed}
+          mobile_sidebar_open={@mobile_sidebar_open}/>
+          <div class={[
+            "flex min-h-screen min-w-0 flex-1 flex-col",
+            "transition-[margin] duration-300 ease-in-out",
+            @sidebar_collapsed && "lg:ml-16",
+            !@sidebar_collapsed && "lg:ml-60"
+          ]}>
             <Layouts.navbar title="Create New Ticket" current_user={@current_user} notifications={@notifications}
             show_notifications={@show_notifications} show_all_notifications={@show_all_notifications} all_notifications_user={@all_notifications_user}
-            sidebar_collapsed={@sidebar_collapsed} />
+            sidebar_collapsed={@sidebar_collapsed} mobile_sidebar_open={@mobile_sidebar_open} />
 
-           <main class={[
-            "min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain px-3 py-1",
-            "transition-[margin] duration-300 ease-in-out",
-            @sidebar_collapsed && "ml-16",
-            !@sidebar_collapsed && "ml-60"]}>
+           <main class="flex-1 min-w-0 w-full overflow-x-hidden p-4">
 
              <!-- Breadcrumb -->
               <div class="mb-1">

@@ -13,20 +13,20 @@ alias HelpdeskPtikWeb.Helper.HelperTask
 
   def icon_notification(type_notification) do
     case type_notification do
-      "new_messages" -> "hero-envelope"
-      "ticket_created" -> "hero-ticket"
-      "ticket_status_updated" -> "hero-arrow-path"
-      "ticket_status_completed" -> "hero-check-circle"
-      _ -> "hero-bell"
+      "new_messages" -> "hero-envelope-solid"
+      "ticket_created" -> "hero-ticket-solid"
+      "ticket_status_updated" -> "hero-arrow-path-solid"
+      "ticket_status_completed" -> "hero-check-circle-solid"
+      _ -> "hero-bell-solid"
     end
   end
 
   def icon_status(type_status) do
     case type_status do
-      "open" -> "hero-folder-open"
-      "on_progress" -> "hero-arrow-path"
-      "done" -> "hero-check-circle"
-      "ticket_status_completed" -> "hero-check-circle"
+      "open" -> "hero-folder-open-solid"
+      "on_progress" -> "hero-arrow-path-solid"
+      "done" -> "hero-check-circle-solid"
+      "ticket_status_completed" -> "hero-check-circle-solid"
       _ -> "nil"
     end
   end
@@ -66,9 +66,9 @@ alias HelpdeskPtikWeb.Helper.HelperTask
 
     def color_status_monitoring(status) do
       case status do
-        "requested" -> "bg-blue-600 text-white"
-        "scheduled" -> "bg-amber-600 text-white"
-        "done" -> "bg-green-600 text-white"
+        "requested" -> "bg-blue-200 text-blue-600"
+        "scheduled" -> "bg-yellow-200 text-yellow-600"
+        "resolved" -> "bg-green-200 text-green-600"
         _ -> "bg-gray-300 text-gray-900"
       end
     end
@@ -85,22 +85,22 @@ alias HelpdeskPtikWeb.Helper.HelperTask
 
   def icon_log_ticket(label) do
     case label do
-      "create" -> "hero-ticket"
+      "ticket" -> "hero-ticket"
       "message" -> "hero-chat-bubble-oval-left-ellipsis"
       "status" -> "hero-arrow-path"
-      "sesi" -> "hero-user-group"
-      "lampiran" -> "hero-paper-clip"
-      _ -> "hero-check"
+      "mentoring" -> "hero-user-group"
+      "feedback" -> "hero-paper-clip"
+      _ -> "hero-bell"
     end
   end
 
  def color_log_ticket(label) do
     case label do
-      "create" -> "text-emerald-600 bg-emerald-100"
+      "ticket" -> "text-emerald-600 bg-emerald-100"
       "message" -> "text-blue-600 bg-blue-100"
       "status" -> "text-violet-600 bg-violet-100"
-      "sesi" -> "text-indigo-600 bg-indigo-100"
-      "lampiran" -> "text-amber-600 bg-amber-100"
+      "mentoring" -> "text-indigo-600 bg-indigo-100"
+      "feedback" -> "text-amber-600 bg-amber-100"
       _ -> "text-gray-600 bg-gray-100"
     end
   end

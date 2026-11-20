@@ -3,6 +3,58 @@ defmodule HelpdeskPtik.Helpdesk.Email do
   alias HelpdeskPtik.Accounts
   alias HelpdeskPtik.Helpdesk
 
+  def session_mentoring_created(ticket, session) do
+    new()
+    |> to(ticket.email_user)
+    |> from({"Helpdesk TIK", "helpdesk@trunojoyo.ac.id"})
+    |> subject("Helpdesk PTIK - Jadwal Sesi Pendampingan")
+    |> html_body("""
+      <h2>Pendampingan Telah Dijadwalkan</h2>
+
+      <p>Halo #{ticket.name_user},</p>
+
+      <p>
+        Teknisi telah membuat jadwal sesi pendampingan
+        untuk ticket <strong>#{ticket.ticket_number}</strong>.
+      </p>
+
+      <p><strong>Detail Sesi:</strong></p>
+      <ul>
+        <li>Tanggal: #{session.scheduled_at}</li>
+        <li>Metode: #{session.method}</li>
+        <li>Lokasi: #{session.location}</li>
+      </ul>
+
+      <p>Silakan buka Helpdesk PTIK untuk melihat detail sesi pendampingan.</p>
+    """)
+  end
+
+  def session_mentoring_approved(ticket, session) do
+    new()
+    |> to(ticket.email_user)
+    |> from({"Helpdesk TIK", "helpdesk@trunojoyo.ac.id"})
+    |> subject("Helpdesk PTIK - Jadwal Sesi Pendampingan")
+    |> html_body("""
+      <h2>Pendampingan Telah Disetujui</h2>
+
+      <p>Halo #{ticket.name_user},</p>
+
+      <p>
+        Teknisi telah menyetujui jadwal sesi pendampingan
+        untuk ticket <strong>#{ticket.ticket_number}</strong>.
+      </p>
+
+      <p><strong>Detail Sesi:</strong></p>
+      <ul>
+        <li>Tanggal: #{session.scheduled_at}</li>
+        <li>Metode: #{session.method}</li>
+        <li>Lokasi: #{session.location}</li>
+      </ul>
+
+      <p>Silakan buka Helpdesk PTIK untuk melihat detail sesi pendampingan.</p>
+    """)
+  end
+
   def registration_declined(email, reason) do
     new()
     |> to(email)

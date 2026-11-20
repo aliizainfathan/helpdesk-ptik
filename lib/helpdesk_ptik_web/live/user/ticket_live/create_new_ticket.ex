@@ -97,7 +97,7 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.CreateNewTicket do
               end
 
               # new ticket query broadcast to page technician
-              new_ticket = Helpdesk.get_ticket_after_update(ticket.id)
+              new_ticket = Helpdesk.list_ticket_technician(ticket.id)
               # PubSub interface ke page technician
               Phoenix.PubSub.broadcast(HelpdeskPtik.PubSub,
                 "technician:#{technician_id}", {:ticket_created, new_ticket})

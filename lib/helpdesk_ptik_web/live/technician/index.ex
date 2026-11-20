@@ -57,12 +57,50 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Index do
       |> assign(:priority, "")
       |> assign(:date_range, "")
       |> assign(:sidebar_collapsed, false)
+      |> assign(:mobile_sidebar_open, false)
+      |> assign(:pin_data, nil)
       |> allow_upload(:photo,
        accept: ~w(.jpg .jpeg .png .webp),
        max_entries: 1,
        max_file_size: 10_000_000)
       }
 
+  end
+
+  @impl true
+  def handle_event("pin-ticket-submit", %{"ticket_id" => ticket_id}, socket) do
+    case Helpdesk.pin_ticket_func(ticket_id, "pin") do
+      {:ok, ticket} ->
+        {:noreply,
+         socket
+         |> assign(:filtered_tickets, Helpdesk.list_ticket_technician(socket.assigns.current_scope.user.id))
+         |> assign(:open_ticket_menu, nil)
+         |> put_flash(:info, "Ticket - ##{ticket.ticket_number} berhasil disematkan.")
+        }
+
+      {:error, _} ->
+        {:noreply,
+         socket
+         |> put_flash(:error, "Ticket tidak ditemukan.")}
+    end
+  end
+
+  @impl true
+  def handle_event("unpin-ticket-submit", %{"ticket_id" => ticket_id}, socket) do
+    case Helpdesk.pin_ticket_func(ticket_id, "unpin") do
+      {:ok, ticket} ->
+        {:noreply,
+         socket
+         |> assign(:filtered_tickets, Helpdesk.list_ticket_technician(socket.assigns.current_scope.user.id))
+         |> assign(:open_ticket_menu, nil)
+         |> put_flash(:info, "Ticket - ##{ticket.ticket_number} tidak disematkan.")
+        }
+
+      {:error, _} ->
+        {:noreply,
+         socket
+         |> put_flash(:error, "Ticket tidak ditemukan.")}
+    end
   end
 
   @impl true
@@ -228,7 +266,7 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Index do
 
   @impl true
   def handle_event("show_modal_archive", %{"id" => id}, socket) do
-    ticket = Helpdesk.get_ticket!(id)
+    ticket = Helpdesk.get_ticket_for_technician(id, socket.assigns.current_user.id)
     {:noreply,
       socket
         |> assign(:archive_ticket_data, ticket)
@@ -284,6 +322,29 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Index do
       end)}
   end
 
+  @impl true
+  def handle_event("toggle-mobile-sidebar", _params, socket) do
+  {:noreply,
+   update(socket, :mobile_sidebar_open, &(!&1))}
+  end
+
+  @impl true
+  def handle_event("close-mobile-sidebar", _params, socket) do
+    {:noreply, assign(socket, :mobile_sidebar_open, false)}
+  end
+
+
+@impl true
+def handle_event("reset-filter-dropdown", _params, socket) do
+  {:noreply,
+   socket
+   |> assign(:category, "")
+   |> assign(:priority, "")
+   |> assign(:date_range, "")
+   |> assign(:search, "")
+   |> assign(:filtered_tickets, socket.assigns.tickets)}
+end
+
 
   @impl true
   def handle_info({:notifications, notifications}, socket) do
@@ -312,190 +373,226 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Index do
         |> assign(:current_path, URI.parse(uri).path)}
   end
 
+
   @impl true
   def render(assigns) do
     ~H"""
     <div class="flex min-h-screen bg-blue-50/40 text-gray-900 dark:bg-gray-900 dark:text-white font-poppins">
 
-      <Layouts.sidebar current_user={@current_user} current_path={@current_path} sidebar_collapsed={@sidebar_collapsed} />
+      <Layouts.sidebar current_user={@current_user} current_path={@current_path} sidebar_collapsed={@sidebar_collapsed} mobile_sidebar_open={@mobile_sidebar_open}/>
 
-      <div class="flex min-w-0 flex-1 flex-col">
+      <div class={[
+          "flex min-h-screen min-w-0 flex-1 flex-col",
+          "transition-[margin] duration-300 ease-in-out",
+          @sidebar_collapsed && "lg:ml-16",
+          !@sidebar_collapsed && "lg:ml-60"
+        ]}>
 
         <Layouts.navbar title="Tickets" current_user={@current_user} notifications={@notifications}
-        show_notifications={@show_notifications} show_all_notifications={@show_all_notifications} sidebar_collapsed={@sidebar_collapsed} />
+        show_notifications={@show_notifications} show_all_notifications={@show_all_notifications} sidebar_collapsed={@sidebar_collapsed} mobile_sidebar_open={@mobile_sidebar_open} />
 
-        <main class={["flex-1 overflow-y-auto p-6 min-w-0 transition-[margin] duration-300 ease-in-out",
-          @sidebar_collapsed && "ml-16", !@sidebar_collapsed && "ml-60"]}>
+        <main class="flex-1 min-w-0 w-full overflow-x-hidden p-4">
 
-            <!-- Page Header -->
-            <div class="mb-6 flex items-center gap-3">
+          <!-- Page Header -->
+          <div class="flex flex-col gap-3">
 
+            <!-- Search + Filters + Action -->
+            <div class="flex flex-col xl:flex-row xl:items-center gap-3">
+
+              <!-- Search -->
               <div class="relative min-w-0 flex-1">
                 <form phx-change="search">
-                <.icon
+                  <.icon
                     name="hero-magnifying-glass"
                     class="pointer-events-none absolute left-3 top-1/2
                           size-4 -translate-y-1/2 text-gray-400"
                   />
+
                   <input
                     type="text"
                     name="search"
                     value={@search}
-                    class="h-10 w-full rounded-md
-                          border border-gray-200
-                          bg-white px-9
-                          text-sm text-gray-700
-                          shadow-sm outline-none
-                          placeholder:text-gray-400
-                          focus:border-blue-500 dark:bg-gray-950 dark:text-gray-400
-                          focus:ring-2 focus:ring-blue-500/20"
-                    placeholder="Search ticket number, title, or user.."
+                    placeholder="Search ticket number, title, or user..."
                     autocomplete="off"
+                    class="h-11 w-full rounded-lg
+                          border border-gray-200 bg-white
+                          pl-10 pr-10 text-sm text-gray-700
+                          shadow-sm outline-none transition
+                          placeholder:text-gray-400
+                          focus:border-blue-500 focus:ring-2 focus:ring-blue-500/10
+                          dark:border-gray-700 dark:bg-gray-950 dark:text-gray-300"
                   />
+
                   <%= if @search != "" do %>
-                    <button type="button" phx-click="clear-search" class="absolute size-4 h-full right-3
-                     px-1 border-gray-300 text-gray-400 hover:cursor-pointer">
-                      <.icon name="hero-x-mark" />
+                    <button
+                      type="button"
+                      phx-click="clear-search"
+                      title="Clear search"
+                      class="absolute right-3 top-1/2 -translate-y-1/2
+                            text-gray-400 hover:text-gray-700
+                            dark:hover:text-white transition"
+                    >
+                      <.icon name="hero-x-mark" class="size-4"/>
                     </button>
                   <% end %>
                 </form>
               </div>
 
-              <form phx-change="filter-dropdown">
-              <div class="flex shrink-0 items-center gap-2">
-                <!-- Category -->
-                <div class="relative w-40 shrink-0">
-                  <select
-                    name="category"
-                    class="h-10 w-full appearance-none rounded-md
-                          border border-gray-200
-                          bg-white px-3 pr-10
-                          text-xs text-gray-700
-                          shadow-sm outline-none
-                          transition dark:bg-gray-950 dark:text-gray-400
-                          focus:border-blue-500
-                          focus:ring-2 focus:ring-blue-500/20"
-                  >
-                    <option value="" selected={@category == ""}>All Categories</option>
-                    <option value="account" selected={@category == "account"}>Account</option>
-                    <option value="hardware" selected={@category == "hardware"}>Hardware</option>
-                    <option value="software" selected={@category == "software"}>Software</option>
-                    <option value="network" selected={@category == "network"}>Network</option>
-                  </select>
+              <!-- Filter Group -->
+              <div class="flex min-w-0 flex-1 items-center gap-2">
 
-                  <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center">
-                    <div class="h-full w-px bg-gray-200"></div>
+                <form phx-change="filter-dropdown" class="min-w-0 flex-1">
+                  <div class="grid grid-cols-3 gap-2">
 
-                    <div class="flex h-full w-9 items-center justify-center">
+                    <!-- Category -->
+                    <div class="relative min-w-0">
+                      <select
+                        name="category"
+                        class="h-11 w-full appearance-none rounded-lg
+                              border border-gray-200 bg-white
+                              pl-3 pr-7 text-xs font-medium text-gray-600
+                              shadow-sm outline-none transition
+                              focus:border-blue-500 focus:ring-2 focus:ring-blue-500/10
+                              dark:border-gray-700 dark:bg-gray-950 dark:text-gray-400"
+                      >
+                        <option value="" selected={@category == ""}>Category</option>
+                        <option value="account" selected={@category == "account"}>Account</option>
+                        <option value="hardware" selected={@category == "hardware"}>Hardware</option>
+                        <option value="software" selected={@category == "software"}>Software</option>
+                        <option value="network" selected={@category == "network"}>Network</option>
+                      </select>
+
                       <.icon
                         name="hero-chevron-down"
-                        class="size-4 text-gray-400"
+                        class="pointer-events-none absolute right-2 top-1/2
+                              size-3.5 -translate-y-1/2 text-gray-400"
                       />
                     </div>
-                  </div>
-                </div>
 
-                <!-- Priority -->
-                <div class="relative w-40 shrink-0">
-                  <select
-                    name="priority"
-                    class="h-10 w-full appearance-none rounded-md
-                          border border-gray-200
-                          bg-white px-3 pr-10
-                          text-xs text-gray-700
-                          shadow-sm outline-none
-                          transition dark:bg-gray-950 dark:text-gray-400
-                          focus:border-blue-500
-                          focus:ring-2 focus:ring-blue-500/20"
-                  >
-                    <option value="" selected={@priority == ""}>All Priorities</option>
-                    <option value="low" selected={@priority == "low"}>Low</option>
-                    <option value="medium" selected={@priority == "medium"}>Medium</option>
-                    <option value="high" selected={@priority == "high"}>High</option>
-                    <option value="urgent" selected={@priority == "urgent"}>Urgent</option>
-                  </select>
+                    <!-- Priority -->
+                    <div class="relative min-w-0">
+                      <select
+                        name="priority"
+                        class="h-11 w-full appearance-none rounded-lg
+                              border border-gray-200 bg-white
+                              pl-3 pr-7 text-xs font-medium text-gray-600
+                              shadow-sm outline-none transition
+                              focus:border-blue-500 focus:ring-2 focus:ring-blue-500/10
+                              dark:border-gray-700 dark:bg-gray-950 dark:text-gray-400"
+                      >
+                        <option value="" selected={@priority == ""}>Priority</option>
+                        <option value="low" selected={@priority == "low"}>Low</option>
+                        <option value="medium" selected={@priority == "medium"}>Medium</option>
+                        <option value="high" selected={@priority == "high"}>High</option>
+                        <option value="urgent" selected={@priority == "urgent"}>Urgent</option>
+                      </select>
 
-                  <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center">
-                    <div class="h-full w-px bg-gray-200"></div>
-
-                    <div class="flex h-full w-9 items-center justify-center">
                       <.icon
                         name="hero-chevron-down"
-                        class="size-4 text-gray-400"
+                        class="pointer-events-none absolute right-2 top-1/2
+                              size-3.5 -translate-y-1/2 text-gray-400"
                       />
                     </div>
-                  </div>
-                </div>
 
-                <!-- Date Range -->
-                <div class="relative w-40 shrink-0">
-                  <select
-                    name="date_range"
-                    value={@date_range}
-                    class="h-10 w-full appearance-none rounded-lg
-                          border border-gray-200
-                          bg-white
-                          pl-10 pr-10 dark:bg-gray-950 dark:text-gray-400
-                          text-xs font-medium text-gray-600
-                          shadow-sm outline-none
-                          focus:border-blue-500
-                          focus:ring-2 focus:ring-blue-500/20"
-                  >
-                    <option value="" selected={@date_range == ""}>Date Range</option>
-                    <option value="1" selected={@date_range == "1"}>Today</option>
-                    <option value="7" selected={@date_range == "7"}>Last 7 Days</option>
-                    <option value="30" selected={@date_range == "30"}>Last 30 Days</option>
-                  </select>
+                    <!-- Date Range -->
+                    <div class="relative min-w-0">
+                      <.icon
+                        name="hero-calendar-days"
+                        class="pointer-events-none absolute left-2 top-1/2
+                              size-3.5 -translate-y-1/2 text-gray-400"
+                      />
 
+                      <select
+                        name="date_range"
+                        class="h-11 w-full appearance-none rounded-lg
+                              border border-gray-200 bg-white
+                              pl-7 pr-6 text-xs font-medium text-gray-600
+                              shadow-sm outline-none transition
+                              focus:border-blue-500 focus:ring-2 focus:ring-blue-500/10
+                              dark:border-gray-700 dark:bg-gray-950 dark:text-gray-400"
+                      >
+                        <option value="" selected={@date_range == ""}>Date</option>
+                        <option value="1" selected={@date_range == "1"}>Today</option>
+                        <option value="7" selected={@date_range == "7"}>Last 7 Days</option>
+                        <option value="30" selected={@date_range == "30"}>Last 30 Days</option>
+                      </select>
 
-                  <div class="pointer-events-none absolute inset-y-0 left-0 flex w-10 items-center justify-center">
-                    <.icon
-                      name="hero-calendar-days"
-                      class="size-4 text-gray-400"
-                    />
-                  </div>
-
-                  <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center">
-                    <div class="h-full w-px bg-gray-200"></div>
-
-                    <div class="flex h-full w-9 items-center justify-center">
                       <.icon
                         name="hero-chevron-down"
-                        class="size-4 text-gray-400"
+                        class="pointer-events-none absolute right-2 top-1/2
+                              size-3.5 -translate-y-1/2 text-gray-400"
                       />
                     </div>
+
                   </div>
-                </div>
+                </form>
+
+                <!-- Reset -->
+                <button
+                  type="button"
+                  phx-click="reset-filter-dropdown"
+                  title="Reset all filters"
+                  aria-label="Reset all filters"
+                  class="flex size-11 shrink-0 items-center justify-center
+                        rounded-lg border border-gray-200 bg-white
+                        text-gray-500 shadow-sm transition
+                        hover:border-blue-200 hover:bg-blue-50 hover:text-blue-600
+                        dark:border-gray-700 dark:bg-gray-950
+                        dark:text-gray-400 dark:hover:bg-blue-950/30"
+                >
+                  <.icon name="hero-arrow-path" class="size-4"/>
+                </button>
+
               </div>
-            </form>
 
               <!-- New Ticket -->
-              <div class="shrink-0">
-                <.link
-                  href={~p"/technician/tickets/new"}
-                  class="inline-flex h-10 items-center gap-2 rounded-lg
-                        bg-blue-600 px-4
-                        text-sm font-medium text-white
-                        transition hover:bg-blue-500"
-                >
-                  <.icon name="hero-plus" class="size-4" />
-                  New Ticket
-                </.link>
-              </div>
+              <.link
+                href={~p"/technician/tickets/new"}
+                class="inline-flex h-11 shrink-0 items-center justify-center
+                      gap-2 rounded-lg bg-blue-600 px-5
+                      text-sm font-semibold text-white
+                      shadow-sm transition
+                      hover:bg-blue-700 active:scale-[0.98]"
+              >
+                <.icon name="hero-plus" class="size-4"/>
+                <span>New Ticket</span>
+              </.link>
 
             </div>
-            <div class="grid grid-cols-3 gap-4">
 
+            <!-- Active Filter Information (optional) -->
+            <div class="flex flex-wrap items-center justify-between gap-2">
+
+              <p class="text-xs text-gray-500 dark:text-gray-400">
+                Manage and monitor incoming support requests.
+              </p>
+
+              <%= if @category != "" or @priority != "" or @date_range != "" do %>
+                <span class="inline-flex items-center gap-1.5 rounded-full
+                            bg-blue-50 px-2.5 py-1 text-xs font-medium
+                            text-blue-600 dark:bg-blue-950/40 dark:text-blue-400">
+                  <.icon name="hero-funnel" class="size-3.5"/>
+                  Filters applied
+                </span>
+              <% end %>
+
+            </div>
+
+          </div>
+
+
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 mt-6">
               <!--- All Tickets --->
               <div class="h-[75vh]
-                  bg-gradient-to-b from-blue-50 via-white to-gray-50
+                  bg-linear-to-b from-blue-50 via-white to-gray-50
                   dark:from-blue-100 dark:via-gray-400 dark:to-gray-500
-                  rounded-md shadow-sm
+                  rounded-xl shadow-sm
                   border border-gray-200 dark:border-gray-800
                   flex flex-col overflow-hidden">
                 <div class="w-full flex items-center px-3 py-2 text-md gap-2 dark:text-gray-900">
                   <.icon name="hero-ticket" class="text-blue-500" />
-                  <p class="font-semibold">All Tickets</p>
+                  <p class="font-semibold">Open</p>
                   <% open_tickets = Enum.filter(@filtered_tickets, fn ticket -> ticket.status == "open" end) %>
                   <%= if open_tickets != [] do %>
                     <span class="font-bold text-blue-500 rounded-full bg-blue-100 border border-blue-200 px-2"><%= length(open_tickets) %></span>
@@ -510,12 +607,27 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Index do
                         </div>
                     </div>
                 <% else %>
-                 <div class="flex-1 min-h-0 overflow-y-auto px-2 pb-2">
+                 <div class="flex-1 min-h-0 overflow-y-auto px-4 pb-2">
                   <%= for ticket <- open_tickets   do %>
-                  <div class="relative bg-white rounded-lg border border-gray-200 p-2 dark:bg-gray-800 mb-2
-                  hover:cursor-pointer hover:-translate-y-2 hover:ring-2 hover:ring-blue-200 transition-transform">
+                  <div class={["relative bg-white rounded-xl border border-gray-200 p-2 dark:bg-gray-800 mb-2
+                    hover:cursor-pointer hover:-translate-y-2 hover:ring-2 hover:ring-blue-200 transition-transform",
+                    if(ticket.pin_condition == true, do: "border-s-[3px] border-s-blue-400", else: "border-gray-200")]}>
                       <div class="flex justify-between items-center">
-                        <div class={["w-fit shrink-0 rounded-full font-semibold text-xs px-2 py-1 shadow-xs", Style.color_priority(ticket.priority)]}><%= ticket.priority %></div>
+                        <div class="flex gap-2 items-center">
+                          <%= if(ticket.pin_condition == true) do %>
+                            <div class="bg-blue-100 text-blue-500 rounded-2xl py-1 px-2">
+                              <span class="flex items-center gap-1 text-xs font-semibold">
+                                <iconify-icon
+                                  icon="andrsrxn:pin"
+                                  width="15"
+                                  height="15"
+                                ></iconify-icon>
+                                Disematkan
+                              </span>
+                            </div>
+                          <% end %>
+                          <div class={["w-fit shrink-0 rounded-full font-semibold text-xs px-2 py-1 shadow-xs", Style.color_priority(ticket.priority)]}><%= ticket.priority %></div>
+                        </div>
                         <div class="flex items-center gap-1">
                           <div class={["w-fit shrink-0 rounded-full font-semibold text-xs px-2 py-1 shadow-xs", Style.color_status(ticket.status)]}><%= ticket.status %></div>
                           <%= if ticket.read_at == nil do %>
@@ -545,7 +657,7 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Index do
                         </div>
                         <div class="mt-2 flex justify-between text-gray-500  dark:text-white">
                           <div class="flex gap-1 items-center">
-                            <%= case ticket.category_id do %>
+                            <%= case ticket.category_name do %>
                               <% "Hardware" -> %>
                                 <iconify-icon icon="tabler:device-3d-camera" class="text-blue-500"></iconify-icon>
 
@@ -561,7 +673,7 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Index do
                               <% _ -> %>
                                 <iconify-icon icon="tabler:user-screen" class="text-blue-500"></iconify-icon>
                             <% end %>
-                            <p class="text-xs"><%= ticket.category_id %></p>
+                            <p class="text-xs"><%= ticket.category_name %></p>
                           </div>
                           <.icon name="hero-arrow-right" class="font-semibold size-4" />
                         </div>
@@ -570,7 +682,7 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Index do
                             <p><%= ticket.ticket_number %></p>
                             <div class="flex items-center gap-1">
                               <.icon name="hero-clock" />
-                              <p><%= Style.time_ago(ticket.created_at) %></p>
+                              <p><%= Style.time_ago(ticket.inserted_at) %></p>
                             </div>
                           </div>
                           <div class="flex gap-1 items-center text-xs">
@@ -590,11 +702,27 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Index do
                                 w-44 rounded-lg border border-gray-200
                                 bg-white p-1 shadow-lg flex flex-col dark:bg-gray-800"
                         >
-                           <button class="flex w-full items-center gap-2 rounded-md px-3 py-1 text-xs hover:bg-gray-50
-                            dark:hover:bg-gray-900 hover:cursor-pointer">
-                            <.icon name="hero-star" class="size-4" />
-                            Started Ticket
-                          </button>
+                           <%= if(ticket.pin_condition == true) do %>
+                              <button class="flex w-full items-center gap-2 rounded-md px-3 py-1 text-xs hover:bg-gray-50
+                                dark:hover:bg-gray-900 hover:cursor-pointer" phx-click="unpin-ticket-submit" phx-value-ticket_id={@open_ticket_menu.ticket_id}>
+                                <iconify-icon
+                                  icon="andrsrxn:pin-off"
+                                  width="19"
+                                  height="19"
+                                ></iconify-icon>
+                                Unpin Ticket
+                              </button>
+                            <% else %>
+                              <button class="flex w-full items-center gap-2 rounded-md px-3 py-1 text-xs hover:bg-gray-50
+                                dark:hover:bg-gray-900 hover:cursor-pointer" phx-click="pin-ticket-submit" phx-value-ticket_id={@open_ticket_menu.ticket_id}>
+                                <iconify-icon
+                                  icon="andrsrxn:pin"
+                                  width="19"
+                                  height="19"
+                                ></iconify-icon>
+                                Pin Ticket
+                              </button>
+                            <% end %>
 
                            <button phx-click="show_modal_edit" phx-value-id={ticket.id}
                            class="flex w-full items-center gap-2 rounded-md px-3 py-1 text-xs hover:bg-gray-50
@@ -619,9 +747,9 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Index do
 
               <!--- On progress --->
 
-              <div class="h-[75vh] bg-gradient-to-b from-yellow-50
+              <div class="h-[75vh] bg-linear-to-b from-yellow-50
                 via-white to-gray-50 dark:from-yellow-100 dark:via-gray-400 dark:to-gray-500
-                rounded-md shadow-sm border-gray-200 flex flex-col overflow-hidden">
+                rounded-xl shadow-sm border-gray-200 flex flex-col overflow-hidden">
                 <% on_progress_tickets = Enum.filter(@filtered_tickets, fn ticket -> ticket.status == "on_progress" end) %>
                 <div class="w-full flex items-center px-3 py-2 text-md gap-2 dark:text-gray-900">
                   <.icon name="hero-clock" class="text-yellow-500 size-7" />
@@ -641,25 +769,40 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Index do
                         </div>
                     </div>
                   <% else %>
-                  <div class="flex-1 overflow-y-auto px-2 pb-2">
+                  <div class="flex-1 overflow-y-auto px-4 pb-2">
                     <%= for ticket <- on_progress_tickets do %>
-                      <div class="relative bg-white rounded-lg border border-gray-200 p-2 dark:bg-gray-800 mb-2
-                        hover:cursor-pointer hover:-translate-y-2 hover:ring-2 hover:ring-blue-200 transition-transform">
+                      <div class={["relative bg-white rounded-xl border border-gray-200 p-2 dark:bg-gray-800 mb-2
+                        hover:cursor-pointer hover:-translate-y-2 hover:ring-2 hover:ring-blue-200 transition-transform",
+                        if(ticket.pin_condition == true, do: "border-s-[3px] border-s-blue-400", else: "border-gray-200")]}>
                           <div class="flex justify-between items-center">
-                            <div class={["w-fit shrink-0 rounded-full font-semibold text-xs px-2 py-1 shadow-xs", Style.color_priority(ticket.priority)]}><%= ticket.priority %></div>
+                            <div class="flex gap-2 items-center">
+                              <%= if(ticket.pin_condition == true) do %>
+                                <div class="bg-blue-100 text-blue-500 rounded-2xl py-1 px-2">
+                                  <span class="flex items-center gap-1 text-xs font-semibold">
+                                    <iconify-icon
+                                      icon="andrsrxn:pin"
+                                      width="15"
+                                      height="15"
+                                    ></iconify-icon>
+                                    Disematkan
+                                  </span>
+                                </div>
+                              <% end %>
+                              <div class={["w-fit shrink-0 rounded-full font-semibold text-xs px-2 py-1 shadow-xs", Style.color_priority(ticket.priority)]}><%= ticket.priority %></div>
+                            </div>
                             <div class="flex items-center gap-1">
                               <div class={["w-fit shrink-0 rounded-full font-semibold text-xs px-2 py-1 shadow-xs", Style.color_status(ticket.status)]}><%= ticket.status %></div>
-                                <button
-                                  type="button"
-                                  phx-click="open_ticket_menu"
-                                  phx-value-column="on_progress"
-                                  phx-value-ticket_id={ticket.id}
-                                  class="flex size-8 shrink-0 items-center justify-center
-                                        rounded-md text-gray-500 hover:cursor-pointer
-                                        hover:bg-gray-100 hover:text-gray-700 dark:text-white"
-                                >
-                                  <.icon name="hero-ellipsis-vertical" class="size-5" />
-                                </button>
+                              <button
+                                type="button"
+                                phx-click="open_ticket_menu"
+                                phx-value-column="on_progress"
+                                phx-value-ticket_id={ticket.id}
+                                class="flex size-8 shrink-0 items-center justify-center
+                                      rounded-md text-gray-500 hover:cursor-pointer
+                                      hover:bg-gray-100 hover:text-gray-700 dark:text-white"
+                              >
+                                <.icon name="hero-ellipsis-vertical" class="size-5" />
+                              </button>
                             </div>
                           </div>
                           <div class="flex flex-col mt-1">
@@ -669,7 +812,7 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Index do
                             </div>
                             <div class="mt-2 flex justify-between text-gray-500 dark:text-white">
                               <div class="flex gap-1 items-center">
-                                <%= case ticket.category_id do %>
+                                <%= case ticket.category_name do %>
                                   <% "Hardware" -> %>
                                     <iconify-icon icon="tabler:device-3d-camera" class="text-blue-500"></iconify-icon>
 
@@ -685,7 +828,7 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Index do
                                   <% _ -> %>
                                     <iconify-icon icon="tabler:user-screen" class="text-blue-500"></iconify-icon>
                                 <% end %>
-                                <p class="text-xs"><%= ticket.category_id %></p>
+                                <p class="text-xs"><%= ticket.category_name %></p>
                               </div>
                               <.icon name="hero-arrow-right" class="font-semibold size-4" />
                             </div>
@@ -694,7 +837,7 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Index do
                                 <p><%= ticket.ticket_number %></p>
                                 <div class="flex items-center gap-1">
                                   <.icon name="hero-clock" />
-                                  <p><%= Style.time_ago(ticket.created_at) %></p>
+                                  <p><%= Style.time_ago(ticket.inserted_at) %></p>
                                 </div>
                               </div>
                               <div class="flex gap-1 items-center text-xs">
@@ -707,32 +850,49 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Index do
                             </div>
                             </.link>
                           </div>
-                           <%= if @open_ticket_menu == %{ticket_id: ticket.id, column: "on_progress"} do %>
-                          <div
-                            class="absolute right-1 top-10 z-50
-                                  w-44 rounded-lg border border-gray-200
-                                  bg-white p-1 shadow-lg flex flex-col dark:bg-gray-800"
-                          >
-                            <button class="flex w-full items-center gap-2 rounded-md px-3 py-1 text-xs hover:bg-gray-50
-                              dark:hover:bg-gray-900 hover:cursor-pointer">
-                              <.icon name="hero-star" class="size-4" />
-                              Started Ticket
-                            </button>
+                          <%= if @open_ticket_menu == %{ticket_id: ticket.id, column: "on_progress"} do %>
+                            <div
+                              class="absolute right-1 top-10 z-50
+                                    w-44 rounded-lg border border-gray-200
+                                    bg-white p-1 shadow-lg flex flex-col dark:bg-gray-800"
+                            >
+                            <%= if(ticket.pin_condition == true) do %>
+                              <button class="flex w-full items-center gap-2 rounded-md px-3 py-1 text-xs hover:bg-gray-50
+                                dark:hover:bg-gray-900 hover:cursor-pointer" phx-click="unpin-ticket-submit" phx-value-ticket_id={@open_ticket_menu.ticket_id}>
+                                <iconify-icon
+                                  icon="andrsrxn:pin-off"
+                                  width="19"
+                                  height="19"
+                                ></iconify-icon>
+                                Unpin Ticket
+                              </button>
+                            <% else %>
+                              <button class="flex w-full items-center gap-2 rounded-md px-3 py-1 text-xs hover:bg-gray-50
+                                dark:hover:bg-gray-900 hover:cursor-pointer" phx-click="pin-ticket-submit" phx-value-ticket_id={@open_ticket_menu.ticket_id}>
+                                <iconify-icon
+                                  icon="andrsrxn:pin"
+                                  width="19"
+                                  height="19"
+                                ></iconify-icon>
+                                Pin Ticket
+                              </button>
+                            <% end %>
 
-                            <button phx-click="show_modal_edit" phx-value-id={ticket.id}
-                            class="flex w-full items-center gap-2 rounded-md px-3 py-1 text-xs hover:bg-gray-50
-                              dark:hover:bg-gray-900 hover:cursor-pointer">
-                              <.icon name="hero-pencil" class="size-4" />
-                              Edit Ticket
-                            </button>
+                              <button phx-click="show_modal_edit" phx-value-id={ticket.id}
+                              class="flex w-full items-center gap-2 rounded-md px-3 py-1 text-xs hover:bg-gray-50
+                                dark:hover:bg-gray-900 hover:cursor-pointer">
+                                <.icon name="hero-pencil" class="size-4" />
+                                Edit Ticket
+                              </button>
 
-                            <button class="flex w-full items-center gap-2 rounded-md px-3 py-1 text-xs hover:bg-gray-50
-                              dark:hover:bg-gray-900 hover:cursor-pointer">
-                              <.icon name="hero-archive-box" class="size-4" />
-                              Archive
-                            </button>
+                              <button phx-click="show_modal_archive" phx-value-id={ticket.id}
+                                class="flex w-full items-center gap-2 rounded-md px-3 py-1 text-xs hover:bg-gray-50
+                                dark:hover:bg-gray-900 hover:cursor-pointer">
+                                <.icon name="hero-archive-box" class="size-4" />
+                                Archive
+                              </button>
                           </div>
-                      <% end %>
+                          <% end %>
                       </div>
                     <% end %>
                   </div>
@@ -740,9 +900,11 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Index do
 
               </div>
 
-             <div class="h-[75vh] bg-gradient-to-b from-green-50 via-white to-gray-50
+            <!--- Done ticket--->
+
+             <div class="h-[75vh] bg-linear-to-b from-green-50 via-white to-gray-50
                 dark:from-green-100 dark:via-gray-400 dark:to-gray-500
-                rounded-md shadow-sm
+                rounded-xl shadow-sm
                 border-gray-200 flex flex-col overflow-hidden">
                 <% done_tickets = Enum.filter(@filtered_tickets, fn ticket -> ticket.status == "done" end) %>
                 <div class="w-full flex items-center px-3 py-2 text-md gap-2 dark:text-gray-900">
@@ -763,13 +925,28 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Index do
                         </div>
                     </div>
                   <% else %>
-                  <div class="flex-1 overflow-y-auto px-2 pb-2">
+                  <div class="flex-1 overflow-y-auto px-4 pb-2">
                     <%= for ticket <- done_tickets do %>
-                      <div class="relative bg-white rounded-lg border border-gray-200 p-2 dark:bg-gray-800 mb-2
-                      hover:cursor-pointer hover:-translate-y-2 hover:ring-2 hover:ring-blue-200 transition-transform">
+                      <div class={["relative bg-white rounded-xl border border-gray-200 p-2 dark:bg-gray-800 mb-2
+                        hover:cursor-pointer hover:-translate-y-2 hover:ring-2 hover:ring-blue-200 transition-transform",
+                        if(ticket.pin_condition == true, do: "border-s-[3px] border-s-blue-400", else: "border-gray-200")]}>
                         <div class="flex justify-between items-center">
-                          <div class={["w-fit shrink-0 rounded-full font-semibold text-xs px-2 py-1 shadow-xs", Style.color_priority(ticket.priority)]}><%= ticket.priority %></div>
-                          <div class="flex items-center gap-1">
+                          <div class="flex gap-2 items-center">
+                              <%= if(ticket.pin_condition == true) do %>
+                                <div class="bg-blue-100 text-blue-500 rounded-2xl py-1 px-2">
+                                  <span class="flex items-center gap-1 text-xs font-semibold">
+                                    <iconify-icon
+                                      icon="andrsrxn:pin"
+                                      width="15"
+                                      height="15"
+                                    ></iconify-icon>
+                                    Disematkan
+                                  </span>
+                                </div>
+                              <% end %>
+                              <div class={["w-fit shrink-0 rounded-full font-semibold text-xs px-2 py-1 shadow-xs", Style.color_priority(ticket.priority)]}><%= ticket.priority %></div>
+                            </div>
+                            <div class="flex items-center gap-1">
                               <div class={["w-fit shrink-0 rounded-full font-semibold text-xs px-2 py-1 shadow-xs", Style.color_status(ticket.status)]}><%= ticket.status %></div>
                                 <button
                                   type="button"
@@ -791,7 +968,7 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Index do
                           </div>
                           <div class="mt-2 flex justify-between text-gray-500 dark:text-white">
                             <div class="flex gap-1 items-center">
-                              <%= case ticket.category_id do %>
+                              <%= case ticket.category_name do %>
                                 <% "Hardware" -> %>
                                   <iconify-icon icon="tabler:device-3d-camera" class="text-blue-500"></iconify-icon>
 
@@ -807,7 +984,7 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Index do
                                 <% _ -> %>
                                   <iconify-icon icon="tabler:user-screen" class="text-blue-500"></iconify-icon>
                               <% end %>
-                              <p class="text-xs"><%= ticket.category_id %></p>
+                              <p class="text-xs"><%= ticket.category_name %></p>
                             </div>
                             <.icon name="hero-arrow-right" class="font-semibold size-4" />
                           </div>
@@ -816,7 +993,7 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Index do
                               <p><%= ticket.ticket_number %></p>
                               <div class="flex items-center gap-1">
                                 <.icon name="hero-clock" />
-                                <p><%= Style.time_ago(ticket.created_at) %></p>
+                                <p><%= Style.time_ago(ticket.inserted_at) %></p>
                               </div>
                             </div>
                             <div class="flex gap-1 items-center text-xs">
@@ -830,31 +1007,48 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Index do
                           </.link>
                         </div>
                          <%= if @open_ticket_menu == %{ticket_id: ticket.id, column: "done"} do %>
-                          <div
-                            class="absolute right-1 top-10 z-50
-                                  w-44 rounded-lg border border-gray-200
-                                  bg-white p-1 shadow-lg flex flex-col dark:bg-gray-800"
-                          >
-                            <button class="flex w-full items-center gap-2 rounded-md px-3 py-1 text-xs hover:bg-gray-50
-                              dark:hover:bg-gray-900 hover:cursor-pointer">
-                              <.icon name="hero-star" class="size-4" />
-                              Started Ticket
-                            </button>
+                            <div
+                              class="absolute right-1 top-10 z-50
+                                    w-44 rounded-lg border border-gray-200
+                                    bg-white p-1 shadow-lg flex flex-col dark:bg-gray-800"
+                            >
+                              <%= if(ticket.pin_condition == true) do %>
+                                <button class="flex w-full items-center gap-2 rounded-md px-3 py-1 text-xs hover:bg-gray-50
+                                  dark:hover:bg-gray-900 hover:cursor-pointer" phx-click="unpin-ticket-submit" phx-value-ticket_id={@open_ticket_menu.ticket_id}>
+                                  <iconify-icon
+                                    icon="andrsrxn:pin-off"
+                                    width="19"
+                                    height="19"
+                                  ></iconify-icon>
+                                  Unpin Ticket
+                                </button>
+                              <% else %>
+                                <button class="flex w-full items-center gap-2 rounded-md px-3 py-1 text-xs hover:bg-gray-50
+                                  dark:hover:bg-gray-900 hover:cursor-pointer" phx-click="pin-ticket-submit" phx-value-ticket_id={@open_ticket_menu.ticket_id}>
+                                  <iconify-icon
+                                    icon="andrsrxn:pin"
+                                    width="19"
+                                    height="19"
+                                  ></iconify-icon>
+                                  Pin Ticket
+                              </button>
+                            <% end %>
 
-                            <button phx-click="show_modal_edit" phx-value-id={ticket.id}
-                            class="flex w-full items-center gap-2 rounded-md px-3 py-1 text-xs hover:bg-gray-50
-                              dark:hover:bg-gray-900 hover:cursor-pointer">
-                              <.icon name="hero-pencil" class="size-4" />
-                              Edit Ticket
-                            </button>
+                              <button phx-click="show_modal_edit" phx-value-id={ticket.id}
+                              class="flex w-full items-center gap-2 rounded-md px-3 py-1 text-xs hover:bg-gray-50
+                                dark:hover:bg-gray-900 hover:cursor-pointer">
+                                <.icon name="hero-pencil" class="size-4" />
+                                Edit Ticket
+                              </button>
 
-                            <button class="flex w-full items-center gap-2 rounded-md px-3 py-1 text-xs hover:bg-gray-50
-                              dark:hover:bg-gray-900 hover:cursor-pointer">
-                              <.icon name="hero-archive-box" class="size-4" />
-                              Archive
-                            </button>
+                              <button phx-click="show_modal_archive" phx-value-id={ticket.id}
+                                class="flex w-full items-center gap-2 rounded-md px-3 py-1 text-xs hover:bg-gray-50
+                                dark:hover:bg-gray-900 hover:cursor-pointer">
+                                <.icon name="hero-archive-box" class="size-4" />
+                                Archive
+                              </button>
                           </div>
-                      <% end %>
+                          <% end %>
                     </div>
                   <% end %>
                   </div>

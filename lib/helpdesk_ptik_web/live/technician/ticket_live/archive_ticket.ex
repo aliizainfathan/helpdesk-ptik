@@ -66,6 +66,7 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.ArchiveTicket do
           |> assign(:per_page, per_page)
           |> assign(:count_pages, count_pages)
           |> assign(:count_ticket, count_ticket)
+          |> assign(:mobile_sidebar_open, false)
       }
   end
 
@@ -191,7 +192,7 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.ArchiveTicket do
     filtered_all_tickets = socket.assigns.tickets
 
     {filtered_tickets, count_ticket, count_pages} =
-      HelperTask.pagination_tickets(filtered_all_tickets, page, per_page)
+      HelperTask.pagination(filtered_all_tickets, page, per_page)
 
     {:noreply,
       socket
@@ -220,7 +221,7 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.ArchiveTicket do
       category, priority, date_range)
 
     {filtered_tickets, count_ticket, count_pages} =
-      HelperTask.pagination_tickets(filtered_all_tickets, page, socket.assigns.per_page)
+      HelperTask.pagination(filtered_all_tickets, page, socket.assigns.per_page)
 
     {:noreply,
       socket
@@ -241,7 +242,7 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.ArchiveTicket do
     filtered_all_tickets = socket.assigns.tickets
 
     {filtered_tickets, count_ticket, count_pages} =
-      HelperTask.pagination_tickets(filtered_all_tickets, page, socket.assigns.per_page)
+      HelperTask.pagination(filtered_all_tickets, page, socket.assigns.per_page)
 
     {:noreply,
       socket
@@ -315,6 +316,18 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.ArchiveTicket do
     }
   end
 
+
+  @impl true
+  def handle_event("toggle-mobile-sidebar", _params, socket) do
+  {:noreply,
+   update(socket, :mobile_sidebar_open, &(!&1))}
+  end
+
+  @impl true
+  def handle_event("close-mobile-sidebar", _params, socket) do
+    {:noreply, assign(socket, :mobile_sidebar_open, false)}
+  end
+
   @impl true
   def handle_params(_params, uri, socket) do
     {:noreply,
@@ -328,16 +341,19 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.ArchiveTicket do
     ~H"""
       <div class="flex min-h-screen bg-blue-50/40 text-gray-900 dark:bg-gray-900 dark:text-white font-poppins">
 
-       <Layouts.sidebar current_user={@current_user} current_path={@current_path} sidebar_collapsed={@sidebar_collapsed}/>
+       <Layouts.sidebar current_user={@current_user} current_path={@current_path} sidebar_collapsed={@sidebar_collapsed}
+        mobile_sidebar_open={@mobile_sidebar_open}/>
 
-        <div class="flex min-w-0 flex-1 flex-col">
+        <div class={[
+          "flex min-h-screen min-w-0 flex-1 flex-col",
+          "transition-[margin] duration-300 ease-in-out",
+          @sidebar_collapsed && "lg:ml-16",
+          !@sidebar_collapsed && "lg:ml-60"
+        ]}>
            <Layouts.navbar title="Archive Ticket" current_user={@current_user} notifications={@notifications}
-           show_notifications={@show_notifications} show_all_notifications={@show_all_notifications} sidebar_collapsed={@sidebar_collapsed} />
-          <main class={[
-            "min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain px-3 py-1",
-            "transition-[margin] duration-300 ease-in-out",
-            @sidebar_collapsed && "ml-16",
-            !@sidebar_collapsed && "ml-60"]}>
+           show_notifications={@show_notifications} show_all_notifications={@show_all_notifications} sidebar_collapsed={@sidebar_collapsed}
+            mobile_sidebar_open={@mobile_sidebar_open}/>
+          <main class="w-full min-w-0 flex-1 overflow-x-hidden p-4">
             <!-- Hero -->
             <div class="w-full flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
 
@@ -537,7 +553,7 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.ArchiveTicket do
                 </div>
               <% else %>
                 <div class="w-full h-full flex flex-col justify-between">
-                  <div>
+                  <div class="h-full w-full flex flex-col justify-between">
                     <table class="w-full min-w-250 table-fixed lg:min-w-0">
                       <colgroup>
                         <col class="w-[11%]" />
@@ -685,47 +701,80 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.ArchiveTicket do
                         <% end %>
                       </tbody>
                     </table>
-                  </div>
+                     <div class="flex w-full flex-col gap-3 border-t border-gray-200
+                      bg-white p-4 sm:flex-row sm:items-center
+                        sm:justify-between dark:bg-gray-950 dark:border-gray-700">
 
-                  <div class="w-full flex items-center justify-between p-3 mb-0">
-                    <p class="text-sm text-gray-500 dark:text-white">
-                      Showing <%= (@page - 1) * @per_page + 1 %>-<%= min(@per_page * @page, @count_ticket) %> of <%= @count_ticket %> tickets
-                    </p>
+                        <!-- Showing Information -->
+                        <p class="text-xs sm:text-sm text-gray-500 dark:text-gray-400 whitespace-nowrap">
+                          Showing
+                          <span class="font-semibold text-gray-800 dark:text-white">
+                            <%= if @count_ticket == 0 do %>
+                              0
+                            <% else %>
+                              <%= (@page - 1) * @per_page + 1 %>-<%= min(@per_page * @page, @count_ticket) %>
+                            <% end %>
+                          </span>
+                          of
+                          <span class="font-semibold text-gray-800 dark:text-white">
+                            <%= @count_ticket %>
+                          </span>
+                          tickets
+                        </p>
 
-                    <!--- Pagination --->
-                    <div class="flex gap-2 items-center">
-                      <button type="button" phx-click="change-page"
-                        phx-value-page={@page - 1}
-                        disabled={@page == 1}
-                        class="text-gray-500 dark:text-white hover:cursor-pointer
-                          hover:bg-gray-100 rounded-md p-1 dark:hover:bg-gray-600">
-                          <.icon name="hero-chevron-left" class="size-4"/>
-                      </button>
+                        <div class="flex items-center gap-1.5">
 
-                      <%= for page <- HelperTask.pagination_pages(@page, @count_pages) do %>
-                        <button type="button" phx-click="change-page" phx-value-page={page}
-                          class={
-                            [
-                              "relative h-7 min-w-7 rounded-md border px-3 text-sm hover:cursor-pointer hover:-translate-y-1 transform",
-                              if(page == @page,
-                                do: "bg-blue-600 text-white border-blue-600 hover:bg-blue-700",
-                                else: "bg-white text-gray-600 hover:bg-gray-100")
-                            ]
-                          }>
-                          <%= page %>
-                        </button>
-                      <% end %>
+                          <button
+                            type="button"
+                            phx-click="change-page"
+                            phx-value-page={@page - 1}
+                            disabled={@page == 1}
+                            class="flex size-8 items-center justify-center rounded-lg
+                                  border border-gray-200 text-gray-500
+                                  hover:bg-gray-100 disabled:cursor-not-allowed
+                                  disabled:opacity-40 dark:border-gray-700
+                                  dark:text-gray-400 dark:hover:bg-gray-800"
+                          >
+                            <.icon name="hero-chevron-left" class="size-4"/>
+                          </button>
 
-                      <button type="button" phx-click="change-page"
-                        phx-value-page={@page + 1}
-                        disabled={@page == @count_pages}
-                        class="text-gray-500 dark:text-white hover:cursor-pointer
-                          hover:bg-gray-100 rounded-md p-1 dark:hover:bg-gray-600">
-                          <.icon name="hero-chevron-right" class="size-4"/>
-                      </button>
+                          <%= for page <- HelperTask.pagination_pages(@page, @count_pages) do %>
+                            <button
+                              type="button"
+                              phx-click="change-page"
+                              phx-value-page={page}
+                              class={[
+                                "flex size-8 items-center justify-center rounded-lg",
+                                "border text-xs font-medium transition",
+                                if(page == @page,
+                                  do: "border-blue-600 bg-blue-600 text-white",
+                                  else: "border-gray-200 bg-white text-gray-600 hover:bg-gray-100 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-400 dark:hover:bg-gray-800"
+                                )
+                              ]}
+                            >
+                              <%= page %>
+                            </button>
+                          <% end %>
+
+                          <button
+                            type="button"
+                            phx-click="change-page"
+                            phx-value-page={@page + 1}
+                            disabled={@page >= @count_pages or @count_pages == 0}
+                            class="flex size-8 items-center justify-center rounded-lg
+                                  border border-gray-200 text-gray-500
+                                  hover:bg-gray-100 disabled:cursor-not-allowed
+                                  disabled:opacity-40 dark:border-gray-700
+                                  dark:text-gray-400 dark:hover:bg-gray-800"
+                          >
+                            <.icon name="hero-chevron-right" class="size-4"/>
+                          </button>
+
+                        </div>
+                      </div>
+
                     </div>
                   </div>
-                </div>
               <% end %>
               </div>
           </main>

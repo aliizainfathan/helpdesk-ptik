@@ -23,6 +23,7 @@ defmodule HelpdeskPtik.Helpdesk.TicketSession do
     field :notes, :string
     field :started_at, :time
     field :ended_at, :time
+    field :finished_at, :utc_datetime
 
     timestamps()
   end
@@ -30,7 +31,7 @@ defmodule HelpdeskPtik.Helpdesk.TicketSession do
   def changeset(ticket_sessions, attrs) do
     ticket_sessions
       |> cast(attrs, [:ticket_id, :technician_id, :created_by_id, :scheduled_at, :method, :location,
-        :meeting_url, :status, :notes, :goals, :started_at, :ended_at])
+        :meeting_url, :status, :notes, :goals, :started_at, :ended_at, :finished_at])
       |> validate_required([:ticket_id, :technician_id, :created_by_id, :scheduled_at, :method, :location,
         :status, :started_at, :ended_at])
   end

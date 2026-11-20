@@ -25,6 +25,11 @@ defmodule HelpdeskPtik.Helpdesk do
       join: c in Category,
       on: c.id == t.category_id,
       where: t.user_id == ^user_id,
+      order_by: [
+        desc: fragment("CASE WHEN ? = true THEN 1 ELSE 0 END", t.pin_condition),
+        asc: fragment("CASE WHEN ? IS NULL THEN 0 ELSE 1 END", t.read_at),
+        desc: t.inserted_at
+      ],
       select: %{
         id: t.id,
         ticket_number: t.ticket_number,
@@ -32,8 +37,10 @@ defmodule HelpdeskPtik.Helpdesk do
         description: t.description,
         status: t.status,
         priority: t.priority,
-        category_id: c.name,
-        created_at: t.inserted_at
+        category_name: c.name,
+        category_id: c.id,
+        inserted_at: t.inserted_at,
+        pin_condition: t.pin_condition
       }
       )
       |> Repo.all()
@@ -44,7 +51,8 @@ defmodule HelpdeskPtik.Helpdesk do
     join: c in Category,
     on: c.id == t.category_id,
     where: t.technician_id == ^technician_id and is_nil(t.archive_at),
-     order_by: [
+    order_by: [
+      desc: fragment("CASE WHEN ? = true THEN 1 ELSE 0 END", t.pin_condition),
       asc: fragment("CASE WHEN ? IS NULL THEN 0 ELSE 1 END", t.read_at),
       desc: t.inserted_at
     ],
@@ -55,9 +63,11 @@ defmodule HelpdeskPtik.Helpdesk do
       description: t.description,
       status: t.status,
       priority: t.priority,
-      category_id: c.name,
-      created_at: t.inserted_at,
-      read_at: t.read_at
+      category_name: c.name,
+      category_id: c.id,
+      inserted_at: t.inserted_at,
+      read_at: t.read_at,
+      pin_condition: t.pin_condition
     })
     |> Repo.all()
   end
@@ -77,7 +87,8 @@ defmodule HelpdeskPtik.Helpdesk do
         inserted_at: t.inserted_at,
         read_at: t.read_at,
         archive_at: t.archive_at,
-        priority: t.priority
+        priority: t.priority,
+        pin_condition: t.pin_condition
       })
      |> Repo.all()
   end
@@ -98,31 +109,10 @@ defmodule HelpdeskPtik.Helpdesk do
       category_id: c.name,
       created_at: t.inserted_at,
       read_at: t.read_at,
-      archive_at: t.archive_at
+      archive_at: t.archive_at,
+      pin_condition: t.pin_condition
     })
     |> Repo.all()
-  end
-
-  def get_ticket_after_update(ticket_id) do
-     from(t in Ticket,
-      join: c in Category,
-      on: c.id == t.category_id,
-      where: t.id == ^ticket_id,
-      select: %{
-        id: t.id,
-        ticket_number: t.ticket_number,
-        title: t.title,
-        description: t.description,
-        user_id: t.user_id,
-        technician_id: t.technician_id,
-        status: t.status,
-        priority: t.priority,
-        category_id: c.name,
-        c_id: c.id,
-        created_at: t.inserted_at
-      }
-      )
-      |> Repo.one()
   end
 
   def get_user_ticket(ticket_id) do
@@ -165,7 +155,8 @@ def get_ticket_for_technician(ticket_id, technician_id) do
       inserted_at: t.inserted_at,
       updated_at: t.updated_at,
       name_user: us.name,
-      email_user: us.email
+      email_user: us.email,
+      pin_condition: t.pin_condition
     }
   )
   |> Repo.one()
@@ -249,7 +240,7 @@ def get_ticket_for_technician(ticket_id, technician_id) do
 
         data_log_ticket = %{action: "system",
           title: "Create Ticket",
-          label: "create",
+          label: "ticket",
           user_id: ticket.user_id,
           description: "Create ticket #{ticket_number}"}
 
@@ -297,7 +288,7 @@ def get_ticket_for_technician(ticket_id, technician_id) do
         title: "Update Status Ticket",
         label: "status",
         user_id: user_id,
-        description: "Update status #{old_status} ke #{status}"
+        description: "Update status ticket #{ticket.ticket_number}, #{old_status} ke #{status}"
       }
 
       history =
@@ -332,6 +323,14 @@ def get_ticket_for_technician(ticket_id, technician_id) do
     limit: 3
   )
   |> Repo.all()
+  end
+
+  def history_ticket(id) do
+    from(th in TicketHistory,
+      where: th.ticket_id == ^id,
+      order_by: [desc: th.inserted_at],
+    )
+    |> Repo.all()
   end
 
 def get_technicians_by_category(category_id) do
@@ -700,10 +699,13 @@ end
     from(ts in TicketSession,
     join: u in User,
     on: ts.created_by_id == u.id,
+    join: t in Ticket,
+    on:  ts.ticket_id == t.id,
     where: ts.ticket_id == ^id,
     order_by: [desc: ts.inserted_at],
     select: %{
       id: ts.id,
+      ticket_number: t.ticket_number,
       ticket_id: ts.ticket_id,
       technician_id: ts.technician_id,
       created_by_id: ts.created_by_id,
@@ -729,12 +731,47 @@ end
     on: ts.created_by_id == u.id,
     join: technician in User,
     on: ts.technician_id == technician.id,
+    join: t in Ticket,
+    on:  ts.ticket_id == t.id,
     where: ts.ticket_id == ^ticket_id,
     order_by: [desc: ts.inserted_at],
     limit: 1,
     select: %{
       id: ts.id,
       ticket_id: ts.ticket_id,
+      ticket_number: t.ticket_number,
+      technician_id: ts.technician_id,
+      created_by_id: ts.created_by_id,
+      name_technician: technician.name,
+      name_created: u.name,
+      scheduled_at: ts.scheduled_at,
+      method: ts.method,
+      location: ts.location,
+      meeting_url: ts.meeting_url,
+      status: ts.status,
+      notes: ts.notes,
+      goals: ts.goals,
+      started_at: ts.started_at,
+      ended_at: ts.ended_at,
+      inserted_at: ts.inserted_at,
+      updated_at: ts.updated_at,
+    })
+    |> Repo.one()
+  end
+
+  def get_session_ticket(id, ticket_id) do
+    from(ts in TicketSession,
+    join: u in User,
+    on: ts.created_by_id == u.id,
+    join: technician in User,
+    on: ts.technician_id == technician.id,
+    join: t in Ticket,
+    on:  ts.ticket_id == t.id,
+    where: ts.id == ^id and t.id == ^ticket_id,
+    select: %{
+      id: ts.id,
+      ticket_id: ts.ticket_id,
+      ticket_number: t.ticket_number,
       technician_id: ts.technician_id,
       created_by_id: ts.created_by_id,
       name_technician: technician.name,
@@ -796,7 +833,7 @@ end
             %{
               action: "technician",
               title: "Menghapus Lampiran",
-              label: "lampiran",
+              label: "attachment",
               user_id: current_user.id,
               description: "Menghapus lampiran ticket."
             }
@@ -804,7 +841,7 @@ end
              %{
               action: "user",
               title: "Menghapus Lampiran",
-              label: "lampiran",
+              label: "attachment",
               user_id: current_user.id,
               description: "Menghapus lampiran ticket."
             }
@@ -812,7 +849,7 @@ end
             %{
               action: "admin",
               title: "Menghapus Lampiran",
-              label: "lampiran",
+              label: "attachment",
               user_id: current_user.id,
               description: "Menghapus lampiran ticket."
             }
@@ -1045,6 +1082,26 @@ def get_technician_rating_distribution(technician_id, period \\ 30) do
     |> Repo.all()
   end
 
+  def get_commnet_technician(technician_id) do
+    from(tf in TicketFeedback,
+      join: u in User,
+      on: tf.user_id == u.id,
+      join: t in Ticket,
+      on: t.id == tf.ticket_id,
+      where: tf.technician_id == ^technician_id,
+      select: %{
+        comment: tf.comment,
+        rating: tf.rating,
+        inserted_at: tf.inserted_at,
+        ticket_id: tf.ticket_id,
+        name_user: u.name,
+        role_user: u.role,
+        ticket_status: t.status
+      }
+    )
+    |> Repo.all()
+  end
+
 
   def get_comment_technician_limit(technician_id) do
     from(tf in TicketFeedback,
@@ -1076,4 +1133,32 @@ def get_technician_rating_distribution(technician_id, period \\ 30) do
     )
     |> Repo.all()
   end
+
+  def pin_ticket_func(ticket_id, action) do
+    case action do
+      "pin" ->
+        case Repo.get(Ticket, ticket_id) do
+          nil ->
+            {:error, :not_found}
+
+          ticket ->
+            ticket
+            |> Ticket.changeset(%{pin_condition: true})
+            |> Repo.update()
+          end
+        "unpin" ->
+          case Repo.get(Ticket, ticket_id) do
+            nil ->
+              {:error, :not_found}
+
+            ticket ->
+              ticket
+              |> Ticket.changeset(%{pin_condition: nil})
+              |> Repo.update()
+          end
+    end
+  end
+
+
+
 end
