@@ -2551,74 +2551,91 @@ defmodule HelpdeskPtikWeb.Layouts do
   end
 
 
-  def modal_done_status(assigns) do
+  def modal_ticket_note(assigns) do
     ~H"""
-      <%= if(@show_modal_done_status) do %>
+      <%= if(@show_modal_ticket_note) do %>
         <div class="fixed inset-0 z-50 flex items-center justify-center bg-gray-950/40 backdrop-blur-[2px] p-10">
           <div
             class="relative w-full max-w-xl rounded-lg bg-white p-6 shadow-2xl
                   dark:bg-gray-900"
           >
-            <div class="flex gap-1 items-center justify-start">
-              <div class="w-fit h-fit rounded-full p-2 text-green-400">
-                <.icon name="hero-check-circle" class="size-6"/>
-              </div>
-              <div class="flex flex-col w-full h-full items-start justify-start">
-                <span class="font-semibold text-lg">
-                  Selesaikan Ticket
-                </span>
-                <span class="text-xs">
-                  Dokumentasikan hasil penanganan sebelum menyelesaikan ticket.
-                </span>
-              </div>
-            </div>
-            <div class="flex flex-col mt-4 gap-1">
-              <span class="dark:text-white text-xs">
-                Nomor ticket:
-              </span>
-              <span class="dark:text-white text-sm font-semibold">
-                <%= @ticket.ticket_number %>
-              </span>
-            </div>
             <form phx-submit="save-resolution-summary">
-            <div class="flex flex-col mt-4 gap-1">
-              <span class="dark:text-white text-xs">
-                Ringkasan Penyelesaian:
-              </span>
-              <textarea
-                id="resolution"
-                name="resolution"
-                rows="5"
-                placeholder="Contoh: Memeriksa akun pengguna, mengganti password, dan memastikan pengguna berhasil login kembali."
-                class="w-full resize-none rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm
-                      text-gray-900 outline-none transition
-                      placeholder:text-gray-400
-                      focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20
-                      dark:border-gray-700 dark:bg-gray-800 dark:text-white
-                      dark:placeholder:text-gray-500"
-              ></textarea>
+            <div class="w-full border-b border-gray-200 pb-5">
+              <div class="flex gap-3 items-center justify-start">
+                <div class="w-fit h-fit rounded-lg p-2 text-blue-600 bg-blue-50">
+                  <.icon name="hero-clipboard-document-list" class="size-9"/>
+                </div>
+                <div class="flex flex-col w-full h-full items-start justify-start">
+                  <span class="font-bold text-lg">
+                    Catat Tindakan
+                  </span>
+                  <span class="text-xs">
+                    Dokumentasikan tindakan yang telah dilakukan selama proses penanganan ticket ini.
+                  </span>
+                </div>
+              </div>
+              <div class="flex flex-col mt-4 gap-1">
+                <span class="dark:text-white text-xs">
+                  Nomor ticket:
+                </span>
+                <div class="flex gap-1 items-center bg-blue-100 rounded-full w-fit px-2 py-1 text-blue-600">
+                  <iconify-icon
+                      icon="fluent:ticket-diagonal-16-filled"
+                      width="15"
+                      height="15"
+                    ></iconify-icon>
+                  <span class="dark:text-white text-xs font-semibold">
+                    <%= @ticket.ticket_number %>
+                  </span>
+                </div>
+              </div>
+              <div class="flex flex-col mt-4 gap-1">
+                <div class="flex gap-1 items-start">
+                  <span class="dark:text-white text-sm font-semibold">
+                    Deskripsi Tindakan
+                  </span>
+                  <span class="text-red-600">*</span>
+                </div>
+                <textarea
+                  id="resolution"
+                  name="resolution"
+                  rows="5"
+                  placeholder="Contoh: Memeriksa akun pengguna, mengganti password, dan memastikan pengguna berhasil login kembali."
+                  class="w-full resize-none rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm
+                        text-gray-900 outline-none transition
+                        placeholder:text-gray-400
+                        focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20
+                        dark:border-gray-700 dark:bg-gray-800 dark:text-white
+                        dark:placeholder:text-gray-500"
+                ></textarea>
 
+                <div class="w-full flex items-center gap-1">
+                  <.icon name="hero-information-circle-solid" class="size-5 bg-blue-600 text-white" />
+                  <span class="text-xs text-gray-500">Jelaskan langkah penanganan secara singkat dan hasilnya.</span>
+                </div>
+
+              </div>
             </div>
-            <div class="flex items-center justify-end gap-2 mt-4">
-              <button type="button" phx-click="close-done-button" class="flex-1 text-sm bg-gray-200 text-gray-900 rounded-md shadow-sm px-5 py-2
-              border border-gray-400 hover:bg-gray-300 hover:cursor-pointer transition">
-                Cancel
+            <div class="w-full flex items-center justify-end gap-2 mt-4">
+              <button type="button" phx-click="close-modal-ticket-note" class="text-sm bg-gray-200 text-gray-900 rounded-lg
+              shadow-sm px-4 py-1 border border-gray-400 hover:bg-gray-300 hover:cursor-pointer transition">
+                Batal
               </button>
               <button type="submit"
-                class="flex-1 gap-1 text-sm bg-green-500 text-white rounded-md shadow-sm px-5 py-2
-                border border-green-500 hover:bg-green-600 hover:cursor-pointer transition">
-                Selesaikan & Kirim
+                class="gap-1 text-sm bg-blue-500 text-white rounded-lg shadow-sm px-4 py-1
+                border border-blue-500 hover:bg-blue-600 hover:cursor-pointer transition">
+                Simpan Tindakan
               </button>
             </div>
-            </form>
             <button
                 type="button"
-                phx-click="close-done-button"
-                class="absolute shrink-0 rounded-md p-1 top-6 right-5 hover:bg-gray-100
+                phx-click="close-modal-ticket-note"
+                class="absolute shrink-0 rounded-md p-1 top-0 right-1 hover:bg-gray-100
                       dark:hover:bg-gray-800 hover:cursor-pointer"
               >
                 <.icon name="hero-x-mark" class="size-6 text-2xl" />
             </button>
+          </form>
           </div>
         </div>
       <% end %>
@@ -2785,114 +2802,169 @@ def show_photo_attachment(assigns) do
 
   def settings_sidebar_action_technician(assigns) do
     ~H"""
-    <div
-      id="technician-actions-overlay"
-      class={[
-        "fixed inset-0 z-50 flex items-start justify-end bg-black/20 p-6",
-        if(@show_technician_actions_ticket, do: "flex", else: "hidden")
-      ]}
-    >
       <div
-        id="technician-actions-sidebar"
+        id="technician-actions-overlay"
         class={[
-          "w-80 h-full flex flex-col gap-2 rounded-md",
-          "bg-white dark:bg-gray-900 px-4 py-2",
-          "transform transition-transform duration-300 ease-in-out",
-          if(@show_technician_actions_ticket,
-            do: "translate-x-0",
-            else: "translate-x-full"
-          )
+          "fixed inset-0 z-50 flex items-start justify-end",
+          "bg-black/20 p-3 sm:p-6",
+          if(@show_technician_actions_ticket, do: "flex", else: "hidden")
         ]}
       >
-        <div class="w-full flex justify-between border-b border-gray-200 dark:border-gray-500">
-          <div class="flex items-center gap-1 px-4 py-2 text-md">
-            <.icon name="hero-cog-6-tooth" class="size-8" />
-            <span class="font-semibold">Tindakan Teknisi</span>
-          </div>
+        <div
+          id="technician-actions-sidebar"
+          class={[
+            "w-90 max-w-[calc(100vw-1.5rem)] h-full min-w-0",
+            "flex flex-col gap-3 rounded-xl",
+            "bg-white dark:bg-gray-900 p-4 shadow-xl",
+            "transform transition-transform duration-300 ease-in-out",
+            if(@show_technician_actions_ticket,
+              do: "translate-x-0",
+              else: "translate-x-full"
+            )
+          ]}
+        >
+          <div class="flex w-full items-center justify-between border-b border-gray-200 dark:border-gray-700 pb-3">
+            <div class="flex min-w-0 items-center gap-2">
+              <.icon
+                name="hero-cog-6-tooth"
+                class="size-7 shrink-0 text-gray-700 dark:text-gray-200"
+              />
+              <span class="text-base font-semibold text-gray-900 dark:text-white">
+                Tindakan Teknisi
+              </span>
+            </div>
 
-          <div class="flex items-center">
             <button
               type="button"
               phx-click="close-technician-actions-ticket"
-              class="rounded-md hover:bg-gray-100 dark:hover:bg-gray-700"
+              class="flex size-9 shrink-0 items-center justify-center rounded-lg text-gray-500 transition hover:bg-gray-100 dark:hover:bg-gray-700"
             >
-              <.icon name="hero-x-mark" class="size-6"/>
+              <.icon name="hero-x-mark" class="size-6" />
             </button>
           </div>
-        </div>
 
-        <div class="grid grid-cols-2 items-stretch gap-2 mt-2 text-xs">
-          <button
-            phx-click="update-status"
-            phx-value-status="open"
-            disabled={@ticket.status in ["on_progress", "done"]}
-            class={[
-              "w-full min-w-0 min-h-12 px-2 py-2 rounded-md",
-              "flex flex-col items-center justify-center gap-1",
-              "text-white text-center font-medium",
-              if(@ticket.status in ["on_progress", "done"],
-                do: "bg-blue-500 opacity-50 cursor-not-allowed",
-                else: "bg-blue-500 hover:bg-blue-600"
-              )
-            ]}
-          >
-            <.icon name="hero-play" class="size-5 shrink-0" />
-            <span>Mulai Penanganan</span>
-          </button>
+          <div class="grid w-full min-w-0 grid-cols-2 items-stretch gap-3 mt-1">
 
-          <button
-            type="button"
-            class="w-full min-w-0 min-h-12 px-2 py-2 rounded-md
-                  flex flex-col items-center justify-center gap-1
-                  bg-gray-500 text-white text-center font-medium
-                  hover:bg-gray-600"
-          >
-            <.icon name="hero-chat-bubble-left-ellipsis" class="size-5 shrink-0" />
-            <span>Kirim Pesan</span>
-          </button>
+            <button
+              type="button"
+              phx-click="update-status"
+              phx-value-status="on_progress"
+              disabled={@ticket.status != "open"}
+              class={[
+                "group flex min-w-0 min--h-25 items-center gap-2.5",
+                "rounded-xl border p-3 text-left",
+                "transition-all duration-200",
+                "focus:outline-none focus:ring-2 focus:ring-blue-500/30",
+                if(@ticket.status != "open",
+                  do: "border-gray-200 bg-gray-50 opacity-50 cursor-not-allowed",
+                  else: "border-blue-200 bg-blue-50/70 hover:border-blue-400 hover:bg-blue-100 hover:shadow-sm"
+                )
+              ]}
+            >
+              <span class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-blue-600 text-white shadow-sm">
+                <.icon name="hero-play" class="size-5" />
+              </span>
 
-          <button
-            type="button"
-            class="w-full min-w-0 min-h-12 px-2 py-2 rounded-md
-                  flex flex-col items-center justify-center gap-1
-                  bg-gray-500 text-white text-center font-medium
-                  hover:bg-gray-600"
-          >
-            <.icon name="hero-calendar-days" class="size-5 shrink-0" />
-            <span>Jadwalkan Pendampingan</span>
-          </button>
+              <span class="flex-1 min-w-0">
+                <span class="block wrap-break-word text-sm font-semibold leading-5 text-gray-800">
+                  Mulai Penanganan
+                </span>
+                <span class="mt-1 block wrap-break-word text-xs leading-4 text-gray-500">
+                  Proses tiket
+                </span>
+              </span>
+            </button>
 
-          <button
-            type="button"
-            class="w-full min-w-0 min-h-12 px-2 py-2 rounded-md
-                  flex flex-col items-center justify-center gap-1
-                  bg-gray-500 text-white text-center font-medium
-                  hover:bg-gray-600"
-          >
-            <.icon name="hero-pencil-square" class="size-5 shrink-0" />
-            <span>Catat Tindakan</span>
-          </button>
+            <button
+              type="button"
+              phx-click="open-modal-edit-ticket"
+              class={[
+                "group flex min-w-0 min-h-25 items-center gap-2.5",
+                "rounded-xl border border-gray-200 bg-white p-3",
+                "text-left transition-all duration-200",
+                "hover:border-amber-300 hover:bg-amber-50 hover:shadow-sm",
+                "focus:outline-none focus:ring-2 focus:ring-amber-500/30"
+              ]}
+            >
+              <span class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-600 transition-colors group-hover:bg-amber-200">
+                <.icon name="hero-pencil-square" class="size-5" />
+              </span>
 
-          <button
-            phx-click="update-status"
-            phx-value-status="on_progress"
-            disabled={@ticket.status == "done"}
-            class={[
-              "w-full min-w-0 min-h-12 px-2 py-2 rounded-md",
-              "flex flex-col items-center justify-center gap-1",
-              "text-white text-center font-medium",
-              if(@ticket.status == "done",
-                do: "bg-green-600 opacity-50 cursor-not-allowed",
-                else: "bg-green-600 hover:bg-green-700"
-              )
-            ]}
-          >
-            <.icon name="hero-check-circle" class="size-5 shrink-0" />
-            <span>Tandai Selesai</span>
-          </button>
+              <span class="flex-1 min-w-0">
+                <span class="block wrap-break-word text-sm font-semibold leading-5 text-gray-800">
+                  Edit Ticket
+                </span>
+                <span class="mt-1 block wrap-break-word text-xs leading-4 text-gray-500">
+                  Ubah informasi
+                </span>
+              </span>
+            </button>
+
+            <button
+              type="button"
+              phx-click="open-modal-ticket-note"
+              phx-value-id={@ticket.id}
+              class={[
+                "group flex min-w-0 min-h-25 items-center gap-2.5",
+                "rounded-xl border border-gray-200 bg-white p-3",
+                "text-left transition-all duration-200",
+                "hover:border-violet-300 hover:bg-violet-50 hover:shadow-sm",
+                "focus:outline-none focus:ring-2 focus:ring-violet-500/30"
+              ]}
+            >
+              <span class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-violet-100 text-violet-600 transition-colors group-hover:bg-violet-200">
+                <.icon name="hero-document-text" class="size-5" />
+              </span>
+
+              <span class="flex-1 min-w-0">
+                <%= if(@ticket.resolution_summary == nil) do %>
+                  <span class="block wrap-break-word text-sm font-semibold leading-5 text-gray-800">
+                    Catat Tindakan
+                  </span>
+                <% else %>
+                  <span class="block wrap-break-word text-sm font-semibold leading-5 text-gray-800">
+                    Edit Tindakan
+                  </span>
+                <% end %>
+                <span class="mt-1 block wrap-break-word text-xs leading-4 text-gray-500">
+                  Tambah catatan teknis
+                </span>
+              </span>
+            </button>
+
+            <button
+              type="button"
+              phx-click="update-status"
+              phx-value-status="done"
+              disabled={@ticket.status != "on_progress"}
+              class={[
+                "group flex min-w-0 min-h-25 items-center gap-2.5",
+                "rounded-xl border p-3 text-left",
+                "transition-all duration-200",
+                "focus:outline-none focus:ring-2 focus:ring-emerald-500/30",
+                if(@ticket.status != "on_progress",
+                  do: "border-gray-200 bg-gray-50 opacity-50 cursor-not-allowed",
+                  else: "border-emerald-200 bg-emerald-50/70 hover:border-emerald-400 hover:bg-emerald-100 hover:shadow-sm"
+                )
+              ]}
+            >
+              <span class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-emerald-600 text-white shadow-sm">
+                <.icon name="hero-check-circle" class="size-5" />
+              </span>
+
+              <span class="flex-1 min-w-0">
+                <span class="block wrap-break-word text-sm font-semibold leading-5 text-gray-800">
+                  Tandai Selesai
+                </span>
+                <span class="mt-1 block wrap-break-word text-xs leading-4 text-gray-500">
+                  Selesaikan tiket
+                </span>
+              </span>
+            </button>
+
+          </div>
         </div>
       </div>
-    </div>
     """
   end
 

@@ -374,7 +374,8 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Dashboard do
                 </div>
               </div>
 
-              <div class="relative flex-1 min-h-40 lg:min-h-0 flex items-center justify-center lg:justify-end pr-0 lg:pr-10 z-1">
+              <div class="relative flex-1 min-h-40 lg:min-h-0 items-center justify-center lg:justify-end pr-0 lg:pr-10 z-1 hidden sm:hidden
+              lg:flex">
 
                 <img
                   src={~p"/images/laptop-dashboard.png"}

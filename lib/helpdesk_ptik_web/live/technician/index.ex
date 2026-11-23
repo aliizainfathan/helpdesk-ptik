@@ -93,7 +93,7 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Index do
          socket
          |> assign(:filtered_tickets, Helpdesk.list_ticket_technician(socket.assigns.current_scope.user.id))
          |> assign(:open_ticket_menu, nil)
-         |> put_flash(:info, "Ticket - ##{ticket.ticket_number} tidak disematkan.")
+         |> put_flash(:info, "Ticket - ##{ticket.ticket_number} batal disematkan.")
         }
 
       {:error, _} ->

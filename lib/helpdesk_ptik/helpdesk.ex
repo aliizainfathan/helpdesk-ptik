@@ -40,7 +40,8 @@ defmodule HelpdeskPtik.Helpdesk do
         category_name: c.name,
         category_id: c.id,
         inserted_at: t.inserted_at,
-        pin_condition: t.pin_condition
+        pin_condition: t.pin_condition,
+        resolution_summary: t.resolution_summary
       }
       )
       |> Repo.all()
@@ -67,7 +68,8 @@ defmodule HelpdeskPtik.Helpdesk do
       category_id: c.id,
       inserted_at: t.inserted_at,
       read_at: t.read_at,
-      pin_condition: t.pin_condition
+      pin_condition: t.pin_condition,
+      resolution_summary: t.resolution_summary
     })
     |> Repo.all()
   end
@@ -88,7 +90,8 @@ defmodule HelpdeskPtik.Helpdesk do
         read_at: t.read_at,
         archive_at: t.archive_at,
         priority: t.priority,
-        pin_condition: t.pin_condition
+        pin_condition: t.pin_condition,
+        resolution_summary: t.resolution_summary
       })
      |> Repo.all()
   end
@@ -110,7 +113,8 @@ defmodule HelpdeskPtik.Helpdesk do
       created_at: t.inserted_at,
       read_at: t.read_at,
       archive_at: t.archive_at,
-      pin_condition: t.pin_condition
+      pin_condition: t.pin_condition,
+      resolution_summary: t.resolution_summary
     })
     |> Repo.all()
   end
@@ -156,7 +160,8 @@ def get_ticket_for_technician(ticket_id, technician_id) do
       updated_at: t.updated_at,
       name_user: us.name,
       email_user: us.email,
-      pin_condition: t.pin_condition
+      pin_condition: t.pin_condition,
+      resolution_summary: t.resolution_summary
     }
   )
   |> Repo.one()
@@ -191,7 +196,8 @@ def get_ticket_for_technician(ticket_id, technician_id) do
       inserted_at: t.inserted_at,
       updated_at: t.updated_at,
       name_technician: tech.name,
-      email_user: u.email
+      email_user: u.email,
+      resolution_summary: t.resolution_summary
     }
   )
   |> Repo.one()
@@ -1158,7 +1164,4 @@ def get_technician_rating_distribution(technician_id, period \\ 30) do
           end
     end
   end
-
-
-
 end
