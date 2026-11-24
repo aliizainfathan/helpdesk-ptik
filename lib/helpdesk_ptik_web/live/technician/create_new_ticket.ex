@@ -39,6 +39,7 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.CreateNewTicket do
       |> assign(:delete_notification_id, nil)
       |> assign(:sidebar_collapsed, false)
       |> assign(:mobile_sidebar_open, false)
+      |> assign(:search_user, "")
       |> allow_upload(:photo,
        accept: ~w(.jpg .jpeg .png .webp),
        max_entries: 1,
@@ -254,15 +255,20 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.CreateNewTicket do
     end
   end
 
-    @impl true
-    def handle_info({:notifications, notifications}, socket) do
-      {:noreply,
-        socket
-        |> update(:notifications, fn notifications_info ->
-          [notifications | notifications_info]
-        end)
-    }
-    end
+  @impl true
+  def handle_event("cancel-upload", %{"ref" => ref}, socket) do
+    {:noreply, cancel_upload(socket, :photo, ref)}
+  end
+
+  @impl true
+  def handle_info({:notifications, notifications}, socket) do
+    {:noreply,
+      socket
+      |> update(:notifications, fn notifications_info ->
+        [notifications | notifications_info]
+      end)
+  }
+  end
 
   @impl true
   def handle_params(_params, uri, socket) do
@@ -307,56 +313,127 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.CreateNewTicket do
                   navigate={~p"/tickets/new"}
                   class="text-sm font-semibold text-gray-950 hover:text-gray-700 dark:text-gray-400"
                 >
-                  New Ticket
+                  Buat Ticket Baru
                 </.link>
               </div>
 
-               <div class="mb-6 flex items-center justify-between">
+              <div class="mb-3 flex items-center justify-between">
                 <div>
-                  <h3 class="text-xl font-semibold text-gray-900 dark:text-white">
-                    Ticket
-                  </h3>
+                  <p class="text-lg font-semibold text-gray-900 dark:text-white">
+                    Buat Ticket Baru
+                  </p>
 
                   <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
-                    Tell us what you're experiencing and we'll help you resolve it.
+                    Catat keluhan pengguna yang datang langsung ke UPT TIK.
                   </p>
                 </div>
               </div>
 
               <!-- Form create -->
-              <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 border-2 border-dashed border-gray-200 dark:border-white p-2">
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 p-2">
                 <div class="w-full sm:col-span-2" id="form-new-ticket">
                   <form phx-submit="create_ticket" name="form-new-ticket" phx-change="validate">
-                    <div class="w-full border border-gray-200 bg-white p-6 shadow-sm dark:border-gray-800 dark:bg-gray-900">
+                    <div class="w-full border border-gray-200 bg-white p-3 shadow-sm dark:border-gray-800 dark:bg-gray-900
+                      rounded-xl">
 
-                        <div class="mb-6">
-                          <h2 class="text-xl font-semibold text-gray-900 dark:text-white">
-                            Create New Ticket
-                          </h2>
+                        <div class="flex flex-col gap-2">
+                          <div class="w-full min-w-0 flex gap-3 items-start">
+                            <div class="rounded-full w-fit h-fit bg-blue-600 text-white text-sm px-3 py-1 shrink-0">
+                              <span>1</span>
+                            </div>
+                            <div class="flex flex-col">
+                              <span class="text-sm font-semibold">Informasi Pelapor</span>
+                              <span class="text-xs">Cari dan pilih pengguna yang melaporkan kendala.</span>
+                            </div>
+                          </div>
+                          <div class="flex gap-2">
+                            <form phx-change="search-user">
+                            <div class="relative flex-1 w-full min-w-0">
+                              <.icon
+                                  name="hero-magnifying-glass"
+                                  class="pointer-events-none absolute left-3 top-1/2
+                                        size-4 -translate-y-1/2 text-gray-400"
+                                />
+                                <input
+                                  type="text"
+                                  name="search_user"
+                                  value={@search_user}
+                                  class="h-8 w-full rounded-md
+                                        border border-gray-200
+                                        bg-white px-9 text-xs
+                                      text-gray-700 outline-none
+                                        placeholder:text-gray-400
+                                        focus:border-blue-500 dark:bg-gray-950 dark:text-gray-400
+                                        focus:ring-2 focus:ring-blue-500/20"
+                                  placeholder="Masukkan NIM atau email pengguna.."
+                                  autocomplete="off"
+                                />
+                                <%= if @search_user != "" do %>
+                                  <button type="button" phx-click="clear-search-user" class="absolute size-4 h-full right-3
+                                  px-1 border-gray-300 text-gray-400 hover:cursor-pointer">
+                                    <.icon name="hero-x-mark" />
+                                  </button>
+                                <% end %>
+                            </div>
+                            <button type="submit" class="flex items-center rounded-md bg-blue-600 text-white
+                              text-xs px-3 py-1 gap-1 hover:bg-blue-700">
+                              <.icon name="hero-magnifying-glass" class="size-4" />
+                              <span>Cari</span>
+                            </button>
+                            </form>
+                          </div>
+                          <div class="flex items-center justify-between px-3 py-2 bg-blue-100 rounded-lg
+                            border border-blue-300 flex-col sm:flex-col lg:flex-row gap-2 dark:bg-gray-800 dark:border-gray-400">
+                            <div class="flex gap-3">
+                              <div class="rounded-full size-8 bg-blue-400 text-white
+                                shadow flex items-end min-w-0 justify-center">
+                                <.icon name="hero-user-solid" class="size-7" />
+                              </div>
 
-                          <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
-                            Fill in the information below to create a new ticket.
-                          </p>
+                              <div class="flex flex-col text-xs">
+                                <span class="font-semibold">Ahmad Fauzan</span>
+                                <span>NIM. 23041110099 - Mahasiswa Teknik Informatika</span>
+                              </div>
+                            </div>
+
+                            <div class="h-full w-full min-w-0 flex items-end justify-end sm:w-full lg:w-auto
+                              lg:items-center lg:justify-center">
+                              <div class="text-[10px] bg-green-50 text-green-700 w-fit h-fit rounded-full p-1
+                                border border-green-700">
+                                <.icon name="hero-check-circle-solid" class="size-4" />
+                                <span>Pengguna Ditemukan</span>
+                              </div>
+                            </div>
+                          </div>
                         </div>
 
-                        <div class="space-y-5">
+                        <div class="flex flex-col gap-2 mt-3">
+                          <div class="w-full min-w-0 flex gap-3 items-start">
+                            <div class="rounded-full w-fit h-fit bg-blue-600 text-white text-sm px-2.5 py-1 shrink-0">
+                              <span>2</span>
+                            </div>
+                            <div class="flex flex-col">
+                              <span class="text-sm font-semibold">Detail Permasalahan</span>
+                              <span class="text-xs">Lengkapi Informasi Keluhan Pengguna.</span>
+                            </div>
+                          </div>
 
                           <div>
                             <label
                               for="title"
-                              class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300"
+                              class="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300"
                             >
-                              Subject (Title) <span class="text-red-500">*</span>
+                              Judul Permasalahan <span class="text-red-500">*</span>
                             </label>
 
                             <input
                               id="title"
                               name="title"
                               type="text"
-                              placeholder="Enter ticket title"
-                              class="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm
+                              placeholder="Masukkan judul permasalahan pengguna..."
+                              class="w-full rounded-lg border border-gray-300 bg-white px-3 py-2
                                     text-gray-900 outline-none transition
-                                    placeholder:text-gray-400
+                                    placeholder:text-gray-400 text-xs
                                     focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20
                                     dark:border-gray-700 dark:bg-gray-800 dark:text-white
                                     dark:placeholder:text-gray-500" value={Map.get(@form_params, "title", "")}
@@ -365,19 +442,26 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.CreateNewTicket do
                           </div>
 
                           <div class="flex w-full gap-2">
-                            <div class="flex-1">
+                            <div class="relative flex-1">
                               <label
                                 for="category_id"
                                 class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300"
                               >
-                                Category <span class="text-red-500">*</span>
+                                Kategori <span class="text-red-500">*</span>
                               </label>
+
+                              <iconify-icon
+                                icon="solar:widget-2-bold"
+                                width="17"
+                                height="17"
+                                class="absolute left-2 top-9.5 text-gray-900">
+                              </iconify-icon>
 
                               <select
                                 id="category_id"
                                 name="category_id"
                                 required
-                                class="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm
+                                class="w-full rounded-lg border border-gray-300 bg-white px-6 py-2 text-xs
                                       text-gray-900 outline-none transition
                                       focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20
                                       dark:border-gray-700 dark:bg-gray-800 dark:text-white">
@@ -392,7 +476,7 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.CreateNewTicket do
                                   value="1"
                                   selected={Map.get(@form_params, "category_id") == "1"}
                                 >
-                                  Hardaware
+                                  Hardware
                                 </option>
 
                                 <option
@@ -426,19 +510,23 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.CreateNewTicket do
                               </select>
                             </div>
 
-                            <div class="flex-1">
+                            <div class="relative flex-1">
                               <label
                                 for="priority"
                                 class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300"
                               >
-                                Priority <span class="text-red-500">*</span>
+                                Prioritas <span class="text-red-500">*</span>
                               </label>
+
+                              <div class="absolute left-2 top-8.5">
+                                <.icon name="hero-flag-solid" class="size-4" />
+                              </div>
 
                               <select
                                 id="priority"
                                 name="priority"
                                 required
-                                class="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm
+                                class="w-full rounded-lg border border-gray-300 bg-white px-6 py-2 text-xs
                                       text-gray-900 outline-none transition
                                       focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20
                                       dark:border-gray-700 dark:bg-gray-800 dark:text-white"
@@ -485,15 +573,15 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.CreateNewTicket do
                               for="description"
                               class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300"
                             >
-                              Description <span class="text-red-500">*</span>
+                              Deskripsi Keluhan <span class="text-red-500">*</span>
                             </label>
 
                               <textarea
                                 id="description"
                                 name="description"
                                 rows="5"
-                                placeholder="Describe your problem..."
-                                class="w-full resize-none rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm
+                                placeholder="Jelaskan detail permasalahan yang dialami oleh pengguna..."
+                                class="w-full resize-none rounded-lg border border-gray-300 bg-white px-3 py-2 text-xs
                                       text-gray-900 outline-none transition
                                       placeholder:text-gray-400
                                       focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20
@@ -502,32 +590,140 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.CreateNewTicket do
                               ><%= Map.get(@form_params, "description", "") %></textarea>
                           </div>
 
-                          <div>
-                            <label
-                              for="photo"
-                              class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300"
+                        </div>
+
+                        <div class="flex flex-col gap-2 mt-2">
+                          <div class="w-full min-w-0 flex gap-3 items-start">
+                            <div class="rounded-full w-fit h-fit bg-blue-600 text-white text-sm px-2.5 py-1 shrink-0">
+                              <span>3</span>
+                            </div>
+                            <div class="flex flex-col">
+                              <span class="text-sm font-semibold">Dokumentasi (Opsional)</span>
+                              <span class="text-xs">Lampirkan foto atau bukti permasalahan jika ada.</span>
+                            </div>
+                          </div>
+                          <div class="relative w-full min-w-0">
+                            <div
+                              id="photo-upload-area"
+                              phx-drop-target={@uploads.photo.ref}
+                              class={[
+                                "relative overflow-hidden rounded-xl border-2 border-dashed",
+                                "border-blue-300 bg-blue-50/40 dark:border-blue-800 dark:bg-blue-950/20",
+                                "transition-all duration-200",
+                                "hover:border-blue-500 hover:bg-blue-50 dark:hover:bg-blue-950/40"
+                              ]}
                             >
-                              Attachment
-                            </label>
-                            <.live_file_input
-                              upload={@uploads.photo}
-                            />
 
-                          </div>
+                              <%= if @uploads.photo.entries == [] do %>
 
-                          <div class="mt-3">
-                            <%= for entry <- @uploads.photo.entries do %>
-                              <div class="rounded-lg bg-gray-100 p-3 dark:bg-gray-800">
-                                <div>
-                                  File: <%= entry.client_name %>
+                                <.live_file_input
+                                  upload={@uploads.photo}
+                                  class="absolute inset-0 z-20 h-full w-full cursor-pointer opacity-0"
+                                />
+
+                                <div class="pointer-events-none flex flex-col items-center justify-center px-5 py-5 text-center">
+
+                                  <div class="mb-3 flex size-12 items-center justify-center rounded-xl bg-blue-100 text-blue-600 dark:bg-blue-900/50 dark:text-blue-400">
+                                    <.icon name="hero-cloud-arrow-up" class="size-6" />
+                                  </div>
+
+                                  <p class="text-sm font-semibold text-gray-800 dark:text-gray-100">
+                                    Klik untuk mengunggah file
+                                  </p>
+
+                                  <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                                    atau drag dan drop file di sini
+                                  </p>
+
+                                  <div class="mt-3 flex items-center gap-2">
+                                    <span class="rounded-md bg-white px-2 py-1 text-[10px] font-medium text-gray-600 shadow-sm dark:bg-gray-800 dark:text-gray-300">
+                                      JPG
+                                    </span>
+                                    <span class="rounded-md bg-white px-2 py-1 text-[10px] font-medium text-gray-600 shadow-sm dark:bg-gray-800 dark:text-gray-300">
+                                      PNG
+                                    </span>
+                                    <span class="rounded-md bg-white px-2 py-1 text-[10px] font-medium text-gray-600 shadow-sm dark:bg-gray-800 dark:text-gray-300">
+                                      WEBP
+                                    </span>
+                                  </div>
+
+                                  <p class="mt-2 text-[11px] text-gray-400">
+                                    Maksimal ukuran file 10 MB
+                                  </p>
+
                                 </div>
 
-                                <div>
-                                  Progress: <%= entry.progress %>%
+                              <% else %>
+
+                                <div class="space-y-3 p-4">
+
+                                  <%= for entry <- @uploads.photo.entries do %>
+
+                                    <div class="flex items-start gap-3 rounded-lg border border-gray-200 bg-white p-3 dark:border-gray-700 dark:bg-gray-800">
+
+                                      <div class="flex size-10 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-blue-600 dark:bg-blue-900/40 dark:text-blue-400">
+                                        <.icon name="hero-document" class="size-5" />
+                                      </div>
+
+                                      <div class="min-w-0 flex-1">
+
+                                        <p class="truncate text-sm font-semibold text-gray-800 dark:text-gray-100">
+                                          <%= entry.client_name %>
+                                        </p>
+
+                                        <div class="mt-2 flex items-center justify-between">
+                                          <span class="text-xs text-gray-500">
+                                            Mengunggah file...
+                                          </span>
+
+                                          <span class="text-xs font-semibold text-blue-600 dark:text-blue-400">
+                                            <%= entry.progress %>%
+                                          </span>
+                                        </div>
+
+                                        <div class="mt-1.5 h-1.5 overflow-hidden rounded-full bg-gray-100 dark:bg-gray-700">
+                                          <div
+                                            class="h-full rounded-full bg-blue-600 transition-all duration-300"
+                                            style={"width: #{entry.progress}%"}
+                                          >
+                                          </div>
+                                        </div>
+
+                                      </div>
+
+                                      <button
+                                        type="button"
+                                        phx-click="cancel-upload"
+                                        phx-value-ref={entry.ref}
+                                        class="flex size-8 shrink-0 items-center justify-center rounded-lg text-gray-400 transition hover:bg-red-50 hover:text-red-500 dark:hover:bg-red-950"
+                                        title="Hapus file"
+                                      >
+                                        <.icon name="hero-x-mark" class="size-5" />
+                                      </button>
+
+                                    </div>
+                                  <% end %>
                                 </div>
-                              </div>
+                              <% end %>
+                            </div>
+
+                            <%= for err <- upload_errors(@uploads.photo) do %>
+                              <p class="mt-2 text-xs text-red-500">
+                                <%= HelperTask.error_to_string(err) %>
+                              </p>
                             <% end %>
+
+                            <%= for entry <- @uploads.photo.entries do %>
+                              <%= for err <- upload_errors(@uploads.photo, entry) do %>
+                                <p class="mt-2 text-xs text-red-500">
+                                  <%= HelperTask.error_to_string(err) %>
+                                </p>
+                              <% end %>
+                            <% end %>
+
                           </div>
+
+
                         </div>
 
                         <div class="mt-6 flex justify-end gap-3 border-t border-gray-200 pt-5 dark:border-gray-800">
@@ -555,44 +751,108 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.CreateNewTicket do
                   </form>
                 </div>
 
-                <div class="w-full">
-                  <div class="flex border border-gray-200 w-full bg-white flex-col gap-4 p-4 rounded-md shadow-md
-                  dark:border-gray-800 dark:bg-gray-900">
-                    <div class="text-gray-900 font-semibold text-md dark:text-white">
-                      <p>Tips for a faster response</p>
+                <div class="w-full flex flex-col gap-4">
+                  <div class="flex border border-gray-200 w-full bg-white flex-col gap-2 p-4 rounded-xl shadow-md
+                  dark:border-gray-800 dark:bg-gray-900 overflow-hidden">
+                    <div class="relative p-2 flex justify-center w-full overflow-hidden">
+                      <div class="absolute rounded-full h-32 w-32 bg-blue-600/20 z-0
+                        left-5 -bottom-10"></div>
+                      <div class="absolute rounded-full h-20 w-20 bg-blue-600/30 z-0
+                        -right-5 -bottom-2"></div>
+                      <div class="absolute rounded-full h-50 w-50 bg-blue-600/20 z-0
+                        left-20 -top-20"></div>
+                      <div class="absolute rounded-full h-50 w-50 bg-blue-600/20 z-0
+                        left-20 -top-20 blur-lg"></div>
+                      <div class="absolute rounded-full h-20 w-20 bg-blue-600/30 z-0
+                        -right-5 -bottom-2 blur-lg"></div>
+                      <div class="absolute rounded-full h-32 w-32 bg-blue-600/30 z-0
+                        left-10 top-1 blur-lg"></div>
+                      <img
+                        src={~p"/images/laptop2.png"}
+                        alt="Laptop device"
+                        class="w-48 sm:w-60 max-h-40 object-contain z-10"
+                      />
+                    </div>
+                    <div>
+                      <div class="text-gray-900 font-semibold text-sm dark:text-white">
+                        <p>Tips Membuat Ticket</p>
+                      </div>
+
+                      <div class="divide-y-2 divide-dashed divide-gray-200">
+                        <div class="text-gray-900 flex gap-2 items-start p-2">
+                          <div class="inline-flex">
+                            <.icon name="hero-check-circle-solid" class="size-5 bg-blue-400 font-bold" />
+                          </div>
+                          <div class="flex">
+                            <p class="text-xs text-justify dark:text-white">Pastikan identitas pengguna sudah sesuai
+                            (NIM atau Email).</p>
+                          </div>
+                        </div>
+
+                        <div class="text-gray-900 flex gap-2 items-start p-2">
+                          <div class="inline-flex">
+                            <.icon name="hero-check-circle-solid" class="size-5 bg-blue-400 font-bold" />
+                          </div>
+                          <div class="flex">
+                            <p class="text-xs text-justify dark:text-white">Isi judul dan deskripsi dengan jelas dan singkat.</p>
+                          </div>
+                        </div>
+
+                        <div class="text-gray-900 flex gap-2 items-start p-2">
+                          <div class="inline-flex">
+                            <.icon name="hero-check-circle-solid" class="size-5 bg-blue-400 font-bold" />
+                          </div>
+                          <div class="flex">
+                            <p class="text-xs text-justify dark:text-white">Pilih kategori dan prioritas sesuai dengan kendala.</p>
+                          </div>
+                        </div>
+
+                        <div class="text-gray-900 flex gap-2 items-start p-2">
+                          <div class="inline-flex">
+                            <.icon name="hero-check-circle-solid" class="size-5 bg-blue-400 font-bold" />
+                          </div>
+                          <div class="flex">
+                            <p class="text-xs text-justify dark:text-white">Lampirkan bukti jika diperlukan.</p>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="flex border border-gray-200 w-full bg-white flex-col gap-2 p-4 rounded-xl shadow-md
+                  dark:border-gray-800 dark:bg-gray-900 overflow-hidden">
+                    <div class="flex items-start justify-start gap-2">
+                      <iconify-icon
+                        icon="streamline-plump-color:customer-support-7"
+                        width="35"
+                        height="35"
+                        class="text-gray-900">
+                      </iconify-icon>
+                      <div class="flex flex-col">
+                        <span class="font-semibold text-sm">Informasi Layanan</span>
+                        <span class="text-xs">Untuk pertanyaan seputar layanan, hubungi Helpdesk UPT TIK</span>
+                      </div>
                     </div>
 
-                    <div class="divide-y-2 divide-dashed divide-gray-200">
-                      <div class="text-gray-900 flex gap-2 items-start px-2 py-5">
-                        <div class="inline-flex p-2 rounded-full bg-blue-100">
-                          <.icon name="hero-light-bulb-solid" class="size-5 bg-blue-400 font-bold" />
-                        </div>
-                        <div class="flex flex-col">
-                          <p class="text-md font-bold text-blue-400">Be Specific</p>
-                          <p class="text-sm text-justify dark:text-white">Provide as much detail as possible about your issue so technician can
-                          understand the problem better.</p>
-                        </div>
+                    <div class="flex flex-col gap-1 items-center py-1 bg-blue-100 rounded-lg
+                      dark:bg-gray-800">
+                      <div class="flex gap-1 items-center text-xs">
+                        <iconify-icon
+                          icon="andrsrxn:mail"
+                          width="15"
+                          height="15"
+                          class="text-blue-600">
+                        </iconify-icon>
+                        <span>Helpdesk@trunojoyo.ac.id</span>
                       </div>
-
-                      <div class="text-gray-900 flex gap-2 items-start px-2 py-5">
-                        <div class="inline-flex p-2 rounded-full bg-blue-100">
-                          <.icon name="hero-camera" class="size-5 bg-blue-400 font-bold" />
-                        </div>
-                        <div class="flex flex-col">
-                          <p class="text-md font-bold text-blue-400">Add a photo</p>
-                          <p class="text-sm text-justify dark:text-white">Screenshot or photo can help us identify issue more quickly.</p>
-                        </div>
-                      </div>
-
-                      <div class="text-gray-900 flex gap-2 items-start px-2 py-5">
-                        <div class="inline-flex p-2 rounded-full bg-blue-100">
-                          <.icon name="hero-clock" class="size-5 bg-blue-400 font-bold" />
-                        </div>
-                        <div class="flex flex-col">
-                          <p class="text-md font-bold text-blue-400">We'll get back to you</p>
-                          <p class="text-sm text-justify dark:text-white">
-                          Our technician will review your ticcket and respond as soon as possible.  </p>
-                        </div>
+                      <div class="flex gap-1 items-center text-xs">
+                        <iconify-icon
+                          icon="bi:telephone-fill"
+                          width="15"
+                          height="15"
+                          class="text-blue-600">
+                        </iconify-icon>
+                        <span>00000000000000</span>
                       </div>
                     </div>
                   </div>

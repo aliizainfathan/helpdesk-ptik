@@ -1393,10 +1393,10 @@ defmodule HelpdeskPtikWeb.Layouts do
               </div>
 
               <div class="min-w-0">
-                <h2 class="text-base font-bold text-gray-900 sm:text-lg">
+                <h2 class="text-base font-bold text-gray-900 sm:text-lg dark:text-white">
                   Log Ticket
                 </h2>
-                <p class="mt-0.5 text-xs text-gray-500 sm:text-sm">
+                <p class="mt-0.5 text-xs text-gray-500 sm:text-sm dark:text-gray-400">
                   Daftar log aktivitas dari ticket terkini.
                 </p>
               </div>

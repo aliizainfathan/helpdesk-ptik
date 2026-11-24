@@ -235,4 +235,24 @@ end
       sum_data / count
     end
   end
+
+  def error_to_string(:too_large) do
+    "Ukuran file melebihi batas maksimal 10 MB."
+  end
+
+  def error_to_string(:too_many_files) do
+    "Maksimal hanya 1 file yang diperbolehkan."
+  end
+
+  def error_to_string(:not_accepted) do
+    "Format file tidak didukung. Gunakan JPG, PNG, atau WEBP."
+  end
+
+  def error_to_string(:external_client_failure) do
+    "Upload file gagal. Silakan coba kembali."
+  end
+
+  def error_to_string(_error) do
+    "Terjadi kesalahan saat mengunggah file."
+  end
 end
