@@ -6,7 +6,6 @@ defmodule HelpdeskPtikWeb.Layouts do
   alias HelpdeskPtikWeb.Helper.HelperTask
   use HelpdeskPtikWeb, :html
   alias HelpdeskPtikWeb.Helper.Style
-  alias HelpdeskPtik.Helpdesk
 
   # Embed all files in layouts/* within this module.
   # The default root.html.heex file contains the HTML
@@ -244,6 +243,19 @@ defmodule HelpdeskPtikWeb.Layouts do
           <%= if @current_user.role == "user" do %>
 
             <.link
+              href={~p"/dashboard"}
+              title={if @sidebar_collapsed, do: "Dashboard", else: nil}
+              class={["group flex items-center gap-3 rounded-lg px-3 py-2.5
+                    text-sm font-medium transition",
+                    Style.active_path(@current_path, "/dashboard")]}
+            >
+                <.icon
+                  name="hero-home-solid"
+                  class="size-5 group-hover:text-blue-600 dark:group-hover:text-blue-400 shrink-0"
+                />
+                <span :if={!@sidebar_collapsed}>Dashboard</span>
+            </.link>
+            <.link
               href={~p"/tickets"}
               title={if @sidebar_collapsed, do: "Tickets", else: nil}
               class={["group flex items-center gap-3 rounded-lg px-3 py-2.5
@@ -286,10 +298,7 @@ defmodule HelpdeskPtikWeb.Layouts do
               />
               <span :if={!@sidebar_collapsed}>Tickets</span>
           </.link>
-        <% end %>
-
-        <%= if(@current_user.role == "technician") do %>
-           <.link
+          <.link
               href={~p"/technician/archive"}
               title={if @sidebar_collapsed, do: "Archieve Tickets", else: nil}
               class={["group flex items-center gap-3 rounded-lg px-3 py-2.5
@@ -303,38 +312,6 @@ defmodule HelpdeskPtikWeb.Layouts do
               <span :if={!@sidebar_collapsed}>Archive Ticket</span>
           </.link>
         <% end %>
-
-          <.link
-            href={~p"/categories"}
-            title={if @sidebar_collapsed, do: "Categories", else: nil}
-            class="group flex items-center gap-3 rounded-lg px-3 py-2.5
-                  text-sm font-medium text-gray-600
-                  hover:bg-blue-50 hover:text-blue-600
-                  dark:text-gray-400 dark:hover:bg-blue-950/40 dark:hover:text-blue-400
-                  transition"
-          >
-            <.icon
-              name="hero-folder-solid"
-              class="size-5 text-gray-400 group-hover:text-blue-600 dark:group-hover:text-blue-400 shrink-0"
-            />
-            <span :if={!@sidebar_collapsed}>Categories</span>
-          </.link>
-
-          <.link
-            href={~p"/users"}
-            title={if @sidebar_collapsed, do: "Users", else: nil}
-            class="group flex items-center gap-3 rounded-lg px-3 py-2.5
-                  text-sm font-medium text-gray-600
-                  hover:bg-blue-50 hover:text-blue-600
-                  dark:text-gray-400 dark:hover:bg-blue-950/40 dark:hover:text-blue-400
-                  transition"
-          >
-            <.icon
-              name="hero-users-solid"
-              class="size-5 text-gray-400 group-hover:text-blue-600 dark:group-hover:text-blue-400 shrink-0"
-            />
-            <span :if={!@sidebar_collapsed}>Users</span>
-          </.link>
         </div>
       </nav>
 
@@ -826,12 +803,17 @@ defmodule HelpdeskPtikWeb.Layouts do
       <%= if (@show_modal_edit) do %>
         <div class="fixed inset-0 z-50 bg-gray-950/40 backdrop-blur-[2px] flex items-center justify-center">
           <div class="w-full flex flex-col gap-2 relative p-3 max-w-sm rounded-lg bg-white shadow-2xl dark:bg-gray-900 dark:text-white animate-[modal-in_0.2s_ease-out] transition">
-            <div class="-m-3 mb-3 px-3 py-3 flex w-auto items-center text-white justify-between rounded-t-lg bg-blue-400">
-              <div class="flex gap-1 dark:text-white items-center">
-                <.icon name="hero-pencil-square" class="font-gray-900 text-lg" />
-                <p class="font-bold text-lg">Edit Ticket</p>
+            <div class="-m-3 mb-3 px-3 py-3 flex w-auto items-center text-white justify-between rounded-t-lg">
+              <div class="flex gap-2 items-start">
+                <div class="bg-blue-100 text-blue-600 rounded-lg p-2 w-fit h-fit">
+                  <.icon name="hero-pencil-square" class="font-gray-900 text-lg" />
+                </div>
+                <div class="flex flex-col items-start">
+                  <p class="font-bold text-lg text-gray-900 dark:text-white">Edit Ticket</p>
+                  <span class="text-xs">Ubah detail isi ticket dan sesuaikan.</span>
+                </div>
               </div>
-              <button type="button" phx-click="close_modal_edit" class="hover:bg-blue-100 hover:rounded-md hover:cursor-pointer">
+              <button type="button" phx-click="close-modal-edit-ticket" class="hover:bg-blue-100 hover:rounded-md">
                 <.icon name="hero-x-mark" class="text-lg "/>
               </button>
             </div>
@@ -946,6 +928,49 @@ defmodule HelpdeskPtikWeb.Layouts do
                   </option>
                 </select>
               </div>
+
+              <%= if(@current_user.role == "technician") do %>
+              <div>
+                <label
+                  for="status"
+                  class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300"
+                >
+                  Status <span class="text-red-500">*</span>
+                </label>
+
+                <select
+                  id="status"
+                  name="status"
+                  required
+                  class="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm
+                        text-gray-900 outline-none transition
+                        focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20
+                        dark:border-gray-700 dark:bg-gray-800 dark:text-white"
+                >
+
+                  <option
+                    value="open"
+                    selected={@edit_ticket_data.status == "open"}
+                  >
+                    Open
+                  </option>
+
+                  <option
+                    value="on_progress"
+                    selected={@edit_ticket_data.status == "on_progress"}
+                  >
+                    On Progress
+                  </option>
+
+                  <option
+                    value="done"
+                    selected={@edit_ticket_data.status == "done"}
+                  >
+                    Done
+                  </option>
+                </select>
+              </div>
+              <% end %>
               <div>
                   <label
                     for="description"
@@ -967,93 +992,14 @@ defmodule HelpdeskPtikWeb.Layouts do
                             dark:placeholder:text-gray-500"
                     ><%= @edit_ticket_data.description %></textarea>
             </div>
-            <div>
-              <label
-                for="photo"
-                class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300"
-              >
-                Attachment
-                <span class="font-normal text-gray-400">(optional)</span>
-              </label>
-
-              <div
-                class="relative flex min-h-32 flex-col items-center justify-center
-                      rounded-lg border-2 border-dashed border-gray-300
-                      bg-gray-50 px-4 py-5
-                      dark:border-gray-700 dark:bg-gray-800/50"
-              >
-
-                <.live_file_input
-                  upload={@uploads.photo}
-                  class="absolute inset-0 h-full w-full cursor-pointer opacity-0"
-                />
-
-                <%= if @uploads.photo.entries == [] do %>
-
-                  <div class="flex flex-col items-center justify-center pointer-events-none">
-
-                    <div
-                      class="mb-3 flex h-11 w-11 items-center justify-center rounded-full
-                            bg-blue-100 text-blue-500
-                            dark:bg-blue-900/40 dark:text-blue-400"
-                    >
-                      <.icon name="hero-cloud-arrow-up" class="h-6 w-6" />
-                    </div>
-
-                    <p class="text-sm font-medium text-gray-700 dark:text-gray-200">
-                      Upload Attachment
-                    </p>
-
-                    <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
-                      JPG, JPEG, PNG, atau WEBP
-                    </p>
-
-                    <p class="mt-1 text-xs text-gray-400 dark:text-gray-500">
-                      Maksimal 10 MB
-                    </p>
-
-                  </div>
-
-                <% else %>
-
-                  <%= for entry <- @uploads.photo.entries do %>
-
-                    <div class="flex w-full flex-col items-center justify-center">
-
-                      <p class="text-sm text-gray-700 dark:text-gray-200">
-                        <%= entry.client_name %>
-                      </p>
-
-                      <p class="mt-2 text-xs text-gray-500">
-                        Progress: <%= entry.progress %>%
-                      </p>
-
-                      <button
-                        type="button"
-                        phx-click="reset-photo"
-                        phx-value-ref={entry.ref}
-                        class="mt-2 rounded-md px-2 py-1
-                              hover:cursor-pointer hover:bg-gray-100"
-                      >
-                        <.icon name="hero-x-mark" class="size-5 text-blue-400" />
-                      </button>
-
-                    </div>
-
-                  <% end %>
-
-                <% end %>
-
-              </div>
-            </div>
 
             <div class="flex items-center justify-end gap-2 mt-2">
-              <button type="button" phx-click="close_modal_edit" class="text-sm bg-gray-200 text-gray-900 rounded-md shadow-sm px-5 py-2
-              border border-gray-400 hover:bg-gray-300 hover:cursor-pointer transition">
+              <button type="button" phx-click="close-modal-edit-ticket" class="text-sm bg-gray-200 text-gray-900 rounded-md shadow-sm px-5 py-2
+              border border-gray-400 hover:bg-gray-300 transition">
                 Cancel
               </button>
               <button type="submit" class="flex justify-center items-center gap-1 text-sm bg-blue-400 text-white rounded-md shadow-sm px-5 py-2
-              border border-sky-400 hover:bg-blue-500 hover:cursor-pointer transition">
+              border border-sky-400 hover:bg-blue-500 transition">
                 <.icon name="hero-document-check" />Save
               </button>
             </div>
@@ -1414,6 +1360,7 @@ defmodule HelpdeskPtikWeb.Layouts do
           </div>
 
           <!-- Content -->
+
           <div class="min-h-0 flex-1 overflow-y-auto
                       px-4 py-3 sm:px-6 sm:py-5 lg:px-8">
 
@@ -2700,7 +2647,7 @@ def show_photo_attachment(assigns) do
             class="fixed inset-0 z-50 flex items-center justify-center bg-gray-950/40 backdrop-blur-[2px] p-6"
           >
             <div
-                class="relative min-w-xl max-h-[90vh] flex gap-4"
+                class="relative max-w-xl max-h-[90vh] flex gap-4"
               >
               <div class="flex flex-col w-full bg-white rounded-lg border border-gray-200 dark:border-blue-900 px-5 py-5 dark:bg-gray-800 gap-4">
                 <div class="min-w-0 w-full flex items-center justify-between">
@@ -2878,6 +2825,7 @@ def show_photo_attachment(assigns) do
             <button
               type="button"
               phx-click="open-modal-edit-ticket"
+              phx-value-id={@ticket.id}
               class={[
                 "group flex min-w-0 min-h-25 items-center gap-2.5",
                 "rounded-xl border border-gray-200 bg-white p-3",

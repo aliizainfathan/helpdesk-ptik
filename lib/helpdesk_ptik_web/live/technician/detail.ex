@@ -126,7 +126,6 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Detail do
       "message" => message,
       "ticket_id" => ticket_id,
       "user_id" => user_id
-
     }
 
     if message == "" do
@@ -294,95 +293,110 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Detail do
     end
   end
 
+
   @impl true
   def handle_event("edit_ticket", params, socket) do
-    user_id = socket.assigns.ticket.user_id
+    ticket = socket.assigns.ticket
+    user_id = ticket.user_id
 
-    all_technician_id =
-      Helpdesk.get_technicians_by_category(params["category_id"])
+    old_category_id = ticket.category_id
+    new_category_id = String.to_integer(params["category_id"])
 
-    technician_id =
-      Enum.random(all_technician_id).technician_id
+    technician_result =
+      if old_category_id != new_category_id do
+        case Helpdesk.get_technicians_by_category(params["category_id"]) do
+          [] ->
+            {:error, :technician_not_found}
 
-    params =
-      params
-      |> Map.put("user_id", user_id)
-      |> Map.put("technician_id", technician_id)
+          technicians ->
+            {:ok, Enum.random(technicians).technician_id}
+        end
+      else
+        {:ok, ticket.technician_id}
+      end
 
-    case Helpdesk.edit_ticket(socket.assigns.ticket_id, params) do
-      {:ok, ticket} ->
+    case technician_result do
+      {:error, :technician_not_found} ->
+        {:noreply,
+        socket
+        |> put_flash(:error, "Tidak ada teknisi untuk kategori tersebut.")}
 
-        # Notification
-        notif_data = %{
-          type: "ticket_updated",
-          ticket_id: ticket.id,
-          message: "ticket #{ticket.ticket_number} updated succesfully"
-        }
+      {:ok, technician_id} ->
+        params =
+          params
+          |> Map.put("user_id", user_id)
+          |> Map.put("technician_id", technician_id)
 
-        case Helpdesk.insert_notifications(notif_data, user_id) do
-          {:ok, notif_ticket} ->
-            Phoenix.PubSub.broadcast(
-              HelpdeskPtik.PubSub,
-              HelperTask.notifications_user(user_id),
-              {:notifications, notif_ticket}
-            )
+        case Helpdesk.edit_ticket(ticket.id, params) do
+          {:ok, updated_ticket} ->
+
+            notif_data = %{
+              type: "ticket_updated",
+              ticket_id: updated_ticket.id,
+              message: "Ticket #{updated_ticket.ticket_number} berhasil diperbarui."
+            }
+
+            case Helpdesk.insert_notifications(notif_data, user_id) do
+              {:ok, notif_ticket} ->
+                Phoenix.PubSub.broadcast(
+                  HelpdeskPtik.PubSub,
+                  HelperTask.notifications_user(user_id),
+                  {:notifications, notif_ticket}
+                )
+
+              {:error, changeset} ->
+                IO.inspect(changeset, label: "NOTIFICATION ERROR")
+            end
+
+            data_log_ticket = %{
+              action: "technician",
+              title: "Memperbarui Informasi",
+              user_id: socket.assigns.current_user.id,
+              label: "ticket",
+              description:
+                if(old_category_id != new_category_id) do
+                  "Memperbarui informasi ticket dan mengubah penugasan teknisi."
+                else
+                  "Memperbarui informasi terkait dengan detail ticket."
+                end
+            }
+
+            Helpdesk.add_history_ticket(updated_ticket.id, data_log_ticket)
+
+            updated_ticket =
+              Helpdesk.get_ticket_for_technician(
+                updated_ticket.id,
+                socket.assigns.current_user.id
+              )
+            updated_log_ticket = Helpdesk.history_ticket_new(updated_ticket.id)
+
+            {:noreply,
+            socket
+            |> assign(:ticket, updated_ticket)
+            |> assign(:history_ticket, updated_log_ticket)
+            |> assign(:show_modal_edit, false)
+            |> assign(:edit_ticket_data, nil)
+            |> put_flash(:info, "Ticket berhasil diperbarui!")}
 
           {:error, changeset} ->
-            IO.inspect(changeset, label: "NOTIFICATION ERROR")
+  IO.inspect(changeset, label: "EDIT TICKET ERROR")
+
+  errors =
+    Ecto.Changeset.traverse_errors(changeset, fn {msg, opts} ->
+      Enum.reduce(opts, msg, fn {key, value}, acc ->
+        String.replace(acc, "%{#{key}}", to_string(value))
+      end)
+    end)
+
+  IO.inspect(errors, label: "DETAIL VALIDATION ERROR")
+
+  {:noreply,
+   socket
+   |> put_flash(:error, "Gagal memperbarui ticket! Periksa data yang dimasukkan.")}
         end
-
-        entries = socket.assigns.uploads.photo.entries
-        IO.inspect(entries, label: "SUDAH MASUK KE CONSUME DAN INI NAMA CLIENTNYA")
-
-        if Enum.any?(entries, & &1.done?) do
-          consume_uploaded_entries(socket, :attachments, fn %{path: path}, entry ->
-            extension = Path.extname(entry.client_name)
-            filename = "#{Ecto.UUID.generate()}#{extension}"
-            object_key = "tickets/#{ticket.id}/#{filename}"
-
-            case Minio.upload(path, object_key) do
-              {:ok, _response} ->
-                case Helpdesk.insert_attachment(ticket.id, %{filename: entry.client_name, object_key: object_key,
-                  mine_type: entry.client_type, size: entry.client_size}) do
-                  {:ok, _ticket} ->
-                    {:ok, object_key}
-
-                  {:error, changeset} ->
-                    {:postpone, changeset}
-                end
-
-              {:error, reason} ->
-                {:postpone, reason}
-            end
-          end)
-        end
-
-        # Log
-        data_log_ticket = %{
-          action: "user",
-          title: "Memperbarui Informasi",
-          user_id: ticket.technician_id,
-          description: "Memperbarui informasi ticket."
-        }
-
-        Helpdesk.add_history_ticket(ticket.id, data_log_ticket)
-
-        {:noreply,
-        socket
-        |> assign(:ticket, Helpdesk.get_ticket_for_technician(ticket.id, socket.assigns.current_user.id))
-        |> assign(:activities, Helpdesk.history_ticket(socket.assigns.ticket_id))
-        |> assign(:show_modal_edit, false)
-        |> assign(:edit_ticket_data, nil)
-        |> put_flash(:info, "Ticket berhasil diperbarui!")}
-
-      {:error, changeset} ->
-        IO.inspect(changeset, label: "EDIT TICKET ERROR")
-
-        {:noreply,
-        socket
-        |> put_flash(:error, "Gagal memperbarui ticket!")}
     end
   end
+
 
   @impl true
   def handle_event("reset-photo", %{"ref" => ref}, socket) do
@@ -976,6 +990,70 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Detail do
   end
 
   @impl true
+  def handle_event("open-modal-edit-ticket", %{"id" => id}, socket) do
+    ticket = Helpdesk.get_ticket_for_technician(id, socket.assigns.current_user.id)
+    {:noreply,
+      socket
+        |> assign(:show_modal_edit, true)
+        |> assign(:edit_ticket_data, ticket)
+        |> assign(:show_technician_actions_ticket, false)
+    }
+  end
+
+  @impl true
+  def handle_event("close-modal-edit-ticket", _, socket) do
+    {:noreply,
+      socket
+        |> assign(:show_modal_edit, false)
+        |> assign(:edit_ticket_data, nil)
+    }
+  end
+
+
+@impl true
+def handle_event("edit-ticket", %{"params" => params}, socket) do
+  ticket_id = socket.assigns.ticket.id
+
+  case Helpdesk.edit_ticket(ticket_id, params) do
+    {:ok, ticket} ->
+      history_attrs = %{
+        action: "technician",
+        title: "Mengedit ticket",
+        label: "ticket",
+        user_id: socket.assigns.current_user.id,
+        description: "Mengubah informasi dari detail ticket."
+      }
+
+      case Helpdesk.add_history_ticket(ticket_id, history_attrs) do
+        {:ok, _history} ->
+          {:noreply,
+           socket
+           |> assign(:ticket, ticket)
+           |> assign(:show_modal_edit, false)
+           |> assign(:edit_ticket_data, nil)
+           |> assign(:history_ticket, Helpdesk.history_ticket_new(ticket.id))
+           |> put_flash(:info, "Edit ticket berhasil!")}
+
+        {:error, changeset} ->
+          IO.inspect(changeset.errors, label: "History error:")
+
+          {:noreply,
+           socket
+           |> assign(:ticket, ticket)
+           |> put_flash(:warning, "Ticket berhasil diedit, tetapi riwayat gagal disimpan.")}
+      end
+
+    {:error, reason} ->
+      IO.inspect(reason, label: "Reason error:")
+
+      {:noreply,
+       socket
+       |> put_flash(:error, "Edit ticket gagal!")}
+  end
+end
+
+
+  @impl true
   def handle_info({:new_message, message}, socket) do
     message = Repo.preload(message, :user)
     {:noreply, update(socket, :messages, fn messages ->
@@ -1220,7 +1298,6 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Detail do
 
                             <div class="flex h-120 sm:h-140 w-full min-w-0 flex-col overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm dark:border-gray-800 dark:bg-gray-900">
 
-                              <%!-- HEADER --%>
                               <div class="flex shrink-0 items-center justify-between gap-2 border-b border-gray-200 px-3 py-3 sm:px-5 sm:py-4 dark:border-gray-800">
                                 <div class="flex min-w-0 items-center gap-2.5 sm:gap-3">
                                   <div class="flex size-9 shrink-0 items-center justify-center rounded-full bg-blue-100 text-blue-600 sm:size-11 dark:bg-blue-950 dark:text-blue-400">
@@ -2362,7 +2439,7 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Detail do
         </div>
       </div>
 
-      <Layouts.modal_edit_ticket show_modal_edit={@show_modal_edit} edit_ticket_data={@edit_ticket_data} uploads={@uploads} />
+      <Layouts.modal_edit_ticket show_modal_edit={@show_modal_edit} edit_ticket_data={@edit_ticket_data} current_user={@current_user} />
       <Layouts.modal_ticket_note show_modal_ticket_note={@show_modal_ticket_note} ticket_id={@ticket_id} ticket={@ticket} />
       <Layouts.flash_group flash={@flash} />
       <Layouts.modal_delete_attachment show_modal_delete_attachment={@show_modal_delete_attachment} attachment_data={@attachment_data} />

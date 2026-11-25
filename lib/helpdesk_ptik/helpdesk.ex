@@ -203,6 +203,17 @@ def get_ticket_for_technician(ticket_id, technician_id) do
   |> Repo.one()
   end
 
+  def get_user(id) do
+    user = Repo.get!(User, id)
+    user
+  end
+
+  def get_all_users() do
+    from(u in User,
+      where: u.role != "technician"
+    )
+    |> Repo.all()
+  end
 
   def create_ticket(attrs) do
     today = Date.utc_today()
@@ -1163,5 +1174,16 @@ def get_technician_rating_distribution(technician_id, period \\ 30) do
               |> Repo.update()
           end
     end
+  end
+
+  def filter_users(all_users, search) do
+    search = String.downcase(search)
+
+    Enum.filter(all_users, fn user ->
+      String.contains?(String.downcase(user.name), search
+      ) or
+      String.contains?(String.downcase(user.email), search
+      )
+    end)
   end
 end

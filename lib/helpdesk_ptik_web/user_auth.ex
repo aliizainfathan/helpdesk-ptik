@@ -317,7 +317,7 @@ end
 
   @doc "Returns the path to redirect to after log in."
   # the user was already logged in, redirect to settings
-  def signed_in_path(%Accounts.User{role: "user"}), do: ~p"/tickets"
+  def signed_in_path(%Accounts.User{role: "user"}), do: ~p"/dashboard"
   def signed_in_path(%Accounts.User{role: "technician"}), do: ~p"/technician/dashboard"
   def signed_in_path(%Accounts.User{role: "admin"}), do: ~p"/admin/dashboard"
   def signed_in_path(_), do: ~p"/"

@@ -40,12 +40,76 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.CreateNewTicket do
       |> assign(:sidebar_collapsed, false)
       |> assign(:mobile_sidebar_open, false)
       |> assign(:search_user, "")
-      |> allow_upload(:photo,
-       accept: ~w(.jpg .jpeg .png .webp),
-       max_entries: 1,
-       max_file_size: 10_000_000
+      |> assign(:search_results, [])
+      |> assign(:selected_user, nil)
+      |> assign(:user_search_error, nil)
+      |> allow_upload(:attachments,
+        accept: ~w(.jpg .jpeg .png .pdf .doc .docx),
+        max_entries: 5,
+        max_file_size: 10_000_000,
+        auto_upload: true
      )}
     end
+
+  @impl true
+  def handle_event("search-user", %{"value" => value}, socket) do
+    query = String.trim(value)
+
+    socket =
+      socket
+        |> assign(:search_user, query)
+        |> assign(:selected_user, nil)
+        |> assign(:search_results, [])
+        |> assign(:user_search_error, nil)
+    cond do
+      query == "" ->
+        {:noreply, socket}
+      true ->
+        all_users = Helpdesk.get_all_users()
+        users = Helpdesk.filter_users(all_users, query)
+        {:noreply,
+          socket
+          |> assign(:search_results, users)
+          |> assign(
+            :user_search_error,
+            if(users == [], do: "Pengguna tidak ditemukan.", else: nil)
+          )}
+
+    end
+  end
+
+  @impl true
+  def handle_event("select-user", %{"id" => id}, socket) do
+    case Helpdesk.get_user(id) do
+      nil ->
+      {:noreply,
+       socket
+       |> assign(:selected_user, nil)
+       |> put_flash(:error, "Pengguna tidak ditemukan.")}
+
+      user ->
+        {:noreply,
+        socket
+        |> assign(:selected_user, user)
+        |> assign(:search_results, [])
+        |> assign(:search_user, user.name)}
+      end
+  end
+
+  @impl true
+  def handle_event("clear-selected-user", _, socket) do
+    {:noreply,
+      socket
+        |> assign(:search_user, "")
+        |> assign(:search_results, [])
+        |> assign(:selected_user, nil)
+        |> assign(:user_search_error, nil)
+    }
+  end
+
+  def handle_event("update-search-user", %{"search_user" => query}, socket) do
+    {:noreply, assign(socket, :search_user, query)}
+  end
 
   @impl true
   def handle_event("toggle-sidebar", _params, socket) do
@@ -76,104 +140,146 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.CreateNewTicket do
     end
 
     # event create ticket
-    @impl true
-     def handle_event("create_ticket", params, socket) do
-        # get user_id to params
-        user_id = socket.assigns.current_user.id
 
-        # get technician_id to params
-        all_technician_id = Helpdesk.get_technicians_by_category(params["category_id"])
+  @impl true
+  def handle_event("create_ticket", params, socket) do
+    selected_user = socket.assigns.selected_user
+    entries = socket.assigns.uploads.attachments.entries
+
+    cond do
+      is_nil(selected_user) ->
+        {:noreply,
+        socket
+        |> put_flash(:error, "Silakan pilih pengguna yang melaporkan kendala.")}
+
+      Enum.any?(entries, fn entry -> not entry.done? end) ->
+        {:noreply,
+        socket
+        |> put_flash(:error, "Mohon tunggu sampai seluruh file selesai diunggah.")}
+
+      true ->
+        user_id = selected_user.id
+
+        all_technician_id =
+          Helpdesk.get_technicians_by_category(params["category_id"])
+
         case all_technician_id do
-          [] -> {:noreply,
-                  socket
-                    |> put_flash(:error, "Belum ada teknisi dalam kategori yang dipilih.")
-                }
-          technician ->
-            technician_id = Enum.random(technician).technician_id
-            # insert user_id and technician_id to params
-            params =
+          [] ->
+            {:noreply,
+            socket
+            |> put_flash(:error, "Belum ada teknisi dalam kategori yang dipilih.")}
+
+          technicians ->
+            technician_id = Enum.random(technicians).technician_id
+
+            ticket_params =
               params
               |> Map.put("user_id", user_id)
               |> Map.put("technician_id", technician_id)
-            case Helpdesk.create_ticket(params) do
+
+            case Helpdesk.create_ticket(ticket_params) do
               {:ok, ticket} ->
-                # notif email ke users
-                Mailer.deliver(Email.ticket_created(ticket))
 
-                notif_data = %{
-                    type: "ticket_created",
-                    ticket_id: ticket.id,
-                    message: "new ticket created #{ticket.ticket_number}"}
+                upload_result =
+                  consume_uploaded_entries(
+                    socket,
+                    :attachments,
+                    fn %{path: path}, entry ->
 
-                notification_result = Helpdesk.insert_notifications(notif_data, technician_id)
-
-                case notification_result do
-                  {:ok, notif_ticket} ->
-
-                    # PubSub ticket create notification to page technician
-                    Phoenix.PubSub.broadcast(HelpdeskPtik.PubSub,
-                      HelperTask.notifications_technician(technician_id), {:notifications, notif_ticket})
-
-                  {:error, changeset} ->
-                    IO.inspect(changeset, label: "Gagal menyimpan notifikasi")
-                end
-
-                # new ticket query broadcast to page technician
-                new_ticket = Helpdesk.list_ticket_technician(ticket.id)
-                # PubSub interface ke page technician
-                Phoenix.PubSub.broadcast(HelpdeskPtik.PubSub,
-                  "technician:#{technician_id}", {:ticket_created, new_ticket})
-
-
-                entries = socket.assigns.uploads.photo.entries
-
-                if Enum.any?(entries, & &1.done?) do
-                  consume_uploaded_entries(socket, :photo, fn %{path: path}, entry ->
                       extension = Path.extname(entry.client_name)
                       filename = "#{Ecto.UUID.generate()}#{extension}"
-                      object_key = "tickets/#{ticket.id}/#{filename}"
 
-                      # debugging output
-                      IO.inspect(path, label: "=== FILE PATH ===")
-                      IO.inspect(entry.client_name, label: "=== FILE NAME ===")
-                      IO.inspect(object_key, label: "=== OBJECT KEY ===")
+                      object_key =
+                        "tickets/#{ticket.id}/attachment/#{filename}"
 
                       case Minio.upload(path, object_key) do
-                        {:ok, response} ->
-                          IO.inspect(response, label: "=== MINIO SUCCESS ===")
+                        {:ok, _response} ->
 
-                          case Helpdesk.update_ticket(ticket, %{
-                                photo_key: object_key
-                              }) do
-                            {:ok, _ticket} ->
-                              {:ok, object_key}
+                          attachment_params = %{
+                            filename: entry.client_name,
+                            object_key: object_key,
+                            mine_type: entry.client_type,
+                            size: entry.client_size
+                          }
+
+                          case Helpdesk.insert_attachment(
+                                ticket.id,
+                                attachment_params
+                              ) do
+                            {:ok, attachment} ->
+                              {:ok, attachment}
 
                             {:error, changeset} ->
+                              IO.inspect(
+                                changeset,
+                                label: "GAGAL MENYIMPAN METADATA ATTACHMENT"
+                              )
+
                               {:postpone, changeset}
                           end
 
                         {:error, reason} ->
+                          IO.inspect(reason, label: "GAGAL UPLOAD KE MINIO"
+                          )
+
                           {:postpone, reason}
                       end
-                    end)
+                    end
+                  )
+
+                Mailer.deliver(Email.ticket_created(ticket))
+
+                notif_data = %{
+                  type: "ticket_created",
+                  ticket_id: ticket.id,
+                  message: "New ticket created #{ticket.ticket_number}"
+                }
+
+                case Helpdesk.insert_notifications(
+                      notif_data,
+                      technician_id
+                    ) do
+                  {:ok, notif_ticket} ->
+                    Phoenix.PubSub.broadcast(
+                      HelpdeskPtik.PubSub,
+                      HelperTask.notifications_technician(technician_id),
+                      {:notifications, notif_ticket}
+                    )
+
+                  {:error, changeset} ->
+                    IO.inspect(
+                      changeset,
+                      label: "GAGAL MENYIMPAN NOTIFIKASI"
+                    )
                 end
 
-              {:noreply, socket
-                  |> put_flash(:info, "Ticket created successfully!")
-              }
+
+                new_ticket = Helpdesk.list_ticket_technician(ticket.id)
+
+                Phoenix.PubSub.broadcast(
+                  HelpdeskPtik.PubSub,
+                  "technician:#{technician_id}",
+                  {:ticket_created, new_ticket}
+                )
+
+                {:noreply,
+                socket
+                |> assign(:selected_user, nil)
+                |> assign(:search_user, "")
+                |> assign(:search_results, [])
+                |> assign(:form_params, %{})
+                |> put_flash(:info, "Ticket berhasil dibuat!")}
 
               {:error, changeset} ->
-                IO.inspect(changeset.errors, label: "TICKET VALIDATION ERRORS")
-                IO.inspect(changeset.changes, label: "TICKET CHANGES")
-                IO.inspect(changeset.data, label: "TICKET DATA")
-
                 {:noreply,
                 socket
                 |> assign(:form, to_form(changeset))
                 |> put_flash(:error, "Gagal membuat ticket. Periksa masukan.")}
-          end
-      end
+            end
+        end
     end
+  end
+
 
     @impl true
     def handle_event("notification-button", _, socket) do
@@ -257,7 +363,7 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.CreateNewTicket do
 
   @impl true
   def handle_event("cancel-upload", %{"ref" => ref}, socket) do
-    {:noreply, cancel_upload(socket, :photo, ref)}
+    {:noreply, cancel_upload(socket, :attachments, ref)}
   end
 
   @impl true
@@ -347,42 +453,79 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.CreateNewTicket do
                             </div>
                           </div>
                           <div class="flex gap-2">
-                            <form phx-change="search-user">
                             <div class="relative flex-1 w-full min-w-0">
                               <.icon
-                                  name="hero-magnifying-glass"
-                                  class="pointer-events-none absolute left-3 top-1/2
-                                        size-4 -translate-y-1/2 text-gray-400"
-                                />
-                                <input
-                                  type="text"
-                                  name="search_user"
-                                  value={@search_user}
-                                  class="h-8 w-full rounded-md
-                                        border border-gray-200
-                                        bg-white px-9 text-xs
-                                      text-gray-700 outline-none
-                                        placeholder:text-gray-400
-                                        focus:border-blue-500 dark:bg-gray-950 dark:text-gray-400
-                                        focus:ring-2 focus:ring-blue-500/20"
-                                  placeholder="Masukkan NIM atau email pengguna.."
-                                  autocomplete="off"
-                                />
-                                <%= if @search_user != "" do %>
-                                  <button type="button" phx-click="clear-search-user" class="absolute size-4 h-full right-3
-                                  px-1 border-gray-300 text-gray-400 hover:cursor-pointer">
-                                    <.icon name="hero-x-mark" />
+                                name="hero-magnifying-glass"
+                                class="pointer-events-none absolute left-3 top-1/2
+                                      size-4 -translate-y-1/2 text-gray-400"
+                              />
+
+                              <input
+                                type="text"
+                                name="search_user"
+                                value={@search_user}
+                                phx-keyup="search-user"
+                                phx-debounce="400"
+                                class="h-8 w-full rounded-lg border border-gray-200
+                                      bg-white px-9 text-xs text-gray-700 outline-none
+                                      placeholder:text-gray-400 focus:border-blue-500
+                                      dark:bg-gray-800 dark:text-white dark:border-gray-700
+                                      focus:ring-2 focus:ring-blue-500/20"
+                                placeholder="Masukkan NIM atau email pengguna..."
+                                autocomplete="off"
+                              />
+
+                              <%= if @search_user != "" do %>
+                                <button
+                                  type="button"
+                                  phx-click="clear-selected-user"
+                                  class="absolute right-3 top-1/2 -translate-y-1/2
+                                        text-gray-400 hover:text-gray-600"
+                                >
+                                  <.icon name="hero-x-mark" class="size-4" />
+                                </button>
+                              <% end %>
+                            </div>
+                            <%= if @search_results != [] do %>
+                              <div class="absolute mt-9 overflow-hidden rounded-lg border
+                                border-gray-200 bg-white shadow-sm min-w-lg dark:bg-gray-800 dark:text-white
+                                dark:border-gray-700 z-10">
+
+                                <%= for user <- @search_results do %>
+                                  <button
+                                    type="button"
+                                    phx-click="select-user"
+                                    phx-value-id={user.id}
+                                    class="flex w-full items-center gap-3 p-3 text-left
+                                    transition hover:bg-blue-50 dark:hover:bg-gray-700"
+                                  >
+                                    <div class="rounded-full size-8 bg-blue-400 text-white
+                                      shadow flex items-end min-w-0 justify-center">
+                                      <.icon name="hero-user-solid" class="size-7" />
+                                    </div>
+
+                                    <div class="min-w-0 flex-1">
+                                      <p class="truncate text-sm font-semibold text-gray-800 dark:text-white">
+                                        {user.name}
+                                      </p>
+
+                                      <p class="truncate text-xs text-gray-500 dark:text-white">
+                                        {user.email}
+                                      </p>
+                                    </div>
+
+                                    <.icon
+                                      name="hero-chevron-right"
+                                      class="size-4 text-gray-400"
+                                    />
                                   </button>
                                 <% end %>
-                            </div>
-                            <button type="submit" class="flex items-center rounded-md bg-blue-600 text-white
-                              text-xs px-3 py-1 gap-1 hover:bg-blue-700">
-                              <.icon name="hero-magnifying-glass" class="size-4" />
-                              <span>Cari</span>
-                            </button>
-                            </form>
+                              </div>
+                            <% end %>
                           </div>
-                          <div class="flex items-center justify-between px-3 py-2 bg-blue-100 rounded-lg
+
+                          <%= if(@selected_user != nil) do %>
+                          <div class="relative flex items-center justify-between px-6 py-2 bg-blue-100 rounded-lg
                             border border-blue-300 flex-col sm:flex-col lg:flex-row gap-2 dark:bg-gray-800 dark:border-gray-400">
                             <div class="flex gap-3">
                               <div class="rounded-full size-8 bg-blue-400 text-white
@@ -391,7 +534,7 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.CreateNewTicket do
                               </div>
 
                               <div class="flex flex-col text-xs">
-                                <span class="font-semibold">Ahmad Fauzan</span>
+                                <span class="font-semibold"><%= @selected_user.name %></span>
                                 <span>NIM. 23041110099 - Mahasiswa Teknik Informatika</span>
                               </div>
                             </div>
@@ -404,7 +547,22 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.CreateNewTicket do
                                 <span>Pengguna Ditemukan</span>
                               </div>
                             </div>
+
+                            <button
+                                  type="button"
+                                  phx-click="clear-selected-user"
+                                  class="absolute right-1 top-3 -translate-y-1/2
+                                        text-gray-400 hover:text-gray-600"
+                                >
+                                  <.icon name="hero-x-mark" class="size-4" />
+                            </button>
                           </div>
+                          <% end %>
+                          <%= if @user_search_error do %>
+                              <p class="mt-2 text-xs text-red-500">
+                                {@user_search_error}
+                              </p>
+                          <% end %>
                         </div>
 
                         <div class="flex flex-col gap-2 mt-3">
@@ -604,26 +762,22 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.CreateNewTicket do
                           </div>
                           <div class="relative w-full min-w-0">
                             <div
-                              id="photo-upload-area"
-                              phx-drop-target={@uploads.photo.ref}
+                              id="attachments-upload-area"
+                              phx-drop-target={@uploads.attachments.ref}
                               class={[
                                 "relative overflow-hidden rounded-xl border-2 border-dashed",
                                 "border-blue-300 bg-blue-50/40 dark:border-blue-800 dark:bg-blue-950/20",
-                                "transition-all duration-200",
-                                "hover:border-blue-500 hover:bg-blue-50 dark:hover:bg-blue-950/40"
+                                "transition-all duration-200"
                               ]}
                             >
+                              <.live_file_input
+                                upload={@uploads.attachments}
+                                class="absolute inset-0 z-20 h-full w-full cursor-pointer opacity-0"
+                              />
 
-                              <%= if @uploads.photo.entries == [] do %>
-
-                                <.live_file_input
-                                  upload={@uploads.photo}
-                                  class="absolute inset-0 z-20 h-full w-full cursor-pointer opacity-0"
-                                />
-
+                              <%= if @uploads.attachments.entries == [] do %>
                                 <div class="pointer-events-none flex flex-col items-center justify-center px-5 py-5 text-center">
-
-                                  <div class="mb-3 flex size-12 items-center justify-center rounded-xl bg-blue-100 text-blue-600 dark:bg-blue-900/50 dark:text-blue-400">
+                                  <div class="mb-3 flex size-12 items-center justify-center rounded-xl bg-blue-100 text-blue-600">
                                     <.icon name="hero-cloud-arrow-up" class="size-6" />
                                   </div>
 
@@ -631,90 +785,62 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.CreateNewTicket do
                                     Klik untuk mengunggah file
                                   </p>
 
-                                  <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                                  <p class="mt-1 text-xs text-gray-500">
                                     atau drag dan drop file di sini
                                   </p>
 
-                                  <div class="mt-3 flex items-center gap-2">
-                                    <span class="rounded-md bg-white px-2 py-1 text-[10px] font-medium text-gray-600 shadow-sm dark:bg-gray-800 dark:text-gray-300">
-                                      JPG
-                                    </span>
-                                    <span class="rounded-md bg-white px-2 py-1 text-[10px] font-medium text-gray-600 shadow-sm dark:bg-gray-800 dark:text-gray-300">
-                                      PNG
-                                    </span>
-                                    <span class="rounded-md bg-white px-2 py-1 text-[10px] font-medium text-gray-600 shadow-sm dark:bg-gray-800 dark:text-gray-300">
-                                      WEBP
-                                    </span>
-                                  </div>
-
                                   <p class="mt-2 text-[11px] text-gray-400">
-                                    Maksimal ukuran file 10 MB
+                                    JPG, PNG, PDF, DOC, DOCX — Maksimal 10 MB
                                   </p>
-
                                 </div>
-
                               <% else %>
-
                                 <div class="space-y-3 p-4">
-
-                                  <%= for entry <- @uploads.photo.entries do %>
-
+                                  <%= for entry <- @uploads.attachments.entries do %>
                                     <div class="flex items-start gap-3 rounded-lg border border-gray-200 bg-white p-3 dark:border-gray-700 dark:bg-gray-800">
-
-                                      <div class="flex size-10 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-blue-600 dark:bg-blue-900/40 dark:text-blue-400">
-                                        <.icon name="hero-document" class="size-5" />
-                                      </div>
+                                      <.icon name="hero-document" class="size-6 text-blue-600" />
 
                                       <div class="min-w-0 flex-1">
-
-                                        <p class="truncate text-sm font-semibold text-gray-800 dark:text-gray-100">
-                                          <%= entry.client_name %>
+                                        <p class="truncate text-sm font-semibold">
+                                          {entry.client_name}
                                         </p>
 
-                                        <div class="mt-2 flex items-center justify-between">
-                                          <span class="text-xs text-gray-500">
-                                            Mengunggah file...
+                                        <div class="mt-2 flex justify-between text-xs">
+                                          <span>
+                                            {if entry.done?, do: "Upload selesai", else: "Mengunggah file..."}
                                           </span>
-
-                                          <span class="text-xs font-semibold text-blue-600 dark:text-blue-400">
-                                            <%= entry.progress %>%
-                                          </span>
+                                          <span>{entry.progress}%</span>
                                         </div>
 
-                                        <div class="mt-1.5 h-1.5 overflow-hidden rounded-full bg-gray-100 dark:bg-gray-700">
+                                        <div class="mt-1.5 h-1.5 overflow-hidden rounded-full bg-gray-100">
                                           <div
-                                            class="h-full rounded-full bg-blue-600 transition-all duration-300"
+                                            class="h-full rounded-full bg-blue-600 transition-all"
                                             style={"width: #{entry.progress}%"}
-                                          >
-                                          </div>
+                                          />
                                         </div>
-
                                       </div>
 
                                       <button
                                         type="button"
                                         phx-click="cancel-upload"
                                         phx-value-ref={entry.ref}
-                                        class="flex size-8 shrink-0 items-center justify-center rounded-lg text-gray-400 transition hover:bg-red-50 hover:text-red-500 dark:hover:bg-red-950"
-                                        title="Hapus file"
+                                        class="text-gray-400 hover:text-red-500 z-50"
                                       >
                                         <.icon name="hero-x-mark" class="size-5" />
                                       </button>
-
                                     </div>
                                   <% end %>
                                 </div>
                               <% end %>
                             </div>
 
-                            <%= for err <- upload_errors(@uploads.photo) do %>
+                            <%= for err <- upload_errors(@uploads.attachments) do %>
                               <p class="mt-2 text-xs text-red-500">
                                 <%= HelperTask.error_to_string(err) %>
                               </p>
                             <% end %>
 
-                            <%= for entry <- @uploads.photo.entries do %>
-                              <%= for err <- upload_errors(@uploads.photo, entry) do %>
+                            <%= for entry <- @uploads.attachments.entries do %>
+                              <%= for err <- upload_errors(@uploads.attachments, entry) do %>
                                 <p class="mt-2 text-xs text-red-500">
                                   <%= HelperTask.error_to_string(err) %>
                                 </p>

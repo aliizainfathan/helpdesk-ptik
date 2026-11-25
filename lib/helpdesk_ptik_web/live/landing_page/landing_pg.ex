@@ -729,11 +729,7 @@ defmodule HelpdeskPtikWeb.Live.LandingPage.LandingPg do
                   aria-label="YouTube"
                   class="flex items-center justify-center text-gray-500 hover:text-red-600 transition-colors"
                 >
-                  <iconify-icon
-                    icon="simple-icons:youtube"
-                    width="24"
-                    height="24"
-                  ></iconify-icon>
+                  streamline-flex-color:customer-support-7-flat
                 </a>
 
                 <a

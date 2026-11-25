@@ -23,7 +23,7 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Dashboard do
                 :error,
                 "Silakan login terlebih dahulu."
               )
-              |> Phoenix.LiveView.redirect(to: ~p"/users/log_in")
+              |> Phoenix.LiveView.redirect(to: ~p"/users/log-in")
             }
           true ->
             case current_user.role do
@@ -94,7 +94,7 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Dashboard do
         |> assign(:current_path, URI.parse(uri).path)}
   end
 
-   @impl true
+  @impl true
   def handle_event("toggle-sidebar", _params, socket) do
     {:noreply,
       update(socket, :sidebar_collapsed, fn collapsed ->
