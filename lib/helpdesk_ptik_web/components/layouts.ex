@@ -1425,7 +1425,7 @@ defmodule HelpdeskPtikWeb.Layouts do
               <p class="text-xs sm:text-sm text-gray-500 dark:text-gray-400 whitespace-nowrap">
                 Showing
                 <span class="font-semibold text-gray-800 dark:text-white">
-                  <%= if @count_activity == 0 do %>
+                  <%= if @count_ticket == 0 do %>
                     0
                   <% else %>
                     <%= (@page - 1) * @per_page + 1 %>-<%= min(@per_page * @page, @count_activity) %>
@@ -3241,6 +3241,267 @@ def modal_reject_mentoring(assigns) do
           </div>
         </div>
       <% end %>
+    """
+  end
+
+  def modal_all_ticket(assigns) do
+    ~H"""
+      <%= if @show_modal_all_ticket do %>
+
+      <div class="fixed inset-0 z-50 flex items-center justify-center
+                  bg-gray-950/40 backdrop-blur-[2px]
+                  p-3 sm:p-5 lg:p-8">
+
+        <div class="relative flex w-full max-w-2xl flex-col
+                    min-h-[calc(100dvh-9rem)] sm:min-h-[85vh]
+                    overflow-hidden rounded-2xl justify-between
+                    bg-white shadow-2xl dark:bg-gray-900
+                    border border-gray-100 dark:border-blue-900">
+          <div class="w-full">
+            <div class="flex shrink-0 items-center justify-between
+                        border-b border-gray-100 dark:border-blue-900
+                        px-4 py-4 sm:px-6 sm:py-5 lg:px-8">
+
+              <div class="flex min-w-0 items-center gap-3">
+                <div class="flex size-10 shrink-0 items-center justify-center
+                            rounded-xl bg-blue-600 text-blue-50">
+                  <.icon name="hero-ticket-solid"
+                        class="size-8" />
+                </div>
+
+                <div class="min-w-0">
+                  <h2 class="text-base font-bold text-gray-900 sm:text-lg dark:text-white">
+                    Semua Ticket Anda
+                  </h2>
+                  <p class="mt-0.5 text-xs text-gray-500 sm:text-sm dark:text-gray-400">
+                    Daftar semua ticket anda.
+                  </p>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                phx-click="close-modal-all-ticket"
+                class="ml-3 flex size-9 shrink-0 items-center justify-center
+                      rounded-lg text-gray-400 transition
+                      hover:bg-gray-100 hover:text-gray-700"
+              >
+                <.icon name="hero-x-mark" class="size-5" />
+              </button>
+            </div>
+
+            <!-- Content -->
+
+            <div class="flex flex-col divide-y divide-gray-100">
+              <%= for ticket <- @user_ticket do %>
+
+                <div
+                  class="group flex items-center gap-3 py-3 px-5 hover:bg-blue-50/40 transition rounded-lg cursor-pointer"
+                  phx-click="show-ticket-detail"
+                  phx-value-id={ticket.id}
+                >
+
+                  <div class="size-11 shrink-0 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
+
+                    <%= case ticket.category_name do %>
+                      <% "Hardware" -> %>
+                        <iconify-icon icon="tabler:device-desktop" class="text-xl"></iconify-icon>
+
+                      <% "Software" -> %>
+                        <.icon name="hero-computer-desktop" class="size-5"/>
+
+                      <% "Network" -> %>
+                        <iconify-icon icon="tabler:wifi" class="text-xl"></iconify-icon>
+
+                      <% "SIAKAD" -> %>
+                        <.icon name="hero-document-chart-bar" class="size-5"/>
+
+                      <% _ -> %>
+                        <.icon name="hero-user-circle" class="size-5"/>
+                    <% end %>
+
+                  </div>
+
+                  <div class="flex flex-col flex-1 min-w-0 gap-0.5">
+
+                    <span class="text-[11px] text-blue-600 font-medium">
+                      {ticket.ticket_number}
+                    </span>
+
+                    <span class="text-xs font-semibold text-gray-800 truncate group-hover:text-blue-600 transition">
+                      {ticket.title}
+                    </span>
+
+                  </div>
+
+                  <div class="hidden sm:block min-w-22.5">
+                    <span class="inline-flex items-center rounded-full bg-blue-50 text-blue-700 px-2.5 py-1 text-[10px] font-medium">
+                      {ticket.category_name}
+                    </span>
+                  </div>
+
+                  <div class="hidden md:block min-w-18.5 text-center">
+                    <span class={[
+                      "inline-flex items-center justify-center rounded-full px-2.5 py-1 text-[10px] font-semibold",
+                      Style.color_priority(ticket.priority)
+                    ]}>
+                      <%= case ticket.priority do %>
+                        <% "high" -> %> Tinggi
+                        <% "medium" -> %> Sedang
+                        <% "low" -> %> Rendah
+                        <% "urgent" -> %> Penting
+
+                        <% _ -> %> -
+                      <% end %>
+                    </span>
+                  </div>
+
+                  <div class="hidden sm:block min-w-23.5">
+                    <span class={[
+                      "inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-semibold",
+                        Style.color_status(ticket.status)
+                    ]}>
+                      <.icon
+                        name={Style.icon_status(ticket.status)
+                        }
+                        class="size-3"
+                      />
+
+                      <%= case ticket.status do %>
+                        <% "open" -> %> Open
+                        <% "on_progress" -> %> Diproses
+                        <% "done" -> %> Selesai
+                        <% _ -> %> -
+                      <% end %>
+                    </span>
+                  </div>
+
+                  <% {tanggal, jam} = HelperTask.convert_utc_datetime(ticket.inserted_at) %>
+                  <div class="hidden lg:flex flex-col min-w-18.5 text-right">
+                    <span class="text-[10px] font-medium text-gray-600">
+                      <%= tanggal %>
+                    </span>
+                    <span class="text-[10px] text-gray-400">
+                      <%= jam %> WIB
+                    </span>
+                  </div>
+
+                  <.icon
+                    name="hero-chevron-right"
+                    class="size-4 shrink-0 text-gray-300 group-hover:text-blue-500 transition"
+                  />
+
+                </div>
+              <% end %>
+
+              <%= if Enum.empty?(@user_ticket) do %>
+                <div class="flex flex-col items-center justify-center py-10 gap-2">
+                  <div class="size-12 rounded-full bg-gray-50 flex items-center justify-center">
+                    <.icon name="hero-ticket" class="size-6 text-gray-300"/>
+                  </div>
+                  <span class="text-xs font-semibold text-gray-600">
+                    Belum ada tiket
+                  </span>
+                  <span class="text-[11px] text-gray-400">
+                    Tiket yang Anda buat akan muncul di sini.
+                  </span>
+                </div>
+              <% end %>
+
+            </div>
+          </div>
+
+          <!-- Footer -->
+          <div class="flex shrink-0 items-center justify-end
+            border-t border-gray-100 dark:bg-gray-900 dark:border-blue-900
+            bg-white px-4 py-3 sm:px-6 sm:py-4 lg:px-8">
+            <div class="flex w-full flex-col gap-3
+            bg-white p-4 items-start lg:items-center lg:flex-row lg:justify-between dark:bg-gray-900">
+
+              <!-- Showing Information -->
+              <p class="text-xs sm:text-sm text-gray-500 dark:text-gray-400 whitespace-nowrap">
+                Showing
+                <span class="font-semibold text-gray-800 dark:text-white">
+                  <%= if @count_ticket == 0 do %>
+                    0
+                  <% else %>
+                    <%= (@page - 1) * @per_page + 1 %>-<%= min(@per_page * @page, @count_ticket) %>
+                  <% end %>
+                </span>
+                of
+                <span class="font-semibold text-gray-800 dark:text-white">
+                  <%= @count_ticket %>
+                </span>
+                aktivitas
+              </p>
+
+              <div class="flex items-center gap-1.5">
+
+                <button
+                  type="button"
+                  phx-click="change-page"
+                  phx-value-page={@page - 1}
+                  disabled={@page == 1}
+                  class="flex size-8 items-center justify-center rounded-lg
+                        border border-gray-200 text-gray-500
+                        hover:bg-gray-100 disabled:cursor-not-allowed
+                        disabled:opacity-40 dark:border-gray-700
+                        dark:text-gray-400 dark:hover:bg-gray-800"
+                >
+                  <.icon name="hero-chevron-left" class="size-4"/>
+                </button>
+
+                <%= for page <- HelperTask.pagination_pages(@page, @count_pages) do %>
+                  <button
+                    type="button"
+                    phx-click="change-page"
+                    phx-value-page={page}
+                    class={[
+                      "flex size-8 items-center justify-center rounded-lg",
+                      "border text-xs font-medium transition",
+                      if(page == @page,
+                        do: "border-blue-600 bg-blue-600 text-white",
+                        else: "border-gray-200 bg-white text-gray-600 hover:bg-gray-100 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-400 dark:hover:bg-gray-800"
+                      )
+                    ]}
+                  >
+                    <%= page %>
+                  </button>
+                <% end %>
+
+                <button
+                  type="button"
+                  phx-click="change-page"
+                  phx-value-page={@page + 1}
+                  disabled={@page >= @count_pages or @count_pages == 0}
+                  class="flex size-8 items-center justify-center rounded-lg
+                        border border-gray-200 text-gray-500
+                        hover:bg-gray-100 disabled:cursor-not-allowed
+                        disabled:opacity-40 dark:border-gray-700
+                        dark:text-gray-400 dark:hover:bg-gray-800"
+                >
+                  <.icon name="hero-chevron-right" class="size-4"/>
+                </button>
+
+              </div>
+            </div>
+
+
+            <button
+              type="button"
+              phx-click="close-modal-all-ticket"
+              class="rounded-xl bg-blue-600 px-5 py-2.5
+                    text-sm font-semibold text-white
+                    transition hover:bg-blue-700
+                    focus:outline-none focus:ring-4 focus:ring-blue-100"
+            >
+              Tutup
+            </button>
+          </div>
+
+        </div>
+      </div>
+    <% end %>
     """
   end
 

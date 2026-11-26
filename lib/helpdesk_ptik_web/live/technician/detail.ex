@@ -85,7 +85,6 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Detail do
               |> assign(:ticket_attachments, Helpdesk.get_attachment_by_id(id))
               |> assign(:ticket_sessions, Helpdesk.get_ticket_sessions_by_id(id))
               |> assign(:current_ticket_session, Helpdesk.get_session_ticket_new(id))
-              |> assign(:history_update_status_ticket, Helpdesk.get_history_status_ticket(id))
               |> assign(:technician, Helpdesk.get_technician_by_ticket_id(id))
               |> assign(:show_modal_delete_attachment, false)
               |> assign(:attachment_data, nil)
@@ -217,13 +216,11 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Detail do
         # read new data ticket
         updated_ticket = Helpdesk.get_ticket_for_technician(ticket_id, socket.assigns.current_user.id)
         activities = Helpdesk.history_ticket(ticket_id)
-        history_status_ticket = Helpdesk.get_history_status_ticket(ticket_id)
 
         {:noreply,
         socket
         |> assign(:ticket, updated_ticket)
         |> assign(:history_ticket, activities)
-        |> assign(:history_update_status_ticket, history_status_ticket)
         |> put_flash(:info, "Status ticket berhasil diubah!")}
 
       {:error, changeset} ->

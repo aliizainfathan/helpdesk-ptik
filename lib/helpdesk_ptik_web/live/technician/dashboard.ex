@@ -800,7 +800,6 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Dashboard do
                     <%= for {activity, index} <- Enum.with_index(@recent_activities) do %>
                       <div class="flex gap-3 relative pb-5 last:pb-0">
 
-                        <%!-- Timeline Icon --%>
                         <div class="flex flex-col items-center shrink-0">
                           <div class={[
                             "size-9 rounded-full flex items-center justify-center",
@@ -838,21 +837,19 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Dashboard do
                       </div>
                     <% end %>
                   <% else %>
-
-                    <%!-- Empty State --%>
-                    <div class="flex flex-col items-center justify-center py-10 text-center">
-                      <div class="size-12 rounded-2xl bg-blue-50 flex items-center justify-center mb-3">
-                        <.icon name="hero-clock" class="size-6 text-blue-400" />
-                      </div>
-
-                      <p class="text-sm font-semibold text-gray-700">
-                        Belum Ada Aktivitas
-                      </p>
-
-                      <p class="text-xs text-gray-400 mt-1 max-w-55">
-                        Aktivitas penanganan ticket akan muncul di sini.
-                      </p>
+                  <div class="flex flex-col items-center justify-center py-10 text-center">
+                    <div class="size-12 rounded-2xl bg-blue-50 flex items-center justify-center mb-3">
+                      <.icon name="hero-clock" class="size-6 text-blue-400" />
                     </div>
+
+                    <p class="text-sm font-semibold text-gray-700">
+                      Belum Ada Aktivitas
+                    </p>
+
+                    <p class="text-xs text-gray-400 mt-1 max-w-55">
+                      Aktivitas penanganan ticket akan muncul di sini.
+                    </p>
+                  </div>
                   <% end %>
                 </div>
               </div>

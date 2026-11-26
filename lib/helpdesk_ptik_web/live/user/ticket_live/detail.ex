@@ -84,7 +84,6 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Detail do
               |> assign(:ticket_attachments, Helpdesk.get_attachment_by_id(id))
               |> assign(:ticket_sessions, Helpdesk.get_ticket_sessions_by_id(id))
               |> assign(:current_ticket_session, Helpdesk.get_session_ticket_new(id))
-              |> assign(:history_update_status_ticket, Helpdesk.get_history_status_ticket(id))
               |> assign(:technician, Helpdesk.get_technician_by_ticket_id(id))
               |> assign(:show_modal_delete_attachment, false)
               |> assign(:attachment_data, nil)

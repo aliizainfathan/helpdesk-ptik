@@ -15,11 +15,46 @@ defmodule HelpdeskPtik.Helpdesk do
   alias HelpdeskPtik.User
   alias HelpdeskPtik.Helpdesk.TicketMessage
   alias HelpdeskPtik.Helpdesk.NotificationTicket
-  alias HelpdeskPtik.Helpdesk.TicketMessage
   alias HelpdeskPtik.Helpdesk.TicketAttachment
   alias HelpdeskPtik.Helpdesk.TicketSession
   alias HelpdeskPtik.Helpdesk.TicketFeedback
 
+
+  def get_ticket_new(user_id) do
+    from(t in Ticket,
+    join: c in Category,
+    on: c.id == t.category_id,
+    join: u in User,
+    on: u.id == t.user_id,
+    join: tech in User,
+    on: tech.id == t.technician_id,
+    limit: 3,
+    order_by: [desc: t.inserted_at],
+    where:
+        t.user_id == ^user_id,
+    select: %{
+      id: t.id,
+      ticket_number: t.ticket_number,
+      title: t.title,
+      description: t.description,
+      status: t.status,
+      priority: t.priority,
+      category_name: c.name,
+      role_user: u.role,
+      name_user: u.name,
+      technician_id: t.technician_id,
+      user_id: t.user_id,
+      created_at: t.inserted_at,
+      category_id: t.category_id,
+      inserted_at: t.inserted_at,
+      updated_at: t.updated_at,
+      name_technician: tech.name,
+      email_user: u.email,
+      resolution_summary: t.resolution_summary
+    }
+  )
+  |> Repo.all()
+  end
   def list_tickets_user(user_id) do
     from(t in Ticket,
       join: c in Category,
@@ -677,8 +712,6 @@ end
     |> Repo.one()
   end
 
-  def get_all_users, do: Repo.all(User)
-
   def get_all_ticket_and_user do
     from(t in Ticket,
     join: c in Category,
@@ -808,19 +841,69 @@ end
     |> Repo.one()
   end
 
-  def get_history_status_ticket(ticket_id) do
-    from(th in TicketHistory,
-      where: th.ticket_id == ^ticket_id and ilike(th.description, "%update status ticket%"),
-      order_by: [asc: th.inserted_at],
-      select: %{
-        action: th.action,
-        title: th.title,
-        ticket_id: th.ticket_id,
-        user_id: th.user_id,
-        inserted_at: th.inserted_at,
-        description: th.description
-      }
-    )
+  def get_session_ticket_user(user_id) do
+    from(ts in TicketSession,
+    join: u in User,
+    on: ts.created_by_id == u.id,
+    join: technician in User,
+    on: ts.technician_id == technician.id,
+    join: t in Ticket,
+    on:  ts.ticket_id == t.id,
+    order_by: [desc: ts.inserted_at],
+    where: u.id == ^user_id and ts.status == "scheduled",
+    select: %{
+      id: ts.id,
+      ticket_id: ts.ticket_id,
+      ticket_number: t.ticket_number,
+      technician_id: ts.technician_id,
+      created_by_id: ts.created_by_id,
+      name_technician: technician.name,
+      name_created: u.name,
+      scheduled_at: ts.scheduled_at,
+      method: ts.method,
+      location: ts.location,
+      meeting_url: ts.meeting_url,
+      status: ts.status,
+      notes: ts.notes,
+      goals: ts.goals,
+      started_at: ts.started_at,
+      ended_at: ts.ended_at,
+      inserted_at: ts.inserted_at,
+      updated_at: ts.updated_at,
+    })
+    |> Repo.one()
+  end
+
+  def get_all_session_ticket_user(user_id) do
+    from(ts in TicketSession,
+    join: u in User,
+    on: ts.created_by_id == u.id,
+    join: technician in User,
+    on: ts.technician_id == technician.id,
+    join: t in Ticket,
+    on:  ts.ticket_id == t.id,
+    order_by: [desc: ts.inserted_at],
+    where: u.id == ^user_id and ts.status == "scheduled" or ts.status == "resolved",
+    select: %{
+      id: ts.id,
+      ticket_id: ts.ticket_id,
+      ticket_number: t.ticket_number,
+      technician_id: ts.technician_id,
+      created_by_id: ts.created_by_id,
+      name_technician: technician.name,
+      name_created: u.name,
+      scheduled_at: ts.scheduled_at,
+      method: ts.method,
+      location: ts.location,
+      meeting_url: ts.meeting_url,
+      status: ts.status,
+      notes: ts.notes,
+      goals: ts.goals,
+      started_at: ts.started_at,
+      ended_at: ts.ended_at,
+      inserted_at: ts.inserted_at,
+      updated_at: ts.updated_at,
+    })
     |> Repo.all()
   end
 
@@ -1185,5 +1268,107 @@ def get_technician_rating_distribution(technician_id, period \\ 30) do
       String.contains?(String.downcase(user.email), search
       )
     end)
+  end
+
+  def get_ticket_monthly_comparison(user_id, status) do
+    today =
+      DateTime.utc_now()
+      |> DateTime.add(7 * 3600, :second)
+      |> DateTime.to_date()
+
+    current_month =
+      Date.new!(today.year, today.month, 1)
+
+    previous_month_date =
+      Date.add(current_month, -1)
+
+    previous_month =
+      Date.new!(
+        previous_month_date.year,
+        previous_month_date.month,
+        1
+      )
+
+    next_month =
+      Date.add(Date.end_of_month(current_month), 1)
+
+    current_count =
+      count_ticket_by_period(
+        user_id,
+        current_month,
+        next_month,
+        status
+      )
+
+    previous_count =
+      count_ticket_by_period(
+        user_id,
+        previous_month,
+        current_month,
+        status
+      )
+
+    difference = current_count - previous_count
+
+    %{
+      current: current_count,
+      previous: previous_count,
+      difference: difference,
+      trend:
+        cond do
+          difference > 0 -> :up
+          difference < 0 -> :down
+          true -> :neutral
+        end
+      }
+  end
+
+  defp count_ticket_by_period(user_id, start_date, end_date, status) do
+    start_at = convert_wib_to_utc(start_date)
+    end_at = convert_wib_to_utc(end_date)
+
+    if status == "" do
+      Ticket
+        |> where([t], t.user_id == ^user_id)
+        |> where(
+          [t],
+          t.inserted_at >= ^start_at and
+          t.inserted_at < ^end_at
+        )
+        |> Repo.aggregate(:count, :id)
+    else
+      Ticket
+        |> where([t], t.user_id == ^user_id)
+        |> where([t], t.status == ^status)
+        |> where(
+          [t],
+          t.inserted_at >= ^start_at and
+          t.inserted_at < ^end_at
+        )
+        |> Repo.aggregate(:count, :id)
+
+    end
+
+
+  end
+
+  defp convert_wib_to_utc(date) do
+    date
+    |> NaiveDateTime.new!(~T[00:00:00])
+    |> DateTime.from_naive!(
+      "Etc/UTC",
+      Calendar.UTCOnlyTimeZoneDatabase
+    )
+    |> DateTime.add(-7 * 3600, :second)
+  end
+
+  def get_message_unread(user_id) do
+    from(tm in TicketMessage,
+      join: t in Ticket,
+      on: t.id == tm.ticket_id,
+      where: t.user_id == ^user_id and tm.user_id != ^user_id and is_nil(tm.read_at),
+      select: tm
+    )
+    |> Repo.all()
   end
 end
