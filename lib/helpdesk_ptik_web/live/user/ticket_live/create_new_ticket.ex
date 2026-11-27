@@ -1,5 +1,6 @@
 defmodule HelpdeskPtikWeb.Live.User.TicketLive.CreateNewTicket do
   use HelpdeskPtikWeb, :live_view
+
   alias HelpdeskPtik.Helpdesk
   alias HelpdeskPtik.Accounts
   alias HelpdeskPtikWeb.Layouts
@@ -18,15 +19,14 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.CreateNewTicket do
           end
         end
 
-      if connected?(socket) do
-          Phoenix.PubSub.subscribe(
-            HelpdeskPtik.PubSub,
-            "notifications:user:#{current_user.id}"
-          )
-       end
+      notification_user = Helpdesk.get_notifications_by_user(current_user.id)
+      all_notifications_user = Helpdesk.get_all_notification_by_user(current_user.id)
 
-       notification_user = Helpdesk.get_notifications_by_user(current_user.id)
-       all_notifications_user = Helpdesk.get_all_notification_by_user(current_user.id)
+       # subscribe pubsub notifications
+      if connected?(socket) do
+          Phoenix.PubSub.subscribe(HelpdeskPtik.PubSub, "notifications:user:#{current_user.id}")
+      end
+
       {:ok,
       socket
       |> assign(:current_user, current_user)
@@ -37,12 +37,35 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.CreateNewTicket do
       |> assign(:show_all_notifications, false)
       |> assign(:show_modal_delete, false)
       |> assign(:delete_notification_id, nil)
-      |> allow_upload(:photo,
-       accept: ~w(.jpg .jpeg .png .webp),
-       max_entries: 1,
-       max_file_size: 10_000_000
+      |> assign(:sidebar_collapsed, false)
+      |> assign(:mobile_sidebar_open, false)
+      |> allow_upload(:attachments,
+        accept: ~w(.jpg .jpeg .png .pdf .doc .docx),
+        max_entries: 5,
+        max_file_size: 10_000_000,
+        auto_upload: true
      )}
     end
+
+  @impl true
+  def handle_event("toggle-sidebar", _params, socket) do
+    {:noreply,
+      update(socket, :sidebar_collapsed, fn collapsed ->
+        not collapsed
+      end)
+    }
+  end
+
+   @impl true
+  def handle_event("toggle-mobile-sidebar", _params, socket) do
+  {:noreply,
+   update(socket, :mobile_sidebar_open, &(!&1))}
+  end
+
+  @impl true
+  def handle_event("close-mobile-sidebar", _params, socket) do
+    {:noreply, assign(socket, :mobile_sidebar_open, false)}
+  end
 
     # event validate form
     @impl true
@@ -53,115 +76,153 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.CreateNewTicket do
     end
 
     # event create ticket
-    @impl true
-    def handle_event("create_ticket", params, socket) do
 
-      # get user_id to params
-      user_id = socket.assigns.current_user.id
+  @impl true
+  def handle_event("create_ticket", params, socket) do
+    entries = socket.assigns.uploads.attachments.entries
 
-      # get technician_id to params
-      all_technician_id = Helpdesk.get_technicians_by_category(params["category_id"])
-      case all_technician_id do
-        [] -> {:noreply,
-                socket
-                  |> put_flash(:error, "Belum ada teknisi dalam kategori yang dipilih.")
-              }
-        technician ->
-          technician_id = Enum.random(technician).technician_id
-          # insert user_id and technician_id to params
-          params =
-            params
-            |> Map.put("user_id", user_id)
-            |> Map.put("technician_id", technician_id)
-          case Helpdesk.create_ticket(params) do
-            {:ok, ticket} ->
-              # notif email ke users
-              Mailer.deliver(Email.ticket_created(ticket))
+    cond do
+      Enum.any?(entries, fn entry -> not entry.done? end) ->
+        {:noreply,
+        socket
+        |> put_flash(:error, "Mohon tunggu sampai seluruh file selesai diunggah.")}
 
-              notif_data = %{
-                  type: "ticket_created",
-                  ticket_id: ticket.id,
-                  message: "new ticket created #{ticket.ticket_number}"}
+      true ->
+        user_id = socket.assigns.current_user.id
 
-              notification_result = Helpdesk.insert_notifications(notif_data, technician_id)
+        all_technician_id =
+          Helpdesk.get_technicians_by_category(params["category_id"])
 
-              case notification_result do
-                {:ok, notif_ticket} ->
+        case all_technician_id do
+          [] ->
+            {:noreply,
+            socket
+            |> put_flash(:error, "Belum ada teknisi dalam kategori yang dipilih.")}
 
-                  # PubSub ticket create notification to page technician
-                  Phoenix.PubSub.broadcast(HelpdeskPtik.PubSub,
-                    HelperTask.notifications_technician(technician_id), {:notifications, notif_ticket})
+          technicians ->
+            technician_id = Enum.random(technicians).technician_id
 
-                {:error, changeset} ->
-                  IO.inspect(changeset, label: "Gagal menyimpan notifikasi")
-              end
+            ticket_params =
+              params
+              |> Map.put("user_id", user_id)
+              |> Map.put("technician_id", technician_id)
 
-              # new ticket query broadcast to page technician
-              new_ticket = Helpdesk.list_ticket_technician(ticket.id)
-              # PubSub interface ke page technician
-              Phoenix.PubSub.broadcast(HelpdeskPtik.PubSub,
-                "technician:#{technician_id}", {:ticket_created, new_ticket})
+            case Helpdesk.create_ticket(ticket_params) do
+              {:ok, ticket} ->
 
+                  consume_uploaded_entries(
+                    socket,
+                    :attachments,
+                    fn %{path: path}, entry ->
 
-              entries = socket.assigns.uploads.photo.entries
+                      extension = Path.extname(entry.client_name)
+                      filename = "#{Ecto.UUID.generate()}#{extension}"
 
-              if Enum.any?(entries, & &1.done?) do
-                consume_uploaded_entries(socket, :photo, fn %{path: path}, entry ->
-                    extension = Path.extname(entry.client_name)
-                    filename = "#{Ecto.UUID.generate()}#{extension}"
-                    object_key = "tickets/#{ticket.id}/#{filename}"
+                      object_key =
+                        "tickets/#{ticket.id}/attachment/#{filename}"
 
-                    # debugging output
-                    IO.inspect(path, label: "=== FILE PATH ===")
-                    IO.inspect(entry.client_name, label: "=== FILE NAME ===")
-                    IO.inspect(object_key, label: "=== OBJECT KEY ===")
+                      case Minio.upload(path, object_key) do
+                        {:ok, _response} ->
 
-                    case Minio.upload(path, object_key) do
-                      {:ok, response} ->
-                        IO.inspect(response, label: "=== MINIO SUCCESS ===")
+                          attachment_params = %{
+                            filename: entry.client_name,
+                            object_key: object_key,
+                            mine_type: entry.client_type,
+                            size: entry.client_size
+                          }
 
-                        case Helpdesk.update_ticket(ticket, %{
-                              photo_key: object_key
-                            }) do
-                          {:ok, _ticket} ->
-                            {:ok, object_key}
+                          case Helpdesk.insert_attachment(
+                                ticket.id,
+                                attachment_params
+                              ) do
+                            {:ok, attachment} ->
+                              {:ok, attachment}
 
-                          {:error, changeset} ->
-                            {:postpone, changeset}
-                        end
+                            {:error, changeset} ->
+                              IO.inspect(
+                                changeset,
+                                label: "GAGAL MENYIMPAN METADATA ATTACHMENT"
+                              )
 
-                      {:error, reason} ->
-                        {:postpone, reason}
+                              {:postpone, changeset}
+                          end
+
+                        {:error, reason} ->
+                          IO.inspect(reason, label: "GAGAL UPLOAD KE MINIO"
+                          )
+
+                          {:postpone, reason}
+                      end
                     end
-                  end)
-              end
+                  )
 
-            {:noreply, socket
-                |> put_flash(:info, "Ticket created successfully!")
-            }
+                Mailer.deliver(Email.ticket_created(ticket))
 
-            {:error, changeset} ->
-              {:noreply, assign(socket, :form, to_form(changeset))}
+                notif_data = %{
+                  type: "Tiket Dibuat",
+                  ticket_id: ticket.id,
+                  message: "Tiket baru berhasil dibuat - #{ticket.ticket_number}"
+                }
+
+                case Helpdesk.insert_notifications(
+                      notif_data,
+                      technician_id
+                    ) do
+                  {:ok, notif_ticket} ->
+                    Phoenix.PubSub.broadcast(
+                      HelpdeskPtik.PubSub,
+                      HelperTask.notifications_technician(technician_id),
+                      {:notifications, notif_ticket}
+                    )
+
+                  {:error, changeset} ->
+                    IO.inspect(
+                      changeset,
+                      label: "GAGAL MENYIMPAN NOTIFIKASI"
+                    )
+                end
+
+
+                new_ticket = Helpdesk.list_ticket_technician(ticket.id)
+
+                Phoenix.PubSub.broadcast(
+                  HelpdeskPtik.PubSub,
+                  "technician:#{technician_id}",
+                  {:ticket_created, new_ticket}
+                )
+
+                {:noreply,
+                socket
+                |> assign(:form_params, %{})
+                |> put_flash(:info, "Ticket berhasil dibuat!")}
+
+              {:error, changeset} ->
+                {:noreply,
+                socket
+                |> assign(:form, to_form(changeset))
+                |> put_flash(:error, "Gagal membuat ticket. Periksa masukan.")}
+            end
         end
     end
   end
 
-  @impl true
-  def handle_event("notification-button", _, socket) do
-    {:noreply,
-      socket
-        |> assign(show_notifications: true)}
-  end
 
-  @impl true
-  def handle_event("close-notifications", _, socket) do
-    {:noreply,
-      socket
-        |> assign(show_notifications: false)
-    }
-  end
+    @impl true
+    def handle_event("notification-button", _, socket) do
+      {:noreply,
+        socket
+          |> assign(show_notifications: true)}
+    end
 
-  @impl true
+    @impl true
+    def handle_event("close-notifications", _, socket) do
+      {:noreply,
+        socket
+          |> assign(show_notifications: false)
+      }
+    end
+
+    @impl true
   def handle_event("read-notification", %{"id" => id, "ticket-id" => ticket_id}, socket) do
     Helpdesk.read_notification(id)
     {:noreply,
@@ -169,7 +230,6 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.CreateNewTicket do
         |> push_navigate(to: ~p"/tickets/#{ticket_id}")
     }
   end
-
 
   @impl true
   def handle_event("all-notifications", _, socket) do
@@ -228,6 +288,21 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.CreateNewTicket do
   end
 
   @impl true
+  def handle_event("cancel-upload", %{"ref" => ref}, socket) do
+    {:noreply, cancel_upload(socket, :attachments, ref)}
+  end
+
+  @impl true
+  def handle_info({:notifications, notifications}, socket) do
+    {:noreply,
+      socket
+      |> update(:notifications, fn notifications_info ->
+        [notifications | notifications_info]
+      end)
+  }
+  end
+
+  @impl true
   def handle_params(_params, uri, socket) do
     {:noreply,
       socket
@@ -237,18 +312,25 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.CreateNewTicket do
     @impl true
     def render(assigns) do
       ~H"""
-        <div class="flex min-h-screen bg-gray-50 text-gray-900 dark:bg-gray-900 dark:text-white font-poppins">
-          <Layouts.sidebar current_user={@current_user} current_path={@current_path} />
-          <div class="flex flex-col flex-1 min-w-0">
+        <div class="flex min-h-screen bg-blue-50/40 text-gray-900 dark:bg-gray-900 dark:text-white font-poppins">
+          <Layouts.sidebar current_user={@current_user} current_path={@current_path}  sidebar_collapsed={@sidebar_collapsed}
+          mobile_sidebar_open={@mobile_sidebar_open}/>
+          <div class={[
+            "flex min-h-screen min-w-0 flex-1 flex-col",
+            "transition-[margin] duration-300 ease-in-out",
+            @sidebar_collapsed && "lg:ml-16",
+            !@sidebar_collapsed && "lg:ml-60"
+          ]}>
             <Layouts.navbar title="Create New Ticket" current_user={@current_user} notifications={@notifications}
-            show_notifications={@show_notifications} show_all_notifications={@show_all_notifications} all_notifications_user={@all_notifications_user} />
+            show_notifications={@show_notifications} show_all_notifications={@show_all_notifications} all_notifications_user={@all_notifications_user}
+            sidebar_collapsed={@sidebar_collapsed} mobile_sidebar_open={@mobile_sidebar_open} />
 
-            <main class="flex-1 p-6 overflow-y-auto">
+           <main class="flex-1 min-w-0 w-full overflow-x-hidden p-4">
 
              <!-- Breadcrumb -->
               <div class="mb-1">
                 <.link
-                  navigate={~p"/tickets"}
+                  navigate={~p"/technician/tickets"}
                   class="text-sm text-gray-500 hover:text-gray-700 dark:text-gray-400"
                 >
                   Tickets
@@ -263,77 +345,111 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.CreateNewTicket do
                   navigate={~p"/tickets/new"}
                   class="text-sm font-semibold text-gray-950 hover:text-gray-700 dark:text-gray-400"
                 >
-                  New Ticket
+                  Buat Ticket Baru
                 </.link>
               </div>
 
-               <div class="mb-6 flex items-center justify-between">
+              <div class="mb-3 flex items-center justify-between">
                 <div>
-                  <h3 class="text-xl font-semibold text-gray-900 dark:text-white">
-                    Ticket
-                  </h3>
+                  <p class="text-lg font-semibold text-gray-900 dark:text-white">
+                    Buat Ticket Baru
+                  </p>
 
                   <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
-                    Tell us what you're experiencing and we'll help you resolve it.
+                    Catat keluhan atau permasalahan sesuai dengan kategori.
                   </p>
                 </div>
               </div>
 
               <!-- Form create -->
-              <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 border-2 border-dashed border-gray-200 dark:border-white p-2">
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 p-2">
                 <div class="w-full sm:col-span-2" id="form-new-ticket">
                   <form phx-submit="create_ticket" name="form-new-ticket" phx-change="validate">
-                    <div class="w-full border border-gray-200 bg-white p-6 shadow-sm dark:border-gray-800 dark:bg-gray-900">
+                    <div class="w-full border border-gray-200 bg-white p-3 shadow-sm dark:border-gray-700 dark:bg-gray-900
+                      rounded-xl">
 
-                        <div class="mb-6">
-                          <h2 class="text-xl font-semibold text-gray-900 dark:text-white">
-                            Create New Ticket
-                          </h2>
+                        <div class="flex flex-col gap-2">
+                          <div class="w-full min-w-0 flex gap-3 items-start">
+                            <div class="rounded-full w-fit h-fit bg-blue-600 text-white text-sm px-3 py-1 shrink-0">
+                              <span>1</span>
+                            </div>
+                            <div class="flex flex-col">
+                              <span class="text-sm font-semibold">Informasi Pengguna</span>
+                              <span class="text-xs">Berikut merupakan data dari pengguna.</span>
+                            </div>
+                          </div>
 
-                          <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
-                            Fill in the information below to create a new ticket.
-                          </p>
+                          <div class="relative flex items-center justify-between px-6 py-2 bg-blue-100 rounded-lg
+                            border border-blue-300 flex-col sm:flex-col lg:flex-row gap-2 dark:bg-gray-800 dark:border-gray-400">
+                            <div class="flex gap-3">
+                              <div class="rounded-full size-8 bg-blue-400 text-white
+                                shadow flex items-end min-w-0 justify-center">
+                                <.icon name="hero-user-solid" class="size-7" />
+                              </div>
+
+                              <div class="flex flex-col text-xs">
+                                <span class="font-semibold"><%= @current_user.name %></span>
+                                <span>NIM. 23041110099 - Mahasiswa Teknik Informatika</span>
+                              </div>
+                            </div>
+                          </div>
                         </div>
 
-                        <div class="space-y-5">
+                        <div class="flex flex-col gap-2 mt-3">
+                          <div class="w-full min-w-0 flex gap-3 items-start">
+                            <div class="rounded-full w-fit h-fit bg-blue-600 text-white text-sm px-2.5 py-1 shrink-0">
+                              <span>2</span>
+                            </div>
+                            <div class="flex flex-col">
+                              <span class="text-sm font-semibold">Detail Permasalahan</span>
+                              <span class="text-xs">Lengkapi Informasi Keluhan Pengguna.</span>
+                            </div>
+                          </div>
 
                           <div>
                             <label
                               for="title"
-                              class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300"
+                              class="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300"
                             >
-                              Subject (Title) <span class="text-red-500">*</span>
+                              Judul Permasalahan <span class="text-red-500">*</span>
                             </label>
 
                             <input
                               id="title"
                               name="title"
                               type="text"
-                              placeholder="Enter ticket title"
-                              class="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm
-                                    text-gray-900 outline-none transition
-                                    placeholder:text-gray-400
-                                    focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20
-                                    dark:border-gray-700 dark:bg-gray-800 dark:text-white
-                                    dark:placeholder:text-gray-500" value={Map.get(@form_params, "title", "")}
+                              placeholder="Masukkan judul permasalahan pengguna..."
+                              class="w-full rounded-lg border border-gray-300 bg-white px-3 py-2
+                                text-gray-900 outline-none transition
+                                placeholder:text-gray-400 text-xs
+                                focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20
+                                dark:border-gray-700 dark:bg-gray-800 dark:text-white
+                                dark:placeholder:text-gray-500" value={Map.get(@form_params, "title", "")}
                               required
                             />
                           </div>
 
                           <div class="flex w-full gap-2">
-                            <div class="flex-1">
+                            <div class="relative flex-1">
                               <label
                                 for="category_id"
                                 class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300"
                               >
-                                Category <span class="text-red-500">*</span>
+                                Kategori <span class="text-red-500">*</span>
                               </label>
+
+                              <iconify-icon
+                                icon="solar:widget-2-bold"
+                                width="17"
+                                height="17"
+                                class="absolute left-2 top-9.5 text-gray-900 dark:text-white">
+                              </iconify-icon>
 
                               <select
                                 id="category_id"
                                 name="category_id"
                                 required
-                                class="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm
+                                class="w-full rounded-lg border border-gray-300 bg-white px-6 py-2 text-xs
                                       text-gray-900 outline-none transition
                                       focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20
                                       dark:border-gray-700 dark:bg-gray-800 dark:text-white">
@@ -348,7 +464,7 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.CreateNewTicket do
                                   value="1"
                                   selected={Map.get(@form_params, "category_id") == "1"}
                                 >
-                                  Hardaware
+                                  Hardware
                                 </option>
 
                                 <option
@@ -382,19 +498,23 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.CreateNewTicket do
                               </select>
                             </div>
 
-                            <div class="flex-1">
+                            <div class="relative flex-1">
                               <label
                                 for="priority"
                                 class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300"
                               >
-                                Priority <span class="text-red-500">*</span>
+                                Prioritas <span class="text-red-500">*</span>
                               </label>
+
+                              <div class="absolute left-2 top-8.5">
+                                <.icon name="hero-flag-solid" class="size-4" />
+                              </div>
 
                               <select
                                 id="priority"
                                 name="priority"
                                 required
-                                class="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm
+                                class="w-full rounded-lg border border-gray-300 bg-white px-6 py-2 text-xs
                                       text-gray-900 outline-none transition
                                       focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20
                                       dark:border-gray-700 dark:bg-gray-800 dark:text-white"
@@ -441,15 +561,15 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.CreateNewTicket do
                               for="description"
                               class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300"
                             >
-                              Description <span class="text-red-500">*</span>
+                              Deskripsi Keluhan <span class="text-red-500">*</span>
                             </label>
 
                               <textarea
                                 id="description"
                                 name="description"
                                 rows="5"
-                                placeholder="Describe your problem..."
-                                class="w-full resize-none rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm
+                                placeholder="Jelaskan detail permasalahan yang dialami oleh pengguna..."
+                                class="w-full resize-none rounded-lg border border-gray-300 bg-white px-3 py-2 text-xs
                                       text-gray-900 outline-none transition
                                       placeholder:text-gray-400
                                       focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20
@@ -458,43 +578,115 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.CreateNewTicket do
                               ><%= Map.get(@form_params, "description", "") %></textarea>
                           </div>
 
-                          <div>
-                            <label
-                              for="photo"
-                              class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300"
+                        </div>
+
+                        <div class="flex flex-col gap-2 mt-2">
+                          <div class="w-full min-w-0 flex gap-3 items-start">
+                            <div class="rounded-full w-fit h-fit bg-blue-600 text-white text-sm px-2.5 py-1 shrink-0">
+                              <span>3</span>
+                            </div>
+                            <div class="flex flex-col">
+                              <span class="text-sm font-semibold">Dokumentasi (Opsional)</span>
+                              <span class="text-xs">Lampirkan foto atau bukti permasalahan jika ada.</span>
+                            </div>
+                          </div>
+                          <div class="relative w-full min-w-0">
+                            <div
+                              id="attachments-upload-area"
+                              phx-drop-target={@uploads.attachments.ref}
+                              class={[
+                                "relative overflow-hidden rounded-xl border-2 border-dashed",
+                                "border-blue-300 bg-blue-50/40 dark:border-blue-800 dark:bg-blue-950/20",
+                                "transition-all duration-200"
+                              ]}
                             >
-                              Attachment
-                            </label>
-                            <.live_file_input
-                              upload={@uploads.photo} class="relative flex flex-col items-center justify-center rounded-lg border-2 border-dashed
-                                    border-gray-300 bg-gray-50 px-6 py-8
-                                    transition hover:border-blue-400 hover:bg-blue-50/50
-                                    dark:border-gray-600 dark:bg-gray-800/50
-                                    dark:hover:border-blue-500 dark:hover:bg-gray-800"
-                            />
+                              <.live_file_input
+                                upload={@uploads.attachments}
+                                class="absolute inset-0 z-20 h-full w-full cursor-pointer opacity-0"
+                              />
 
-                          </div>
+                              <%= if @uploads.attachments.entries == [] do %>
+                                <div class="pointer-events-none flex flex-col items-center justify-center px-5 py-5 text-center">
+                                  <div class="mb-3 flex size-12 items-center justify-center rounded-xl bg-blue-100 text-blue-600">
+                                    <.icon name="hero-cloud-arrow-up" class="size-6" />
+                                  </div>
 
-                          <div class="mt-3">
-                            <%= for entry <- @uploads.photo.entries do %>
-                              <div class="rounded-lg bg-gray-100 p-2 dark:bg-gray-800 text-xs">
-                                <div>
-                                  File: <%= entry.client_name %>
+                                  <p class="text-sm font-semibold text-gray-800 dark:text-gray-100">
+                                    Klik untuk mengunggah file
+                                  </p>
+
+                                  <p class="mt-1 text-xs text-gray-500">
+                                    atau drag dan drop file di sini
+                                  </p>
+
+                                  <p class="mt-2 text-[11px] text-gray-400">
+                                    JPG, PNG, PDF, DOC, DOCX — Maksimal 10 MB
+                                  </p>
                                 </div>
+                              <% else %>
+                                <div class="space-y-3 p-4">
+                                  <%= for entry <- @uploads.attachments.entries do %>
+                                    <div class="flex items-start gap-3 rounded-lg border border-gray-200 bg-white p-3 dark:border-gray-700 dark:bg-gray-800">
+                                      <.icon name="hero-document" class="size-6 text-blue-600" />
 
-                                <div>
-                                  Progress: <%= entry.progress %>%
+                                      <div class="min-w-0 flex-1">
+                                        <p class="truncate text-sm font-semibold">
+                                          {entry.client_name}
+                                        </p>
+
+                                        <div class="mt-2 flex justify-between text-xs">
+                                          <span>
+                                            {if entry.done?, do: "Upload selesai", else: "Mengunggah file..."}
+                                          </span>
+                                          <span>{entry.progress}%</span>
+                                        </div>
+
+                                        <div class="mt-1.5 h-1.5 overflow-hidden rounded-full bg-gray-100">
+                                          <div
+                                            class="h-full rounded-full bg-blue-600 transition-all"
+                                            style={"width: #{entry.progress}%"}
+                                          />
+                                        </div>
+                                      </div>
+
+                                      <button
+                                        type="button"
+                                        phx-click="cancel-upload"
+                                        phx-value-ref={entry.ref}
+                                        class="text-gray-400 hover:text-red-500 z-50"
+                                      >
+                                        <.icon name="hero-x-mark" class="size-5" />
+                                      </button>
+                                    </div>
+                                  <% end %>
                                 </div>
-                              </div>
+                              <% end %>
+                            </div>
+
+                            <%= for err <- upload_errors(@uploads.attachments) do %>
+                              <p class="mt-2 text-xs text-red-500">
+                                <%= HelperTask.error_to_string(err) %>
+                              </p>
                             <% end %>
+
+                            <%= for entry <- @uploads.attachments.entries do %>
+                              <%= for err <- upload_errors(@uploads.attachments, entry) do %>
+                                <p class="mt-2 text-xs text-red-500">
+                                  <%= HelperTask.error_to_string(err) %>
+                                </p>
+                              <% end %>
+                            <% end %>
+
                           </div>
+
+
                         </div>
 
                         <div class="mt-6 flex justify-end gap-3 border-t border-gray-200 pt-5 dark:border-gray-800">
 
                           <.link
                             type="button"
-                           navigate={~p"/tickets"}
+                           navigate={~p"/technician/tickets"}
                             class="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium
                                   text-gray-700 transition hover:bg-gray-50
                                   dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800"
@@ -515,44 +707,108 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.CreateNewTicket do
                   </form>
                 </div>
 
-                <div class="w-full">
-                  <div class="flex border border-gray-200 w-full bg-white flex-col gap-4 p-4 rounded-md shadow-md
-                  dark:border-gray-800 dark:bg-gray-900">
-                    <div class="text-gray-900 font-semibold text-md dark:text-white">
-                      <p>Tips for a faster response</p>
+                <div class="w-full flex flex-col gap-4">
+                  <div class="flex border border-gray-200 w-full bg-white flex-col gap-2 p-4 rounded-xl shadow-md
+                  dark:border-gray-700 dark:bg-gray-900 overflow-hidden">
+                    <div class="relative p-2 flex justify-center w-full overflow-hidden">
+                      <div class="absolute rounded-full h-32 w-32 bg-blue-600/20 z-0
+                        left-5 -bottom-10"></div>
+                      <div class="absolute rounded-full h-20 w-20 bg-blue-600/30 z-0
+                        -right-5 -bottom-2"></div>
+                      <div class="absolute rounded-full h-50 w-50 bg-blue-600/20 z-0
+                        left-20 -top-20"></div>
+                      <div class="absolute rounded-full h-50 w-50 bg-blue-600/20 z-0
+                        left-20 -top-20 blur-lg"></div>
+                      <div class="absolute rounded-full h-20 w-20 bg-blue-600/30 z-0
+                        -right-5 -bottom-2 blur-lg"></div>
+                      <div class="absolute rounded-full h-32 w-32 bg-blue-600/30 z-0
+                        left-10 top-1 blur-lg"></div>
+                      <img
+                        src={~p"/images/laptop2.png"}
+                        alt="Laptop device"
+                        class="w-48 sm:w-60 max-h-40 object-contain z-10"
+                      />
+                    </div>
+                    <div>
+                      <div class="text-gray-900 font-semibold text-sm dark:text-white">
+                        <p>Tips Membuat Ticket</p>
+                      </div>
+
+                      <div class="divide-y-2 divide-dashed divide-gray-200">
+                        <div class="text-gray-900 flex gap-2 items-start p-2">
+                          <div class="inline-flex">
+                            <.icon name="hero-check-circle-solid" class="size-5 bg-blue-400 font-bold" />
+                          </div>
+                          <div class="flex">
+                            <p class="text-xs text-justify dark:text-white">Pastikan identitas pengguna sudah sesuai
+                            (NIM atau Email).</p>
+                          </div>
+                        </div>
+
+                        <div class="text-gray-900 flex gap-2 items-start p-2">
+                          <div class="inline-flex">
+                            <.icon name="hero-check-circle-solid" class="size-5 bg-blue-400 font-bold" />
+                          </div>
+                          <div class="flex">
+                            <p class="text-xs text-justify dark:text-white">Isi judul dan deskripsi dengan jelas dan singkat.</p>
+                          </div>
+                        </div>
+
+                        <div class="text-gray-900 flex gap-2 items-start p-2">
+                          <div class="inline-flex">
+                            <.icon name="hero-check-circle-solid" class="size-5 bg-blue-400 font-bold" />
+                          </div>
+                          <div class="flex">
+                            <p class="text-xs text-justify dark:text-white">Pilih kategori dan prioritas sesuai dengan kendala.</p>
+                          </div>
+                        </div>
+
+                        <div class="text-gray-900 flex gap-2 items-start p-2">
+                          <div class="inline-flex">
+                            <.icon name="hero-check-circle-solid" class="size-5 bg-blue-400 font-bold" />
+                          </div>
+                          <div class="flex">
+                            <p class="text-xs text-justify dark:text-white">Lampirkan bukti jika diperlukan.</p>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="flex border border-gray-200 w-full bg-white flex-col gap-2 p-4 rounded-xl shadow-md
+                  dark:border-gray-700 dark:bg-gray-900 overflow-hidden">
+                    <div class="flex items-start justify-start gap-2">
+                      <iconify-icon
+                        icon="streamline-plump-color:customer-support-7"
+                        width="35"
+                        height="35"
+                        class="text-gray-900">
+                      </iconify-icon>
+                      <div class="flex flex-col">
+                        <span class="font-semibold text-sm">Informasi Layanan</span>
+                        <span class="text-xs">Untuk pertanyaan seputar layanan, hubungi Helpdesk UPT TIK</span>
+                      </div>
                     </div>
 
-                    <div class="divide-y-2 divide-dashed divide-gray-200">
-                      <div class="text-gray-900 flex gap-2 items-start px-2 py-5">
-                        <div class="inline-flex p-2 rounded-full bg-blue-100">
-                          <.icon name="hero-light-bulb-solid" class="size-5 bg-blue-400 font-bold" />
-                        </div>
-                        <div class="flex flex-col">
-                          <p class="text-md font-bold text-blue-400">Be Specific</p>
-                          <p class="text-sm text-justify dark:text-white">Provide as much detail as possible about your issue so technician can
-                          understand the problem better.</p>
-                        </div>
+                    <div class="flex flex-col gap-1 items-center py-1 bg-blue-100 rounded-lg
+                      dark:bg-gray-800">
+                      <div class="flex gap-1 items-center text-xs">
+                        <iconify-icon
+                          icon="andrsrxn:mail"
+                          width="15"
+                          height="15"
+                          class="text-blue-600">
+                        </iconify-icon>
+                        <span>Helpdesk@trunojoyo.ac.id</span>
                       </div>
-
-                      <div class="text-gray-900 flex gap-2 items-start px-2 py-5">
-                        <div class="inline-flex p-2 rounded-full bg-blue-100">
-                          <.icon name="hero-camera" class="size-5 bg-blue-400 font-bold" />
-                        </div>
-                        <div class="flex flex-col">
-                          <p class="text-md font-bold text-blue-400">Add a photo</p>
-                          <p class="text-sm text-justify dark:text-white">Screenshot or photo can help us identify issue more quickly.</p>
-                        </div>
-                      </div>
-
-                      <div class="text-gray-900 flex gap-2 items-start px-2 py-5">
-                        <div class="inline-flex p-2 rounded-full bg-blue-100">
-                          <.icon name="hero-clock" class="size-5 bg-blue-400 font-bold" />
-                        </div>
-                        <div class="flex flex-col">
-                          <p class="text-md font-bold text-blue-400">We'll get back to you</p>
-                          <p class="text-sm text-justify dark:text-white">
-                          Our technician will review your ticcket and respond as soon as possible.  </p>
-                        </div>
+                      <div class="flex gap-1 items-center text-xs">
+                        <iconify-icon
+                          icon="bi:telephone-fill"
+                          width="15"
+                          height="15"
+                          class="text-blue-600">
+                        </iconify-icon>
+                        <span>00000000000000</span>
                       </div>
                     </div>
                   </div>
@@ -561,8 +817,8 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.CreateNewTicket do
             </main>
           </div>
         </div>
-        <Layouts.flash_group flash={@flash} />
         <Layouts.modal_delete show_modal_delete={@show_modal_delete} />
+        <Layouts.flash_group flash={@flash} />
       """
     end
 end

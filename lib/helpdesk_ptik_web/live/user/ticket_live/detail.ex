@@ -924,7 +924,10 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Detail do
     ~H"""
       <div class="flex h-dvh overflow-hidden bg-blue-50/40 text-gray-900 dark:bg-gray-900 dark:text-white font-poppins">
 
-       <Layouts.sidebar current_user={@current_user} current_path={@current_path} sidebar_collapsed={@sidebar_collapsed} mobile_sidebar_open={@mobile_sidebar_open}/>
+       <Layouts.sidebar current_user={@current_user}
+        current_path={@current_path}
+        sidebar_collapsed={@sidebar_collapsed}
+        mobile_sidebar_open={@mobile_sidebar_open }/>
 
         <div class={[
           "flex min-h-screen min-w-0 flex-1 flex-col",
@@ -2203,7 +2206,6 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Detail do
       </div>
 
       <Layouts.modal_edit_ticket show_modal_edit={@show_modal_edit} edit_ticket_data={@edit_ticket_data} uploads={@uploads} />
-      <Layouts.modal_done_status show_modal_done_status={@show_modal_done_status} ticket_id={@ticket_id} ticket={@ticket} />
       <Layouts.flash_group flash={@flash} />
       <Layouts.modal_delete_attachment show_modal_delete_attachment={@show_modal_delete_attachment} attachment_data={@attachment_data} />
       <Layouts.modal_detail_ticket_session show_modal_detail_session={@show_modal_detail_session} current_ticket_session={@current_ticket_session} />

@@ -2442,7 +2442,7 @@ end
       <Layouts.modal_delete_attachment show_modal_delete_attachment={@show_modal_delete_attachment} attachment_data={@attachment_data} />
       <Layouts.modal_detail_ticket_session show_modal_detail_session={@show_modal_detail_session} current_ticket_session={@current_ticket_session} />
       <Layouts.show_photo_attachment show_photo={@show_photo} photo_url={@photo_url} />
-      <Layouts.settings_sidebar_action_technician show_technician_actions_ticket={@show_technician_actions_ticket} ticket={@ticket} history_update_status_ticket={@history_update_status_ticket} />
+      <Layouts.settings_sidebar_action_technician show_technician_actions_ticket={@show_technician_actions_ticket} ticket={@ticket} />
       <Layouts.modal_log_ticket show_modal_log_ticket={@show_modal_log_ticket} history_ticket_modal={@history_ticket_modal} page={@page} per_page={@per_page} count_activity={@count_activity} count_pages={@count_pages} />
       <Layouts.modal_reject_mentoring show_modal_reject_mentoring={@show_modal_reject_mentoring} current_ticket_session={@current_ticket_session} />
     """

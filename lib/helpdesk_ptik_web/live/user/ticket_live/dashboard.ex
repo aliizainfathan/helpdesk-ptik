@@ -51,12 +51,14 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Dashboard do
                   |> assign(:count_ticket_message_unread, length(Helpdesk.get_message_unread(current_user.id)))
                   |> assign(:all_ticket_session_user, Helpdesk.get_all_session_ticket_user(current_user.id))
                   |> assign(:show_modal_all_ticket, false)
-                  |> assign(:show_modal_all_history_session, false)
-                  |> assign(:user_sesion, [])
+                  |> assign(:show_modal_all_session_ticket, false)
+                  |> assign(:show_modal_detail_session, false)
+                  |> assign(:user_session, [])
                   |> assign(:user_ticket, [])
                   |> assign(:page, page)
                   |> assign(:per_page, per_page)
                   |> assign(:count_ticket, nil)
+                  |> assign(:count_session, nil)
                   |> assign(:count_pages, nil)
                 }
               _ ->
@@ -193,7 +195,7 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Dashboard do
         {:noreply,
           socket
             |> assign(:user_session, session)
-            |> assign(:show_modal_all_history_session, true)
+            |> assign(:show_modal_all_session_ticket, true)
             |> assign(:count_pages, count_pages)
             |> assign(:count_session, count_session)
         }
@@ -204,7 +206,7 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Dashboard do
   def handle_event("close-modal-all-session-ticket", _params, socket) do
     {:noreply,
       socket
-        |> assign(:show_modal_all_history_session, false)
+        |> assign(:show_modal_all_session_ticket, false)
         |> assign(:user_session, [])
         |> assign(:count_session, nil)
         |> assign(:count_pages, nil)
@@ -222,7 +224,7 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Dashboard do
       socket
         |> assign(:page, page)
         |> assign(:user_session, session)
-        |> assign(:show_modal_all_history_session, true)
+        |> assign(:show_modal_all_session_ticket, true)
         |> assign(:count_session, count_session)
         |> assign(:count_pages, count_pages)
     }
@@ -272,6 +274,38 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Dashboard do
         |> assign(:count_ticket, count_ticket)
         |> assign(:count_pages, count_pages)
     }
+  end
+
+  @impl true
+  def handle_event("open-modal-detail-session", _, socket) do
+    current_ticket_session = Helpdesk.get_session_ticket_user(socket.assigns.current_user.id)
+    {:noreply, socket
+      |> assign(:current_ticket_session, current_ticket_session)
+      |> assign(:show_modal_detail_session, true)
+    }
+  end
+
+  @impl true
+  def handle_event("close-modal-detail-session", _, socket) do
+    {:noreply, socket
+      |> assign(:show_modal_detail_session, false)
+    }
+  end
+
+  @impl true
+  def handle_event("show-session-detail", %{"id" => id}, socket) do
+    {:noreply,
+      socket
+        |> redirect(to: ~p"/tickets/#{id}")}
+
+  end
+
+  @impl true
+  def handle_event("show-ticket-detail", %{"id" => id}, socket) do
+    {:noreply,
+      socket
+        |> redirect(to: ~p"/tickets/#{id}")}
+
   end
 
   @impl true
@@ -410,7 +444,8 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Dashboard do
             </section>
 
             <section class="w-full min-w-0 mt-3 px-4 grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-              <div class="relative bg-white rounded-lg px-4 py-4 flex items-start gap-2 shadow">
+              <div class="relative bg-white rounded-lg px-4 py-4 flex items-start gap-2 shadow
+                dark:bg-gray-800 dark:border dark:border-gray-700">
                 <div class="text-blue-600">
                   <.icon name="hero-ticket-solid" class="w-8 h-8" />
                 </div>
@@ -451,7 +486,8 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Dashboard do
                   ></iconify-icon>
                 </div>
               </div>
-              <div class="relative bg-white rounded-lg px-4 py-4 flex items-start gap-2 shadow">
+              <div class="relative bg-white rounded-lg px-4 py-4 flex items-start gap-2 shadow
+                dark:bg-gray-800 dark:border dark:border-gray-700">
                 <div class="text-orange-600">
                   <.icon name="hero-clock" class="w-8 h-8" />
                 </div>
@@ -494,7 +530,8 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Dashboard do
                   ></iconify-icon>
                 </div>
               </div>
-              <div class="relative bg-white rounded-lg px-4 py-4 flex items-start gap-2 shadow">
+              <div class="relative bg-white rounded-lg px-4 py-4 flex items-start gap-2 shadow
+                dark:bg-gray-800 dark:border dark:border-gray-700">
                 <div class="text-green-600">
                   <.icon name="hero-check-circle-solid" class="w-8 h-8" />
                 </div>
@@ -537,7 +574,8 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Dashboard do
                   ></iconify-icon>
                 </div>
               </div>
-              <div class="relative bg-white rounded-lg px-4 py-4 flex items-start gap-2 shadow">
+              <div class="relative bg-white rounded-lg px-4 py-4 flex items-start gap-2 shadow
+                dark:bg-gray-800 dark:border dark:border-gray-700">
                 <div class="text-violet-300">
                   <.icon name="hero-chat-bubble-oval-left-ellipsis-solid" class="w-8 h-8" />
                 </div>
@@ -561,15 +599,16 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Dashboard do
 
             <section class="w-full min-w-0 mt-3 px-4 grid grid-cols-1 lg:grid-cols-3 gap-3">
 
-              <div class="lg:col-span-2 bg-white rounded-xl border border-gray-100 shadow-sm p-4 flex flex-col min-w-0">
+              <div class="lg:col-span-2 bg-white rounded-xl border border-gray-100 shadow-sm p-4 flex flex-col min-w-0
+                dark:bg-gray-800 dark:border dark:border-gray-700">
 
-                <div class="flex items-center justify-between border-b border-gray-100 pb-3 mb-2">
+                <div class="flex items-center justify-between border-b border-gray-100 pb-3 mb-2 dark:border-gray-700">
                   <div class="flex items-center gap-2">
                     <div class="bg-blue-50 text-blue-600 rounded-lg p-2">
                       <.icon name="hero-ticket-solid" class="size-5"/>
                     </div>
                     <div class="flex flex-col">
-                      <span class="text-sm font-bold text-gray-800">
+                      <span class="text-sm font-bold text-gray-800 dark:text-white">
                         Tiket Terbaru
                       </span>
                       <span class="text-[11px] text-gray-400">
@@ -588,12 +627,13 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Dashboard do
                   </button>
                 </div>
 
-                <div class="flex flex-col divide-y divide-gray-100">
+                <div class="flex flex-col divide-y divide-gray-100 dark:divide-gray-700">
 
                   <%= for ticket <- @ticket_new do %>
 
                     <div
-                      class="group flex items-center gap-3 py-3 px-1 hover:bg-blue-50/40 transition rounded-lg cursor-pointer"
+                      class="group flex items-center gap-3 py-3 px-1 hover:bg-blue-50/40 transition rounded-lg cursor-pointer
+                        dark:hover:bg-gray-700"
                       phx-click="show-ticket-detail"
                       phx-value-id={ticket.id}
                     >
@@ -621,19 +661,21 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Dashboard do
 
                       <div class="flex flex-col flex-1 min-w-0 gap-0.5">
 
-                        <span class="text-[11px] text-blue-600 font-medium">
+                        <span class="text-[11px] text-blue-600 font-medium dark:text-blue-400">
                           {ticket.ticket_number}
                         </span>
 
-                        <span class="text-xs font-semibold text-gray-800 truncate group-hover:text-blue-600 transition">
-                          {ticket.title}
+                        <span class="text-xs font-semibold text-gray-800 truncate group-hover:text-blue-600 transition dark:text-gray-400
+                         dark:group-hover:text-blue-400">
+                          {String.capitalize(ticket.title)}
                         </span>
 
                       </div>
 
                       <div class="hidden sm:block min-w-22.5">
-                        <span class="inline-flex items-center rounded-full bg-blue-50 text-blue-700 px-2.5 py-1 text-[10px] font-medium">
-                          {ticket.category_name}
+                        <span class="inline-flex items-center rounded-full bg-blue-50 text-blue-700 px-2.5 py-1 text-[10px] font-medium
+                        ">
+                          {String.capitalize(ticket.category_name)}
                         </span>
                       </div>
 
@@ -674,7 +716,7 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Dashboard do
 
                       <% {tanggal, jam} = HelperTask.convert_utc_datetime(ticket.inserted_at) %>
                       <div class="hidden lg:flex flex-col min-w-18.5 text-right">
-                        <span class="text-[10px] font-medium text-gray-600">
+                        <span class="text-[10px] font-medium text-gray-600 dark:text-white">
                           <%= tanggal %>
                         </span>
                         <span class="text-[10px] text-gray-400">
@@ -707,10 +749,11 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Dashboard do
                 </div>
               </div>
 
-              <div class="bg-white border border-gray-100 rounded-2xl shadow-sm p-5">
+              <div class="bg-white border border-gray-100 rounded-2xl shadow-sm p-5
+                dark:bg-gray-800 dark:border-gray-700">
                 <div class="flex items-center justify-between mb-5">
                   <div class="flex flex-col gap-1">
-                    <h3 class="text-sm font-bold text-gray-800">
+                    <h3 class="text-sm font-bold text-gray-800 dark:text-white">
                       Aktivitas Terbaru
                     </h3>
                     <p class="text-xs text-gray-400">
@@ -741,19 +784,15 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Dashboard do
                               class="size-4"
                             />
                           </div>
-
-                          <%= if index < length(@recent_activities) - 1 do %>
-                            <div class="w-px flex-1 bg-gray-100 mt-2"></div>
-                          <% end %>
                         </div>
 
                         <div class="flex items-center justify-between gap-1 min-w-0 flex-1 pt-0.5">
 
                           <div class="flex flex-col items-start">
-                            <span class="text-xs font-semibold text-gray-800">
+                            <span class="text-xs font-semibold text-gray-800 dark:text-white">
                               <%= activity.title %>
                             </span>
-                            <p class="text-xs text-gray-500 leading-relaxed wrap-break-word">
+                            <p class="text-xs text-gray-500 leading-relaxed wrap-break-word dark:text-gray-400">
                               <%= activity.description %>
                             </p>
 
@@ -791,7 +830,8 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Dashboard do
             </section>
 
             <section class="w-full min-w-0 mt-3 px-4 grid grid-cols-1 lg:grid-cols-2 gap-3">
-              <div class="bg-white rounded-xl border border-gray-100 shadow-sm p-4 flex flex-col justify-between">
+              <div class="bg-white rounded-xl border border-gray-100 shadow-sm p-4 flex flex-col justify-between
+                dark:bg-gray-800 dark:border-gray-700">
 
                 <div class="flex items-start gap-3">
                   <div class="shrink-0 size-11 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
@@ -799,11 +839,11 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Dashboard do
                   </div>
 
                   <div class="flex-1 min-w-0">
-                    <h3 class="text-sm font-bold text-gray-800">
+                    <h3 class="text-sm font-bold text-gray-800 dark:text-white">
                       Sesi Pendampingan
                     </h3>
 
-                    <p class="text-xs text-gray-500 leading-relaxed mt-1 max-w-md">
+                    <p class="text-xs text-gray-500 leading-relaxed mt-1 max-w-md dark:text-gray-400">
                       Dapatkan bantuan langsung dari teknisi melalui sesi pendampingan
                       (onsite atau online) dalam page detail ticket.
                     </p>
@@ -816,27 +856,30 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Dashboard do
                     phx-click="create-mentoring"
                     class="inline-flex items-center gap-2 rounded-full border border-blue-100
                           bg-blue-50/50 px-4 py-2 text-xs font-semibold text-blue-600
-                          hover:bg-blue-100 transition"
+                          hover:bg-blue-100
+                          dark:border-blue-500/30 dark:bg-blue-500/15 dark:text-blue-300 dark:hover:bg-blue-500/25
+                          transition"
                   >
                     Ajukan Pendampingan
-                    <.icon name="hero-arrow-right" class="size-4"/>
+                    <.icon name="hero-arrow-right" class="size-4" />
                   </button>
                 </div>
 
               </div>
 
-              <div class="bg-white rounded-xl border border-gray-100 shadow-sm p-3">
+              <div class="bg-white rounded-xl border border-gray-100 shadow-sm p-3 dark:bg-gray-800
+                dark:border-gray-700">
 
                 <div class="h-full min-h-35 rounded-xl bg-linear-to-r
-                            from-blue-50/70 to-indigo-100/80 p-4
-                            flex items-center gap-4">
+                  from-blue-50/70 to-indigo-100/80 p-4
+                  flex items-center gap-4 dark:from-gray-700 dark:to-gray-600">
 
                   <%= if @current_ticket_session &&
-                      @current_ticket_session.status in ["requested", "accepted"] do %>
+                      @current_ticket_session.status == "scheduled" do %>
 
                     <%!-- JIKA ADA SESI AKTIF --%>
                     <div class="shrink-0 size-16 rounded-xl bg-white/80
-                                flex items-center justify-center text-blue-600">
+                                flex items-center justify-center text-blue-600 dark:text-blue-400">
                       <.icon name="hero-calendar-days-solid" class="size-9"/>
                     </div>
 
@@ -875,7 +918,7 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Dashboard do
                       <button
                         type="button"
                         phx-click="open-modal-detail-session"
-                        phx-value-id={@ticket.id}
+                        phx-value-id={@current_ticket_session.id}
                         class="inline-flex items-center gap-1 mt-2
                               text-xs font-semibold text-blue-600 hover:text-blue-800"
                       >
@@ -893,26 +936,26 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Dashboard do
                         <.icon
                           name="hero-clock"
                           class="absolute -bottom-2 -right-3 size-7
-                                rounded-full bg-indigo-100 p-1 text-blue-600"
+                                rounded-full bg-indigo-100 p-1 text-blue-600 dark:text-blue-400"
                         />
                       </div>
                     </div>
 
                     <div class="flex-1 min-w-0">
-                      <h3 class="text-sm font-bold text-gray-800">
+                      <h3 class="text-sm font-bold text-gray-800 dark:text-white">
                         Tidak ada sesi pendampingan aktif
                       </h3>
 
-                      <p class="text-xs text-gray-500 mt-1 leading-relaxed">
+                      <p class="text-xs text-gray-500 mt-1 leading-relaxed dark:text-gray-400">
                         Riwayat sesi Anda akan muncul di sini.
                       </p>
 
                       <button
                         type="button"
-                        phx-click="show-session-history"
+                        phx-click="open-modal-all-session"
                         class="inline-flex items-center gap-1 mt-3
                               text-xs font-semibold text-blue-600
-                              hover:text-blue-800 transition"
+                              hover:text-blue-800 transition dark:text-blue-500 dark:hover:text-blue-600"
                       >
                         Lihat Riwayat
                         <.icon name="hero-arrow-right" class="size-3"/>
@@ -930,6 +973,9 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Dashboard do
       <Layouts.flash_group flash={@flash} />
       <Layouts.modal_all_ticket show_modal_all_ticket={@show_modal_all_ticket} user_ticket={@user_ticket} per_page={@per_page} page={@page}
       count_ticket={@count_ticket} count_pages={@count_pages} />
+      <Layouts.modal_detail_ticket_session show_modal_detail_session={@show_modal_detail_session} current_ticket_session={@current_ticket_session} />
+      <Layouts.modal_all_session_ticket show_modal_all_session_ticket={@show_modal_all_session_ticket} user_session={@user_session} per_page={@per_page} page={@page}
+      count_session={@count_session} count_pages={@count_pages} />
     """
   end
 end

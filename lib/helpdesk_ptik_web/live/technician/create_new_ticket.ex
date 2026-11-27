@@ -180,7 +180,6 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.CreateNewTicket do
             case Helpdesk.create_ticket(ticket_params) do
               {:ok, ticket} ->
 
-                upload_result =
                   consume_uploaded_entries(
                     socket,
                     :attachments,

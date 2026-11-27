@@ -817,22 +817,26 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Dashboard do
                         </div>
 
                         <%!-- Activity Content --%>
-                        <div class="flex flex-col gap-1 min-w-0 flex-1 pt-0.5">
+                        <div class="flex items-center justify-between gap-1 min-w-0 flex-1 pt-0.5">
 
-                          <div class="flex items-start justify-between gap-2">
-                            <span class="text-xs font-semibold text-gray-800">
+                          <div class="flex flex-col items-start">
+                            <span class="text-xs font-semibold text-gray-800 dark:text-white">
                               <%= activity.title %>
                             </span>
+                            <p class="text-xs text-gray-500 leading-relaxed wrap-break-word dark:text-gray-400">
+                              <%= activity.description %>
+                            </p>
 
-                            <span class="text-[10px] text-gray-400 shrink-0">
-                              <%= activity.inserted_at %>
+                          </div>
+                          <% {tanggal, jam} = HelperTask.convert_utc_datetime(activity.inserted_at) %>
+                          <div class="flex flex-col min-w-18.5 text-right">
+                            <span class="text-[10px] font-medium text-gray-600">
+                              <%= tanggal %>
+                            </span>
+                            <span class="text-[10px] text-gray-400">
+                              <%= jam %> WIB
                             </span>
                           </div>
-
-                          <p class="text-xs text-gray-500 leading-relaxed wrap-break-word">
-                            <%= activity.description %>
-                          </p>
-
                         </div>
                       </div>
                     <% end %>

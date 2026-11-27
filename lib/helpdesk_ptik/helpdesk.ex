@@ -843,34 +843,33 @@ end
 
   def get_session_ticket_user(user_id) do
     from(ts in TicketSession,
-    join: u in User,
-    on: ts.created_by_id == u.id,
-    join: technician in User,
-    on: ts.technician_id == technician.id,
-    join: t in Ticket,
-    on:  ts.ticket_id == t.id,
-    order_by: [desc: ts.inserted_at],
-    where: u.id == ^user_id and ts.status == "scheduled",
-    select: %{
-      id: ts.id,
-      ticket_id: ts.ticket_id,
-      ticket_number: t.ticket_number,
-      technician_id: ts.technician_id,
-      created_by_id: ts.created_by_id,
-      name_technician: technician.name,
-      name_created: u.name,
-      scheduled_at: ts.scheduled_at,
-      method: ts.method,
-      location: ts.location,
-      meeting_url: ts.meeting_url,
-      status: ts.status,
-      notes: ts.notes,
-      goals: ts.goals,
-      started_at: ts.started_at,
-      ended_at: ts.ended_at,
-      inserted_at: ts.inserted_at,
-      updated_at: ts.updated_at,
-    })
+      join: u in User, on: ts.created_by_id == u.id,
+      left_join: technician in User, on: ts.technician_id == technician.id,
+      join: t in Ticket, on: ts.ticket_id == t.id,
+      where: t.user_id == ^user_id and ts.status == "scheduled",
+      order_by: [desc: ts.inserted_at],
+      limit: 1,
+      select: %{
+        id: ts.id,
+        ticket_id: ts.ticket_id,
+        ticket_number: t.ticket_number,
+        technician_id: ts.technician_id,
+        created_by_id: ts.created_by_id,
+        name_technician: technician.name,
+        name_created: u.name,
+        scheduled_at: ts.scheduled_at,
+        method: ts.method,
+        location: ts.location,
+        meeting_url: ts.meeting_url,
+        status: ts.status,
+        notes: ts.notes,
+        goals: ts.goals,
+        started_at: ts.started_at,
+        ended_at: ts.ended_at,
+        inserted_at: ts.inserted_at,
+        updated_at: ts.updated_at
+      }
+    )
     |> Repo.one()
   end
 
