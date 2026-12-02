@@ -10,6 +10,7 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Detail do
   alias HelpdeskPtikWeb.Helper.Style
   alias HelpdeskPtik.Mailer
   alias HelpdeskPtik.Helpdesk.Email
+  alias HelpdeskPtik.Mentoring
 
   @impl true
   def mount(%{"id" => id}, session, socket) do
@@ -145,9 +146,9 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Detail do
       case Helpdesk.create_ticket_message(attrs) do
         {:ok, ticket_message} ->
 
-          notif_data = %{type: "New Message",
+          notif_data = %{type: "Pesan Baru",
             ticket_id: ticket_id,
-            message: "New message from user #{socket.assigns.current_user.name}"}
+            message: "Pesan baru dari pengguna #{socket.assigns.current_user.name}"}
 
           case Helpdesk.insert_notifications(notif_data, socket.assigns.ticket.user_id) do
             {:ok, notif_ticket} ->
@@ -229,91 +230,104 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Detail do
 
   @impl true
   def handle_event("edit_ticket", params, socket) do
-    user_id = socket.assigns.ticket.user_id
+    ticket = socket.assigns.ticket
+    user_id = ticket.user_id
 
-    all_technician_id =
-      Helpdesk.get_technicians_by_category(params["category_id"])
+    old_category_id = ticket.category_id
+    new_category_id = String.to_integer(params["category_id"])
 
-    technician_id =
-      Enum.random(all_technician_id).technician_id
+    technician_result =
+      if old_category_id != new_category_id do
+        case Helpdesk.get_technicians_by_category(params["category_id"]) do
+          [] ->
+            {:error, :technician_not_found}
 
-    params =
-      params
-      |> Map.put("user_id", user_id)
-      |> Map.put("technician_id", technician_id)
+          technicians ->
+            {:ok, Enum.random(technicians).technician_id}
+        end
+      else
+        {:ok, ticket.technician_id}
+      end
 
-    case Helpdesk.edit_ticket(socket.assigns.ticket_id, params) do
-      {:ok, ticket} ->
+    case technician_result do
+      {:error, :technician_not_found} ->
+        {:noreply,
+        socket
+        |> put_flash(:error, "Tidak ada teknisi untuk kategori tersebut.")}
 
-        # Notification
-        notif_data = %{
-          type: "Update Ticket",
-          ticket_id: ticket.id,
-          message: "Ticket #{ticket.ticket_number} berhasil diperbarui."
-        }
+      {:ok, technician_id} ->
+        params =
+          params
+          |> Map.put("user_id", user_id)
+          |> Map.put("technician_id", technician_id)
 
-        case Helpdesk.insert_notifications(notif_data, user_id) do
-          {:ok, notif_ticket} ->
-            Phoenix.PubSub.broadcast(
-              HelpdeskPtik.PubSub,
-              HelperTask.notifications_technician(user_id),
-              {:notifications, notif_ticket}
-            )
+        case Helpdesk.edit_ticket(ticket.id, params) do
+          {:ok, updated_ticket} ->
+
+            notif_data = %{
+              type: "Update Tiket",
+              ticket_id: updated_ticket.id,
+              message: "Informasi tiket #{updated_ticket.ticket_number} berhasil diperbarui."
+            }
+
+            case Helpdesk.insert_notifications(notif_data, user_id) do
+              {:ok, notif_ticket} ->
+                Phoenix.PubSub.broadcast(
+                  HelpdeskPtik.PubSub,
+                  HelperTask.notifications_technician(user_id),
+                  {:notifications, notif_ticket}
+                )
+
+              {:error, changeset} ->
+                IO.inspect(changeset, label: "NOTIFICATION ERROR")
+            end
+
+            data_log_ticket = %{
+              action: "User",
+              title: "Memperbarui Informasi",
+              user_id: socket.assigns.current_user.id,
+              label: "ticket",
+              description:
+                if(old_category_id != new_category_id) do
+                  "Memperbarui informasi ticket dan mengubah penugasan teknisi."
+                else
+                  "Memperbarui informasi terkait dengan detail ticket."
+                end
+            }
+
+            Helpdesk.add_history_ticket(updated_ticket.id, data_log_ticket)
+
+            updated_ticket =
+              Helpdesk.get_ticket_for_user(
+                updated_ticket.id,
+                socket.assigns.current_user.id
+              )
+            updated_log_ticket = Helpdesk.history_ticket_new(updated_ticket.id)
+
+            {:noreply,
+            socket
+            |> assign(:ticket, updated_ticket)
+            |> assign(:history_ticket, updated_log_ticket)
+            |> assign(:show_modal_edit, false)
+            |> assign(:edit_ticket_data, nil)
+            |> put_flash(:info, "Ticket berhasil diperbarui!")}
 
           {:error, changeset} ->
-            IO.inspect(changeset, label: "NOTIFICATION ERROR")
-        end
-
-        entries = socket.assigns.uploads.photo.entries
-        IO.inspect(entries, label: "SUDAH MASUK KE CONSUME DAN INI NAMA CLIENTNYA")
-
-        if Enum.any?(entries, & &1.done?) do
-          consume_uploaded_entries(socket, :attachments, fn %{path: path}, entry ->
-            extension = Path.extname(entry.client_name)
-            filename = "#{Ecto.UUID.generate()}#{extension}"
-            object_key = "tickets/#{ticket.id}/#{filename}"
-
-            case Minio.upload(path, object_key) do
-              {:ok, _response} ->
-                case Helpdesk.insert_attachment(ticket.id, %{filename: entry.client_name, object_key: object_key,
-                  mine_type: entry.client_type, size: entry.client_size}) do
-                  {:ok, _ticket} ->
-                    {:ok, object_key}
-
-                  {:error, changeset} ->
-                    {:postpone, changeset}
-                end
-
-              {:error, reason} ->
-                {:postpone, reason}
-            end
-          end)
-        end
-
-        # Log
-        data_log_ticket = %{
-          action: "user",
-          title: "Memperbarui Informasi",
-          user_id: ticket.user_id,
-          description: "Memperbarui informasi ticket."
-        }
-
-        Helpdesk.add_history_ticket(ticket.id, data_log_ticket)
-
-        {:noreply,
-        socket
-        |> assign(:ticket, Helpdesk.get_ticket_for_user(ticket.id, socket.assigns.current_user.id))
-        |> assign(:activities, Helpdesk.history_ticket_new(socket.assigns.ticket_id))
-        |> assign(:show_modal_edit, false)
-        |> assign(:edit_ticket_data, nil)
-        |> put_flash(:info, "Ticket berhasil diperbarui!")}
-
-      {:error, changeset} ->
         IO.inspect(changeset, label: "EDIT TICKET ERROR")
 
+        errors =
+          Ecto.Changeset.traverse_errors(changeset, fn {msg, opts} ->
+            Enum.reduce(opts, msg, fn {key, value}, acc ->
+              String.replace(acc, "%{#{key}}", to_string(value))
+            end)
+          end)
+
+        IO.inspect(errors, label: "DETAIL VALIDATION ERROR")
+
         {:noreply,
         socket
-        |> put_flash(:error, "Gagal memperbarui ticket!")}
+        |> put_flash(:error, "Gagal memperbarui ticket! Periksa data yang dimasukkan.")}
+      end
     end
   end
 
@@ -424,7 +438,7 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Detail do
   end
 
   @impl true
-  def handle_event("show_modal_edit", %{"id" => id}, socket) do
+  def handle_event("open-modal-edit-ticket", %{"id" => id}, socket) do
     ticket = Helpdesk.get_ticket_for_user(id, socket.assigns.current_user.id)
     IO.inspect(ticket, label: "=====INI DATA TICKET YANG MAU DIEDIT=====")
     {:noreply,
@@ -435,10 +449,12 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Detail do
   end
 
   @impl true
-  def handle_event("close_modal_edit", _, socket) do
+  def handle_event("close-modal-edit-ticket", _, socket) do
     {:noreply,
       socket
-        |> assign(:show_modal_edit, false)}
+        |> assign(:show_modal_edit, false)
+        |> assign(:edit_ticket_data, nil)
+    }
   end
 
   def handle_event("done-button", %{"id" => id}, socket) do
@@ -454,66 +470,6 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Detail do
       socket
         |> assign(:show_modal_done_status, false)
     }
-  end
-
-  def handle_event("save-resolution-summary", params, socket) do
-    ticket = Repo.get!(Ticket, socket.assigns.ticket_id)
-    attrs = %{
-      resolution_summary: params["resolution"],
-      resolved_at: DateTime.utc_now()
-    }
-
-    case Helpdesk.update_ticket(ticket, attrs) do
-      {:ok, ticket} ->
-
-        ticket_id = ticket.id
-        user_id = socket.assigns.ticket.user_id
-
-        notif_data = %{
-                type: "Ticket berhasil diperbarui.",
-                ticket_id: ticket_id,
-                message: "Status ticket diperbarui menjadi 'Done'."
-              }
-
-          case Helpdesk.update_status_ticket(ticket_id, "done", socket.assigns.current_user.id) do
-            {:ok, _updated_ticket} ->
-
-              updated_ticket = Helpdesk.list_tickets_user(ticket_id)
-              # send email updated ticket
-              Mailer.deliver(Email.update_status(updated_ticket))
-
-              Phoenix.PubSub.broadcast(HelpdeskPtik.PubSub, "technician:#{ticket.technician_id}", {:list_ticket_updated, updated_ticket})
-              # save notification
-              case Helpdesk.insert_notifications(notif_data, user_id) do
-                {:ok, notification} ->
-                  IO.inspect(notification, label: "NOTIFICATION")
-                  Phoenix.PubSub.broadcast(HelpdeskPtik.PubSub, HelperTask.notifications_technician(socket.assigns.ticket.user_id),
-                    {:notifications, notification})
-
-                {:error, changeset} ->
-                  IO.inspect(changeset, label: "NOTIFICATION ERROR")
-              end
-
-              # read new data ticket
-              updated_ticket = Helpdesk.get_ticket_for_user(ticket_id, socket.assigns.current_user.id)
-              activities = Helpdesk.history_ticket_new(ticket_id)
-
-              {:noreply,
-              socket
-              |> assign(:ticket, updated_ticket)
-              |> assign(:activities, activities)
-              |> assign(:show_modal_done_status, false)
-              |> put_flash(:info, "Status ticket berhasil diubah!")}
-
-            {:error, changeset} ->
-              IO.inspect(changeset, label: "UPDATE STATUS ERROR")
-
-              {:noreply,
-              socket
-              |> put_flash(:error, "Gagal memperbarui status ticket!")}
-          end
-        {:error, changeset} -> {:error, changeset}
-      end
   end
 
   @impl true
@@ -587,85 +543,104 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Detail do
 
   @impl true
   def handle_event("mentoring-form", params, socket) do
-    started_at = HelperTask.convert_format_time_wib(params["time-start-mentoring"])
-    ended_at = HelperTask.convert_format_time_wib(params["time-end-mentoring"])
 
-    attrs = %{
-      ticket_id: socket.assigns.ticket.id,
-      technician_id: HelperTask.parse_int(params["technician-mentor"]),
-      created_by_id: socket.assigns.current_user.id,
-      scheduled_at: params["date-mentoring"],
-      started_at: started_at,
-      ended_at: ended_at,
-      location: params["location-mentoring"],
-      meeting_url: params["location-mentoring"],
-      notes: params["notes-mentoring"],
-      goals: params["goals-mentoring"],
-      method: params["mentoring-type"]
-    }
+    case Mentoring.verification_form(params) do
+      :ok ->
+        started_at = HelperTask.convert_format_time_wib(params["time-start-mentoring"])
+        ended_at = HelperTask.convert_format_time_wib(params["time-end-mentoring"])
 
-    if (socket.assigns.ticket.status != "done") do
-      case socket.assigns.session_form_mode do
-        :create ->
-          case Helpdesk.add_ticket_session(attrs) do
-            {:ok, _session} ->
-              # pubsub realtime ticket session
-              Phoenix.PubSub.broadcast(
-                  HelpdeskPtik.PubSub,
-                  "ticket:#{attrs.ticket_id}",
-                  {:session_mentoring,  attrs.ticket_id}
-                )
+        attrs = %{
+          ticket_id: socket.assigns.ticket.id,
+          technician_id: HelperTask.parse_int(params["technician-mentor"]),
+          created_by_id: socket.assigns.current_user.id,
+          scheduled_at: params["date-mentoring"],
+          started_at: started_at,
+          ended_at: ended_at,
+          location: params["location-mentoring"],
+          meeting_url: params["location-mentoring"],
+          notes: params["notes-mentoring"],
+          goals: params["goals-mentoring"],
+          method: params["mentoring-type"]
+        }
 
-              history_attrs = %{
-                action: "technician",
-                title: "Membuat Jadwal Pendampingan",
-                label: "mentoring",
-                user_id: socket.assigns.current_user.id,
-                description: "Sesi pendampingan dijadwalkan pada #{attrs.scheduled_at}."
-              }
-              Helpdesk.add_history_ticket(socket.assigns.ticket.id, history_attrs)
+        if (socket.assigns.ticket.status != "done") do
+          case socket.assigns.session_form_mode do
+            :create ->
+              case Mentoring.submission_mentoring(socket.assigns.ticket.id) do
+                :ok ->
+                  case Helpdesk.add_ticket_session(attrs) do
+                    {:ok, _session} ->
+                      notif_data = %{type: "Pengajuan Pendampingan",
+                        ticket_id: socket.assigns.ticket.id,
+                        message: "Pengajuan pendampingan oleh pengguna pada tiket - #{socket.assigns.ticket.ticket_number}"}
 
-              {:noreply, socket
-                |> assign(:ticket_sessions, Helpdesk.get_ticket_sessions_by_id(socket.assigns.ticket.id))
-                |> assign(:current_ticket_session, Helpdesk.get_session_ticket_new(socket.assigns.ticket.id))
-                |> assign(:history_ticket, Helpdesk.history_ticket_new(socket.assigns.ticket.id))
-                |> assign(:mentoring_tab_focus, true)
-                |> put_flash(:info, "Sesi pendampingan berhasil dibuat.")
-              }
+                      case Helpdesk.insert_notifications(notif_data, socket.assigns.ticket.user_id) do
+                        {:ok, notif_ticket} ->
+                          # pubsub realtime message notifications
+                          Phoenix.PubSub.broadcast(HelpdeskPtik.PubSub, HelperTask.notifications_technician(socket.assigns.ticket.technician_id),
+                          {:notifications, notif_ticket})
 
-            {:error, changeset} ->
-              {:noreply, assign(socket, :changeset, changeset)}
+                        {:error, _changeset} -> {:noreply, socket}
+                      end
+                      # pubsub realtime ticket session
+                      Phoenix.PubSub.broadcast(
+                          HelpdeskPtik.PubSub,
+                          "ticket:#{attrs.ticket_id}",
+                          {:session_mentoring,  attrs.ticket_id}
+                        )
+
+                      {:noreply, socket
+                        |> assign(:ticket_sessions, Helpdesk.get_ticket_sessions_by_id(socket.assigns.ticket.id))
+                        |> assign(:current_ticket_session, Helpdesk.get_session_ticket_new(socket.assigns.ticket.id))
+                        |> assign(:history_ticket, Helpdesk.history_ticket_new(socket.assigns.ticket.id))
+                        |> assign(:mentoring_tab_focus, true)
+                        |> put_flash(:info, "Sesi pendampingan berhasil dibuat.")
+                      }
+
+                    {:error, changeset} ->
+                      {:noreply, assign(socket, :changeset, changeset)}
+                  end
+                {:error, reason} ->
+                  {:noreply,
+                    socket
+                      |> put_flash(:error, reason)
+                  }
+              end
+            :edit ->
+              case Helpdesk.edit_ticket_session(socket.assigns.session_form["id"], attrs) do
+                {:ok, _session} ->
+                  history_attrs = %{
+                    action: "technician",
+                    title: "Mengubah Informasi Sesi",
+                    label: "mentoring",
+                    user_id: socket.assigns.current_user.id,
+                    description: "Mengubah Informasi Sesi Pendampingan."
+                  }
+                  Helpdesk.add_history_ticket(socket.assign.ticket.id, history_attrs)
+
+                  {:noreply, socket
+                    |> assign(:ticket_sessions, Helpdesk.get_ticket_sessions_by_id(socket.assigns.ticket.id))
+                    |> assign(:current_ticket_session, Helpdesk.get_session_ticket_new(socket.assigns.ticket.id))
+                    |> assign(:history_ticket, Helpdesk.history_ticket_new(socket.assigns.ticket.id))
+                    |> assign(:session_form_mode, :create)
+                    |> assign(:session_form, nil)
+                    |> assign(:mentoring_tab_focus, true)
+                    |> put_flash(:info, "Sesi pendampingan berhasil diubah.")
+                  }
+
+                {:error, changeset} ->
+                  {:noreply, assign(socket, :changeset, changeset)}
+              end
           end
-        :edit ->
-          case Helpdesk.edit_ticket_session(socket.assigns.session_form["id"], attrs) do
-            {:ok, _session} ->
-              history_attrs = %{
-                action: "technician",
-                title: "Mengubah Informasi Sesi",
-                label: "mentoring",
-                user_id: socket.assigns.current_user.id,
-                description: "Mengubah Informasi Sesi Pendampingan."
-              }
-              Helpdesk.add_history_ticket(socket.assign.ticket.id, history_attrs)
-
-              {:noreply, socket
-                |> assign(:ticket_sessions, Helpdesk.get_ticket_sessions_by_id(socket.assigns.ticket.id))
-                |> assign(:current_ticket_session, Helpdesk.get_session_ticket_new(socket.assigns.ticket.id))
-                |> assign(:history_ticket, Helpdesk.history_ticket_new(socket.assigns.ticket.id))
-                |> assign(:session_form_mode, :create)
-                |> assign(:session_form, nil)
-                |> assign(:mentoring_tab_focus, true)
-                |> put_flash(:info, "Sesi pendampingan berhasil diubah.")
-              }
-
-            {:error, changeset} ->
-              {:noreply, assign(socket, :changeset, changeset)}
-          end
-      end
-    else
-      {:noreply, socket
-        |> put_flash(:error, "Ticket telah dieselsaikan atau ditangani oleh teknisi.")
-      }
+        else
+          {:noreply, socket
+            |> put_flash(:error, "Ticket telah dieselsaikan atau ditangani oleh teknisi.")
+          }
+        end
+      {:error, reason} ->
+        {:noreply, socket
+          |> put_flash(:error, reason)
+        }
     end
   end
 
@@ -741,8 +716,9 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Detail do
           |> assign(:ticket_sessions, Helpdesk.get_ticket_sessions_by_id(socket.assigns.ticket.id))
           |> assign(:current_ticket_session, Helpdesk.get_session_ticket_new(socket.assigns.ticket.id))
           |> assign(:history_ticket, Helpdesk.history_ticket_new(socket.assigns.ticket.id))
-          |> assign(:mentoring_tab_focus, false)
-          |> put_flash(:info, "Sesi pendampingan ditolak / dibatalkan.")
+          |> assign(:mentoring_tab_focus, true)
+          |> assign(:show_modal_reject_mentoring, false)
+          |> put_flash(:info, "Sesi pendampingan berhasil ditolak / dibatalkan.")
         }
       {:error, changeset} -> {:noreply, changeset}
     end
@@ -759,12 +735,33 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Detail do
   @impl true
   def handle_event("approve-submit-mentoring", %{"id" => id}, socket) do
     case Helpdesk.edit_ticket_session(id, %{status: "scheduled"}) do
-      {:ok, _session} ->
+      {:ok, session} ->
+        notif_data = %{type: "Pendampingan Disetujui",
+          ticket_id: socket.assigns.ticket.id,
+          message: "Pengajuan pendampingan oleh pengguna pada tiket - #{socket.assigns.ticket.ticket_number} telah disetujui."}
+
+        case Helpdesk.insert_notifications(notif_data, socket.assigns.ticket.user_id) do
+          {:ok, notif_ticket} ->
+            # pubsub realtime message notifications
+            Phoenix.PubSub.broadcast(HelpdeskPtik.PubSub, HelperTask.notifications_technician(socket.assigns.ticket.technician_id),
+            {:notifications, notif_ticket})
+
+          {:error, _changeset} -> {:noreply, socket}
+        end
        Phoenix.PubSub.broadcast(
           HelpdeskPtik.PubSub,
           "ticket:#{socket.assigns.ticket.id}",
           {:session_mentoring, socket.assigns.ticket.id}
         )
+
+        history_attrs = %{
+          action: "technician",
+          title: "Membuat Jadwal Pendampingan",
+          label: "mentoring",
+          user_id: socket.assigns.current_user.id,
+          description: "Sesi pendampingan dijadwalkan pada #{session.scheduled_at}."
+        }
+        Helpdesk.add_history_ticket(socket.assigns.ticket.id, history_attrs)
         {:noreply, socket
           |> assign(:ticket_sessions, Helpdesk.get_ticket_sessions_by_id(socket.assigns.ticket.id))
           |> assign(:current_ticket_session, Helpdesk.get_session_ticket_new(socket.assigns.ticket.id))
@@ -958,7 +955,7 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Detail do
               navigate={~p"/tickets"}
               class="text-sm text-gray-500 hover:text-gray-700 dark:text-gray-400"
             >
-              Tickets
+              Tiket
             </.link>
 
             <.icon
@@ -976,100 +973,149 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Detail do
                 border-gray-200 dark:border-blue-900 dark:bg-gray-950 dark:text-white dark:from-gray-900 dark:via-gray-700
                   dark:to-gray-800 shadow">
                   <div class="flex flex-col sm:flex-row justify-between dark:text-white gap-4">
-                    <div class="flex gap-2">
-                      <div
-                        class="flex size-10 shrink-0 items-center justify-center
-                              rounded-lg bg-blue-100 text-blue-600 shadow-lg
-                              dark:bg-blue-500/50 dark:text-white"
-                      >
-                        <.icon name="hero-ticket-solid" class="size-7" />
-                      </div>
-                      <div class="flex flex-col">
-                        <h2 class="uppercase text-sm font-bold text-blue-600">#<%= @ticket.ticket_number %></h2>
-                        <p class="text-sm font-semibold dark:text-white"><%= @ticket.title %></p>
-                        <p class="text-xs"><%= @ticket.description %></p>
-                        <div class="flex flex-row gap-2 items-center py-2">
-                          <div class="flex flex-wrap gap-2">
-                            <span class={["flex gap-1 items-center leading-2 rounded-full px-2.5 py-1
-                                text-xs", Style.color_priority(@ticket.priority)]}>
-                                <.icon name="hero-information-circle" />
-                              <%= String.capitalize(@ticket.priority) %>
-                            </span>
-                            <span class="flex items-center gap-1 rounded-full px-2.5 py-1 bg-gray-300 dark:bg-gray-800
-                                text-xs">
-                              <%= case @ticket.name do %>
-                                  <% "Hardware" -> %>
-                                    <iconify-icon icon="tabler:device-3d-camera"></iconify-icon>
+                    <div class="w-full min-w-0">
+                      <div class="flex gap-2 border-b border-gray-200 pb-2 w-full">
+                        <div
+                          class="flex size-10 shrink-0 items-center justify-center
+                                rounded-lg bg-blue-100 text-blue-600 shadow-lg
+                                dark:bg-blue-500/50 dark:text-white"
+                        >
+                          <.icon name="hero-ticket-solid" class="size-7" />
+                        </div>
+                        <div class="flex h-full flex-col gap-2">
+                          <div class="flex flex-col">
+                            <h2 class="uppercase text-sm font-bold text-blue-600">#<%= @ticket.ticket_number %></h2>
+                            <p class="text-sm font-semibold dark:text-white"><%= @ticket.title %></p>
+                            <p class="text-xs"><%= @ticket.description %></p>
+                            <div class="flex flex-row gap-2 items-center py-2">
+                              <div class="flex flex-wrap gap-2">
+                                <span class={["flex gap-1 items-center leading-2 rounded-full px-2.5 py-1
+                                  text-xs", Style.color_priority(@ticket.priority)]}>
+                                  <.icon name="hero-information-circle" />
+                                  <%= case @ticket.priority do %>
+                                    <% "high" -> %> Tinggi
+                                    <% "medium" -> %> Sedang
+                                    <% "low" -> %> Rendah
+                                    <% "urgent" -> %> Penting
+                                    <% _ -> %> -
+                                  <% end %>
+                                </span>
+                                <span class="flex items-center gap-1 rounded-full px-2.5 py-1 bg-gray-300 dark:bg-gray-800
+                                    text-xs">
+                                  <%= case @ticket.name do %>
+                                      <% "Hardware" -> %>
+                                        <iconify-icon icon="tabler:device-3d-camera"></iconify-icon>
 
-                                  <% "Software" -> %>
-                                    <.icon name="hero-computer-desktop" />
+                                      <% "Software" -> %>
+                                        <.icon name="hero-computer-desktop" />
 
-                                  <% "Network" -> %>
-                                    <iconify-icon icon="tabler:network" ></iconify-icon>
+                                      <% "Network" -> %>
+                                        <iconify-icon icon="tabler:network" ></iconify-icon>
 
-                                  <% "SIAKAD" -> %>
-                                    <.icon name="hero-document-chart-bar" />
+                                      <% "SIAKAD" -> %>
+                                        <.icon name="hero-document-chart-bar" />
 
-                                  <% _ -> %>
-                                    <iconify-icon icon="tabler:user-screen"></iconify-icon>
-                                <% end %>
+                                      <% _ -> %>
+                                        <iconify-icon icon="tabler:user-screen"></iconify-icon>
+                                    <% end %>
 
-                              <%= @ticket.name %>
-                            </span>
-                            <span class="flex items-center gap-1 rounded-full px-2.5 py-1 bg-gray-300 dark:bg-gray-800
-                                  text-xs">
-                              <.icon name="hero-user" />
-                              <%= String.capitalize(@ticket.role_user) %>
-                            </span>
+                                  <%= @ticket.name %>
+                                </span>
+                                <span class="flex items-center gap-1 rounded-full px-2.5 py-1 bg-gray-300 dark:bg-gray-800
+                                      text-xs">
+                                  <.icon name="hero-user" />
+                                  <%= String.capitalize(@ticket.role_user) %>
+                                </span>
+                              </div>
+                            </div>
                           </div>
                         </div>
-                        <div class="w-full text-xs">
-                          <span>Catatan tindakan teknisi</span>
-                        </div>
+                      </div>
+                      <div class="w-full text-xs mt-2">
+                        <%= if(@ticket.resolution_summary == nil) do %>
+                          <div class="flex gap-1 items-center">
+                            <.icon name="hero-information-circle" class="size-5" />
+                            <span>Belum ada catatan penanganan untuk ticket ini.</span>
+                          </div>
+                        <% else %>
+                          <div class="flex gap-1 items-start flex-col">
+                            <span class="font-semibold">Ringkasan Penanganan:</span>
+                            <span><%= @ticket.resolution_summary %></span>
+                          </div>
+                        <% end %>
                       </div>
                     </div>
 
-                    <div class="flex flex-wrap sm:flex-col items-start shrink-0 gap-1">
-                      <span class={["leading-2 rounded-full px-2.5 py-1
-                        text-xs shrink-0 mb-2", Style.color_status(@ticket.status)]}>
-                        <.icon name={Style.icon_status(@ticket.status)} />
-                          <%= String.capitalize(@ticket.status) %>
-                      </span>
-
-                        <span class="flex gap-2 leading-2 rounded-full px-2.5 py-1
-                          text-xs shrink-0">
-                          <.icon name="hero-star-solid" class="text-yellow-400 size-4" />
-                          <div class="flex flex-col gap-2">
-                            <span class="font-semibold">Prioritas</span>
-                            <%= String.capitalize(@ticket.priority) %>
-                          </div>
+                    <div class="flex w-full sm:w-64 shrink-0 flex-col gap-3">
+                      <div class="flex items-center lg:justify-between gap-2">
+                        <span class={[
+                          "inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium shrink-0",
+                          Style.color_status(@ticket.status)
+                        ]}>
+                          <.icon name={Style.icon_status(@ticket.status)} class="size-4" />
+                          <%= case @ticket.status do %>
+                            <% "open" -> %> Open
+                            <% "on_progress" -> %> Diproses
+                            <% "done" -> %> Selesai
+                            <% _ -> %> -
+                          <% end %>
                         </span>
-                        <span class="flex gap-2 leading-2 rounded-full px-2.5 py-1
-                          text-xs shrink-0">
-                          <.icon name="hero-calendar-days-solid" class="size-4" />
-                          <div class="flex flex-col gap-2">
+
+                        <%= if @ticket.status == "open" do %>
+                          <button
+                            type="button"
+                            phx-click="open-modal-edit-ticket"
+                            phx-value-id={@ticket.id}
+                            class="inline-flex items-center justify-center gap-2
+                              rounded-lg border border-blue-300 bg-white
+                              px-3 py-1.5 text-xs font-semibold text-blue-600
+                              shadow-sm transition
+                              hover:bg-blue-50 hover:border-blue-400
+                              dark:bg-gray-800 dark:border-blue-800
+                              dark:text-blue-400 dark:hover:bg-gray-700"
+                          >
+                            <.icon name="hero-pencil-square" class="size-4" />
+                            Edit Tiket
+                          </button>
+                        <% end %>
+                      </div>
+
+                      <div class="flex flex-wrap sm:flex-col gap-1">
+
+                        <div class="flex items-start gap-1 px-2 text-xs">
+                          <.icon name="hero-star-solid" class="text-yellow-400 size-4 shrink-0" />
+                          <div class="flex flex-col gap-1">
+                            <span class="font-semibold">Prioritas</span>
+                            <span><%= String.capitalize(@ticket.priority) %></span>
+                          </div>
+                        </div>
+
+                        <div class="flex items-start gap-2 px-1 text-xs">
+                          <.icon name="hero-calendar-days-solid" class="size-4 shrink-0" />
+                          <div class="flex flex-col gap-1">
                             <span class="font-semibold">Dibuat</span>
                             <% {tanggal, jam} = HelperTask.convert_utc_datetime(@ticket.inserted_at) %>
                             <span><%= tanggal %>, <%= jam %></span>
                           </div>
-                        </span>
-                        <span class="flex gap-2 leading-2 rounded-full px-2.5 py-1
-                          text-xs shrink-0">
-                          <.icon name="hero-calendar-days-solid" class="size-4" />
-                          <div class="flex flex-col gap-2">
+                        </div>
+
+                        <div class="flex items-start gap-1 px-2 text-xs">
+                          <.icon name="hero-calendar-days-solid" class="size-4 shrink-0" />
+                          <div class="flex flex-col gap-1">
                             <span class="font-semibold">Diubah pada</span>
                             <% {tanggal, jam} = HelperTask.convert_utc_datetime(@ticket.updated_at) %>
                             <span><%= tanggal %>, <%= jam %></span>
                           </div>
-                        </span>
-                        <span class="flex gap-2 leading-2 rounded-full px-2.5 py-1
-                          text-xs shrink-0">
-                          <.icon name="hero-wrench-screwdriver-solid" class="size-4" />
-                          <div class="flex flex-col gap-2">
+                        </div>
+
+                        <div class="flex items-start gap-1 px-2 text-xs">
+                          <.icon name="hero-wrench-screwdriver-solid" class="size-4 shrink-0" />
+                          <div class="flex flex-col gap-1 min-w-0">
                             <span class="font-semibold">Teknisi</span>
-                            <span><%= @ticket.name_technician %></span>
+                            <span class="wrap-break-word"><%= @ticket.name_technician %></span>
                           </div>
-                        </span>
+                        </div>
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -1417,25 +1463,20 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Detail do
                                 </div>
                               </div>
 
-                              <div class="flex flex-col sm:flex-row gap-2">
+                              <div class="flex w-full sm:flex-row gap-2">
                                 <div class="flex-1 flex flex-col gap-1">
                                   <div class="flex gap-1 items-center text-xs">
-                                    <.icon name="hero-rocket-launch" class="size-4" />
+                                    <iconify-icon
+                                        icon="coolicons:target-arrow-fill-sharp"
+                                        width="15"
+                                        height="15"
+                                        class="size-5 text-gray-600 dark:text-gray-300"
+                                      ></iconify-icon>
                                     <span class="font-semibold">Tujuan Pendampingan <span class="text-red-500">*</span></span>
                                   </div>
                                   <textarea name="goals-mentoring" id="goals-mentoring" rows="3"
                                     class="w-full resize-none border border-gray-200 rounded-md outline-none text-xs px-2 py-1 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500/20 dark:border-blue-900"
                                     placeholder="Contoh: Verifikasi akun dan konfigurasi ulang akses layanan." required="required"><%= @session_form["goals"] %></textarea>
-                                </div>
-
-                                <div class="flex-1 flex flex-col gap-1">
-                                  <div class="flex gap-1 items-center text-xs">
-                                    <.icon name="hero-document-text" class="size-4" />
-                                    <span class="font-semibold">Catatan Untuk Pengguna</span>
-                                  </div>
-                                  <textarea name="notes-mentoring" id="notes-mentoring" rows="3"
-                                    class="w-full resize-none border border-gray-200 rounded-md outline-none text-xs px-2 py-1 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500/20 dark:border-blue-900"
-                                    placeholder="Contoh: Mohon membawa KTM dan pastikan membawa perangkat laptop yang akan digunakan."><%= @session_form["notes"] %></textarea>
                                 </div>
                               </div>
 
@@ -1548,7 +1589,7 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Detail do
                                   phx-value-id={@current_ticket_session.id}
                                   type="button"
                                   class="text-xs text-white rounded-sm px-2 py-1
-                                    bg-blue-600 hover:bg-blue-700 cursor-pointer whitespace-nowrap"
+                                    bg-blue-600 hover:bg-blue-700 whitespace-nowrap"
                                 >
                                   <.icon name="hero-eye" />
                                   Lihat Detail
@@ -1560,7 +1601,7 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Detail do
                                   phx-value-id={@current_ticket_session.id}
                                   phx-click="approve-submit-mentoring"
                                   class="text-xs rounded-sm text-white bg-green-600
-                                    hover:bg-green-700 px-2 py-1 cursor-pointer whitespace-nowrap"
+                                    hover:bg-green-700 px-2 py-1 whitespace-nowrap"
                                 >
                                   <.icon name="hero-check-circle" />
                                   Setujui
@@ -1664,10 +1705,12 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Detail do
 
                             <div class="w-full min-w-0 rounded-md border border-blue-100 bg-blue-50/70 px-3 py-2 dark:bg-blue-950 dark:border-blue-900">
                               <div class="flex items-start gap-2">
-                                <.icon
-                                  name="hero-bullseye"
-                                  class="mt-0.5 size-5 shrink-0 text-blue-600"
-                                />
+                                <iconify-icon
+                                  icon="coolicons:target-arrow-fill-sharp"
+                                  width="20"
+                                  height="20"
+                                  class="size-5 text-gray-600 dark:text-gray-300"
+                                ></iconify-icon>
 
                                 <div class="flex min-w-0 flex-col gap-1 text-xs leading-5">
                                   <span class="font-semibold">Tujuan Pendampingan</span>
@@ -1677,6 +1720,133 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Detail do
                                 </div>
                               </div>
                             </div>
+
+                            <%= if @current_ticket_session.method == "remote" do %>
+                              <div class="w-full min-w-0 rounded-xl border border-blue-100
+                                bg-blue-50/60 p-3 sm:p-4 dark:bg-blue-950/30 dark:border-blue-900">
+
+                                <%= if String.trim(@current_ticket_session.meeting_url || "") == "" do %>
+
+                                  <div class="flex flex-col items-center justify-center
+                                    text-center gap-2 py-3 sm:py-4">
+
+                                    <div class="flex items-center justify-center size-11
+                                      rounded-full bg-blue-100 dark:bg-blue-900/50">
+                                      <iconify-icon
+                                        icon="heroicons:link-slash-16-solid"
+                                        width="23"
+                                        height="23"
+                                        class="text-blue-500"
+                                      ></iconify-icon>
+                                    </div>
+
+                                    <div class="space-y-1">
+                                      <h4 class="text-sm font-semibold text-gray-800 dark:text-gray-100">
+                                        Link Belum Tersedia
+                                      </h4>
+
+                                      <p class="text-xs leading-relaxed text-gray-500
+                                        dark:text-gray-400 max-w-xs">
+                                        Link meeting akan diberikan oleh teknisi dalam waktu dekat.
+                                      </p>
+                                    </div>
+
+                                    <div class="inline-flex items-center gap-1.5
+                                      rounded-lg bg-blue-100/80 px-3 py-1.5
+                                      dark:bg-blue-900/40">
+                                      <iconify-icon
+                                        icon="heroicons:clock-16-solid"
+                                        width="14"
+                                        height="14"
+                                        class="text-blue-500"
+                                      ></iconify-icon>
+
+                                      <span class="text-[11px] font-medium text-blue-600 dark:text-blue-300">
+                                        Mohon menunggu, ya!
+                                      </span>
+                                    </div>
+
+                                  </div>
+
+                                <% else %>
+
+                                  <div class="flex flex-col items-center justify-center
+                                    text-center gap-2 py-3 sm:py-4">
+
+                                    <div class="flex items-center justify-center size-11
+                                      rounded-full bg-emerald-100 dark:bg-emerald-900/40">
+                                      <iconify-icon
+                                        icon="heroicons:link-16-solid"
+                                        width="23"
+                                        height="23"
+                                        class="text-emerald-600 dark:text-emerald-400"
+                                      ></iconify-icon>
+                                    </div>
+
+                                    <div class="space-y-1">
+                                      <h4 class="text-sm font-semibold text-gray-800 dark:text-gray-100">
+                                        Link Meeting Tersedia
+                                      </h4>
+
+                                      <p class="text-xs leading-relaxed text-gray-500
+                                        dark:text-gray-400 max-w-xs">
+                                        Silakan bergabung melalui link berikut untuk melanjutkan sesi pendampingan.
+                                      </p>
+                                    </div>
+
+                                    <a
+                                      href={@current_ticket_session.meeting_url}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      class="inline-flex items-center justify-center gap-2
+                                        w-full sm:w-auto mt-1 rounded-lg
+                                        bg-blue-600 hover:bg-blue-700
+                                        px-4 py-2 text-xs font-semibold text-white
+                                        shadow-sm transition-colors"
+                                    >
+                                      <iconify-icon
+                                        icon="heroicons:video-camera-16-solid"
+                                        width="16"
+                                        height="16"
+                                      ></iconify-icon>
+
+                                      Gabung Meeting
+
+                                      <iconify-icon
+                                        icon="heroicons:arrow-top-right-on-square-16-solid"
+                                        width="13"
+                                        height="13"
+                                      ></iconify-icon>
+                                    </a>
+
+                                    <div class="flex items-start gap-2 w-full min-w-0
+                                      rounded-lg border border-blue-100 bg-white
+                                      px-3 py-2 dark:bg-gray-900 dark:border-gray-700">
+
+                                      <iconify-icon
+                                        icon="heroicons:link-16-solid"
+                                        width="15"
+                                        height="15"
+                                        class="mt-0.5 shrink-0 text-blue-500"
+                                      ></iconify-icon>
+
+                                      <a
+                                        href={@current_ticket_session.meeting_url}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        class="min-w-0 flex-1 text-left text-[11px]
+                                          leading-relaxed text-blue-600 hover:underline
+                                          break-all dark:text-blue-400"
+                                      >
+                                        {@current_ticket_session.meeting_url}
+                                      </a>
+                                    </div>
+
+                                  </div>
+
+                                <% end %>
+                              </div>
+                            <% end %>
 
                             <div class="w-full min-w-0 flex flex-wrap gap-2 justify-end items-center">
 
@@ -2154,7 +2324,7 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Detail do
                     <div class="w-full min-w-0 px-3 py-2 flex gap-2 font-semibold items-center justify-between border-b border-gray-200 dark:border-blue-900">
                       <div class="flex gap-1">
                         <.icon name="hero-clipboard-document-list-solid" class="6" />
-                        <span class="text-gray-800 dark:text-gray-200 text-sm">Ticket Activity Log</span>
+                        <span class="text-gray-800 dark:text-gray-200 text-sm">Log Aktivitas Tiket</span>
                       </div>
                       <button type="button" phx-click="view-all-log-ticket" class="text-blue-600 hover:text-blue-500 dark:text-blue-400 dark:hover:text-blue-300 text-right cursor-pointer
                         text-xs hover:underline">
@@ -2191,7 +2361,7 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Detail do
 
                         <div class="flex items-start p-1 text-[11px]">
                           <span class={["rounded-full w-fit h-fit px-2 py-1", Style.color_log_ticket(history.label)]}>
-                          <%= history.label %></span>
+                          <%= String.capitalize(history.label) %></span>
                         </div>
                       </div>
                       <% end %>
@@ -2205,7 +2375,7 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Detail do
         </div>
       </div>
 
-      <Layouts.modal_edit_ticket show_modal_edit={@show_modal_edit} edit_ticket_data={@edit_ticket_data} uploads={@uploads} />
+      <Layouts.modal_edit_ticket show_modal_edit={@show_modal_edit} edit_ticket_data={@edit_ticket_data} current_user={@current_user} />
       <Layouts.flash_group flash={@flash} />
       <Layouts.modal_delete_attachment show_modal_delete_attachment={@show_modal_delete_attachment} attachment_data={@attachment_data} />
       <Layouts.modal_detail_ticket_session show_modal_detail_session={@show_modal_detail_session} current_ticket_session={@current_ticket_session} />

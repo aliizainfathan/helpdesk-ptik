@@ -393,13 +393,10 @@ end
 
         <main class="flex-1 min-w-0 w-full overflow-x-hidden p-4">
 
-          <!-- Page Header -->
           <div class="flex flex-col gap-3">
 
-            <!-- Search + Filters + Action -->
             <div class="flex flex-col xl:flex-row xl:items-center gap-3">
 
-              <!-- Search -->
               <div class="relative min-w-0 flex-1">
                 <form phx-change="search">
                   <.icon
@@ -438,13 +435,12 @@ end
                 </form>
               </div>
 
-              <!-- Filter Group -->
+              <!-- Filter -->
               <div class="flex min-w-0 flex-1 items-center gap-2">
 
                 <form phx-change="filter-dropdown" class="min-w-0 flex-1">
                   <div class="grid grid-cols-3 gap-2">
 
-                    <!-- Category -->
                     <div class="relative min-w-0">
                       <select
                         name="category"
@@ -455,11 +451,12 @@ end
                               focus:border-blue-500 focus:ring-2 focus:ring-blue-500/10
                               dark:border-gray-700 dark:bg-gray-950 dark:text-gray-400"
                       >
-                        <option value="" selected={@category == ""}>Category</option>
-                        <option value="account" selected={@category == "account"}>Account</option>
+                        <option value="" selected={@category == ""}>Kategori</option>
+                        <option value="account" selected={@category == "account"}>Akun & Akses</option>
                         <option value="hardware" selected={@category == "hardware"}>Hardware</option>
                         <option value="software" selected={@category == "software"}>Software</option>
                         <option value="network" selected={@category == "network"}>Network</option>
+                        <option value="siakad" selected={@category == "siakad"}>SIAKAD</option>
                       </select>
 
                       <.icon
@@ -480,11 +477,11 @@ end
                               focus:border-blue-500 focus:ring-2 focus:ring-blue-500/10
                               dark:border-gray-700 dark:bg-gray-950 dark:text-gray-400"
                       >
-                        <option value="" selected={@priority == ""}>Priority</option>
-                        <option value="low" selected={@priority == "low"}>Low</option>
-                        <option value="medium" selected={@priority == "medium"}>Medium</option>
-                        <option value="high" selected={@priority == "high"}>High</option>
-                        <option value="urgent" selected={@priority == "urgent"}>Urgent</option>
+                        <option value="" selected={@priority == ""}>Prioritas</option>
+                        <option value="low" selected={@priority == "low"}>Rendah</option>
+                        <option value="medium" selected={@priority == "medium"}>Sedang</option>
+                        <option value="high" selected={@priority == "high"}>Tinggi</option>
+                        <option value="urgent" selected={@priority == "urgent"}>Penting</option>
                       </select>
 
                       <.icon
@@ -511,10 +508,10 @@ end
                               focus:border-blue-500 focus:ring-2 focus:ring-blue-500/10
                               dark:border-gray-700 dark:bg-gray-950 dark:text-gray-400"
                       >
-                        <option value="" selected={@date_range == ""}>Date</option>
-                        <option value="1" selected={@date_range == "1"}>Today</option>
-                        <option value="7" selected={@date_range == "7"}>Last 7 Days</option>
-                        <option value="30" selected={@date_range == "30"}>Last 30 Days</option>
+                        <option value="" selected={@date_range == ""}>Rentang Waktu</option>
+                        <option value="1" selected={@date_range == "1"}>Hari ini</option>
+                        <option value="7" selected={@date_range == "7"}>7 Hari Terakhir</option>
+                        <option value="30" selected={@date_range == "30"}>30 Hari Terakhir</option>
                       </select>
 
                       <.icon
@@ -626,10 +623,25 @@ end
                               </span>
                             </div>
                           <% end %>
-                          <div class={["w-fit shrink-0 rounded-full font-semibold text-xs px-2 py-1 shadow-xs", Style.color_priority(ticket.priority)]}><%= ticket.priority %></div>
+                          <div class={["w-fit shrink-0 rounded-full font-semibold text-xs px-2 py-1 shadow-xs", Style.color_priority(ticket.priority)]}>
+                            <%= case ticket.priority do %>
+                              <% "high" -> %> Tinggi
+                              <% "medium" -> %> Sedang
+                              <% "low" -> %> Rendah
+                              <% "urgent" -> %> Penting
+                              <% _ -> %> -
+                            <% end %>
+                          </div>
                         </div>
                         <div class="flex items-center gap-1">
-                          <div class={["w-fit shrink-0 rounded-full font-semibold text-xs px-2 py-1 shadow-xs", Style.color_status(ticket.status)]}><%= ticket.status %></div>
+                          <div class={["w-fit shrink-0 rounded-full font-semibold text-xs px-2 py-1 shadow-xs", Style.color_status(ticket.status)]}>
+                              <%= case ticket.status do %>
+                                <% "open" -> %> Open
+                                <% "on_progress" -> %> Diproses
+                                <% "done" -> %> Selesai
+                                <% _ -> %> -
+                              <% end %>
+                          </div>
                           <%= if ticket.read_at == nil do %>
                                 <span class="animate-pulse shadow-lginline-flex rounded-xl px-2.5 py-1 text-xs font-medium
                                     bg-green-100 text-blue-700
@@ -753,7 +765,7 @@ end
                 <% on_progress_tickets = Enum.filter(@filtered_tickets, fn ticket -> ticket.status == "on_progress" end) %>
                 <div class="w-full flex items-center px-3 py-2 text-md gap-2 dark:text-gray-900">
                   <.icon name="hero-clock" class="text-yellow-500 size-7" />
-                  <p class="font-semibold">On Progress</p>
+                  <p class="font-semibold">Dalam Proses</p>
                    <%= if on_progress_tickets != [] do %>
                     <span class="font-bold text-yellow-500 rounded-full bg-yellow-100 border border-yellow-200 px-2"><%= length(@filtered_tickets) %></span>
                   <% end %>
@@ -788,10 +800,25 @@ end
                                   </span>
                                 </div>
                               <% end %>
-                              <div class={["w-fit shrink-0 rounded-full font-semibold text-xs px-2 py-1 shadow-xs", Style.color_priority(ticket.priority)]}><%= ticket.priority %></div>
+                              <div class={["w-fit shrink-0 rounded-full font-semibold text-xs px-2 py-1 shadow-xs", Style.color_priority(ticket.priority)]}>
+                                <%= case ticket.priority do %>
+                                  <% "high" -> %> Tinggi
+                                  <% "medium" -> %> Sedang
+                                  <% "low" -> %> Rendah
+                                  <% "urgent" -> %> Penting
+                                  <% _ -> %> -
+                                <% end %>
+                              </div>
                             </div>
                             <div class="flex items-center gap-1">
-                              <div class={["w-fit shrink-0 rounded-full font-semibold text-xs px-2 py-1 shadow-xs", Style.color_status(ticket.status)]}><%= ticket.status %></div>
+                              <div class={["w-fit shrink-0 rounded-full font-semibold text-xs px-2 py-1 shadow-xs", Style.color_status(ticket.status)]}>
+                                  <%= case ticket.status do %>
+                                    <% "open" -> %> Open
+                                    <% "on_progress" -> %> Diproses
+                                    <% "done" -> %> Selesai
+                                    <% _ -> %> -
+                                  <% end %>
+                              </div>
                               <button
                                 type="button"
                                 phx-click="open_ticket_menu"
@@ -909,7 +936,7 @@ end
                 <% done_tickets = Enum.filter(@filtered_tickets, fn ticket -> ticket.status == "done" end) %>
                 <div class="w-full flex items-center px-3 py-2 text-md gap-2 dark:text-gray-900">
                   <.icon name="hero-check-circle" class="text-green-500 size-7" />
-                  <p class="font-semibold">Done</p>
+                  <p class="font-semibold">Tiket Diselesaikan</p>
                    <%= if done_tickets != [] do %>
                     <span class="font-bold text-green-500 rounded-full bg-green-100 border border-green-200 px-2"><%= length(done_tickets) %></span>
                   <% end %>
@@ -944,10 +971,25 @@ end
                                   </span>
                                 </div>
                               <% end %>
-                              <div class={["w-fit shrink-0 rounded-full font-semibold text-xs px-2 py-1 shadow-xs", Style.color_priority(ticket.priority)]}><%= ticket.priority %></div>
+                              <div class={["w-fit shrink-0 rounded-full font-semibold text-xs px-2 py-1 shadow-xs", Style.color_priority(ticket.priority)]}>
+                                <%= case ticket.priority do %>
+                                  <% "high" -> %> Tinggi
+                                  <% "medium" -> %> Sedang
+                                  <% "low" -> %> Rendah
+                                  <% "urgent" -> %> Penting
+                                  <% _ -> %> -
+                                <% end %>
+                              </div>
                             </div>
                             <div class="flex items-center gap-1">
-                              <div class={["w-fit shrink-0 rounded-full font-semibold text-xs px-2 py-1 shadow-xs", Style.color_status(ticket.status)]}><%= ticket.status %></div>
+                               <div class={["w-fit shrink-0 rounded-full font-semibold text-xs px-2 py-1 shadow-xs", Style.color_status(ticket.status)]}>
+                                  <%= case ticket.status do %>
+                                    <% "open" -> %> Open
+                                    <% "on_progress" -> %> Diproses
+                                    <% "done" -> %> Selesai
+                                    <% _ -> %> -
+                                  <% end %>
+                                </div>
                                 <button
                                   type="button"
                                   phx-click="open_ticket_menu"

@@ -55,13 +55,15 @@ defmodule HelpdeskPtik.Helpdesk do
   )
   |> Repo.all()
   end
+
   def list_tickets_user(user_id) do
     from(t in Ticket,
       join: c in Category,
       on: c.id == t.category_id,
+      join: tech in User,
+      on: tech.id == t.technician_id,
       where: t.user_id == ^user_id,
       order_by: [
-        desc: fragment("CASE WHEN ? = true THEN 1 ELSE 0 END", t.pin_condition),
         asc: fragment("CASE WHEN ? IS NULL THEN 0 ELSE 1 END", t.read_at),
         desc: t.inserted_at
       ],
@@ -76,7 +78,8 @@ defmodule HelpdeskPtik.Helpdesk do
         category_id: c.id,
         inserted_at: t.inserted_at,
         pin_condition: t.pin_condition,
-        resolution_summary: t.resolution_summary
+        resolution_summary: t.resolution_summary,
+        name_technician: tech.name
       }
       )
       |> Repo.all()
@@ -487,10 +490,10 @@ def get_category_ticket(id) do
   Repo.get(Category, id)
 end
 
-def filter_ticket(all__ticket, search) do
+def filter_ticket(all_ticket, search) do
   search = String.downcase(search)
 
-  Enum.filter(all__ticket, fn ticket ->
+  Enum.filter(all_ticket, fn ticket ->
     String.contains?(
       String.downcase(ticket.ticket_number), search
     ) or
@@ -502,6 +505,19 @@ def filter_ticket(all__ticket, search) do
     ) or
     String.contains?(
       String.downcase(get_user_ticket(ticket.id).name), search
+    )
+  end)
+end
+
+def filter_ticket_search_user(all_ticket, search) do
+  search = String.downcase(search)
+
+  Enum.filter(all_ticket, fn ticket ->
+    String.contains?(
+      String.downcase(ticket.ticket_number), search
+    ) or
+    String.contains?(
+      String.downcase(ticket.title), search
     )
   end)
 end
@@ -522,17 +538,11 @@ def filter_registrations(all_registrations, search) do
   end)
 end
 
-  def filter_ticket_dropdown(tickets, category, priority, date_range) do
-    tickets
-      |> filter_category(category)
-      |> filter_priority(priority)
-      |> filter_date(date_range)
-  end
 
   def filter_registrations_dropdown(registrations, status, date_range) do
     registrations
-      |> filter_status_registrations(status)
-      |> filter_date_registrations(date_range)
+    |> filter_status_registrations(status)
+    |> filter_date_registrations(date_range)
   end
 
   defp filter_status_registrations(registrations, ""), do: registrations
@@ -540,6 +550,13 @@ end
     Enum.filter(registrations, fn register ->
       String.downcase(register.status) == String.downcase(status)
     end)
+  end
+
+  def filter_ticket_dropdown(tickets, category, priority, date_range) do
+    tickets
+      |> filter_category(category)
+      |> filter_priority(priority)
+      |> filter_date(date_range)
   end
 
   defp filter_category(tickets, ""), do: tickets
@@ -556,9 +573,10 @@ end
     end)
   end
 
-  defp filter_date(tickets, ""), do: tickets
+  defp filter_date(tickets, date_range) when date_range in [nil, ""], do: tickets
   defp filter_date(tickets, date_range) do
     days = String.to_integer(date_range)
+
     now = DateTime.utc_now()
 
     Enum.filter(tickets, fn ticket ->
@@ -567,7 +585,7 @@ end
 
       diff = DateTime.diff(now, created_at, :second)
 
-      diff <= days * 86_400
+      diff >= 0 and diff <= days * 86_400
     end)
   end
 
@@ -883,6 +901,41 @@ end
     on:  ts.ticket_id == t.id,
     order_by: [desc: ts.inserted_at],
     where: u.id == ^user_id and ts.status == "scheduled" or ts.status == "resolved",
+    select: %{
+      id: ts.id,
+      ticket_id: ts.ticket_id,
+      ticket_number: t.ticket_number,
+      technician_id: ts.technician_id,
+      created_by_id: ts.created_by_id,
+      name_technician: technician.name,
+      name_created: u.name,
+      scheduled_at: ts.scheduled_at,
+      method: ts.method,
+      location: ts.location,
+      meeting_url: ts.meeting_url,
+      status: ts.status,
+      notes: ts.notes,
+      goals: ts.goals,
+      started_at: ts.started_at,
+      ended_at: ts.ended_at,
+      inserted_at: ts.inserted_at,
+      updated_at: ts.updated_at,
+    })
+    |> Repo.all()
+  end
+
+  def get_session_active(ticket_id) do
+    from(ts in TicketSession,
+    join: u in User,
+    on: ts.created_by_id == u.id,
+    join: technician in User,
+    on: ts.technician_id == technician.id,
+    join: t in Ticket,
+    on:  ts.ticket_id == t.id,
+    where: ts.ticket_id == ^ticket_id and ts.status == "requested" or
+      ts.status == "scheduled",
+    order_by: [desc: ts.inserted_at],
+    limit: 1,
     select: %{
       id: ts.id,
       ticket_id: ts.ticket_id,

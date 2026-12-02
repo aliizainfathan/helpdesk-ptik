@@ -83,6 +83,7 @@ defmodule HelpdeskPtik.MixProject do
       {:ueberauth, "~> 0.10"},
       {:ueberauth_google, "~> 0.12"},
       {:email_checker, "~> 0.2.4"},
+      {:tzdata, "~> 1.1"}
     ]
   end
 

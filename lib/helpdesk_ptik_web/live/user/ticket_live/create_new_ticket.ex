@@ -330,10 +330,10 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.CreateNewTicket do
              <!-- Breadcrumb -->
               <div class="mb-1">
                 <.link
-                  navigate={~p"/technician/tickets"}
+                  navigate={~p"/tickets"}
                   class="text-sm text-gray-500 hover:text-gray-700 dark:text-gray-400"
                 >
-                  Tickets
+                  Tiket
                 </.link>
 
                 <.icon
@@ -686,12 +686,12 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.CreateNewTicket do
 
                           <.link
                             type="button"
-                           navigate={~p"/technician/tickets"}
+                           navigate={~p"/tickets"}
                             class="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium
                                   text-gray-700 transition hover:bg-gray-50
                                   dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800"
                           >
-                            Cancel
+                            Kembali
                           </.link>
 
                           <button
@@ -700,7 +700,7 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.CreateNewTicket do
                                   text-white transition hover:bg-sky-700
                                   focus:outline-none focus:ring-2 focus:ring-sky-500 focus:ring-offset-2"
                           >
-                            <.icon name="hero-paper-airplane" /> Create Ticket
+                            <.icon name="hero-paper-airplane" /> Buat Tiket
                           </button>
                         </div>
                       </div>

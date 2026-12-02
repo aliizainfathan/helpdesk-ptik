@@ -229,9 +229,9 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.CreateNewTicket do
                 Mailer.deliver(Email.ticket_created(ticket))
 
                 notif_data = %{
-                  type: "ticket_created",
+                  type: "Tiket Dibuat",
                   ticket_id: ticket.id,
-                  message: "New ticket created #{ticket.ticket_number}"
+                  message: "Tiket baru berhasil dibuat -  #{ticket.ticket_number}"
                 }
 
                 case Helpdesk.insert_notifications(

@@ -41,10 +41,19 @@ alias HelpdeskPtikWeb.Helper.HelperTask
 
   def color_priority(priority) do
     case priority do
-      "low" -> "bg-green-200 text-green-600"
-      "medium" -> "bg-yellow-200 text-yellow-600"
-      "high" -> "bg-orange-200 text-orange-600"
-      _ -> "bg-red-200 text-red-600"
+      "low" -> "bg-green-200 text-green-600 border-green-300"
+      "medium" -> "bg-yellow-200 text-yellow-600 border-yellow-300"
+      "high" -> "bg-orange-200 text-orange-600 border-orange-300"
+      _ -> "bg-red-200 text-red-600 border-red-300"
+    end
+  end
+
+  def color_priority_for_dashboard(priority) do
+    case priority do
+      "low" -> "text-green-600"
+      "medium" -> "text-yellow-600"
+      "high" -> "text-orange-600"
+      _ -> "text-red-600"
     end
   end
 
@@ -136,4 +145,18 @@ alias HelpdeskPtikWeb.Helper.HelperTask
         "#{div(diff, 31_536_000)} tahun yang lalu"
     end
   end
+
+  def color_category_ticket(name) do
+    name_category = String.downcase(name)
+
+    case name_category do
+      "hardware" -> "text-blue-600 bg-blue-200 border-blue-300"
+      "software" -> "bg-purple-200 text-purple-600 border-purple-300"
+      "network" -> "bg-green-200 text-green-600 border-green-300"
+      "siakad" -> "bg-orange-200 text-orange-600 border-orange-300"
+      "account" -> "bg-violet-200 text-violet-600 border-violet-300"
+
+    end
+  end
+
 end

@@ -3,14 +3,10 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.ArchiveTicket do
   alias HelpdeskPtik.Helpdesk
   alias HelpdeskPtik.Accounts
   alias HelpdeskPtikWeb.Layouts
-  alias HelpdeskPtik.Repo
-  alias HelpdeskPtik.Gallery.Minio
   alias HelpdeskPtikWeb.Helper.HelperTask
   alias HelpdeskPtikWeb.Helper.Style
-  alias HelpdeskPtik.Mailer
-  alias HelpdeskPtik.Helpdesk.Email
 
-   @impl true
+  @impl true
   def mount(_params, session, socket) do
     IO.inspect(session, label: "SESSION")
     IO.inspect(socket.assigns, label: "ASSIGNS")
@@ -446,6 +442,7 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.ArchiveTicket do
                   >
                     <option value="" selected={@category == ""}>All Categories</option>
                     <option value="account" selected={@category == "account"}>Account</option>
+                    <option value="account" selected={@category == "siakad"}>SIAKAD</option>
                     <option value="hardware" selected={@category == "hardware"}>Hardware</option>
                     <option value="software" selected={@category == "software"}>Software</option>
                     <option value="network" selected={@category == "network"}>Network</option>

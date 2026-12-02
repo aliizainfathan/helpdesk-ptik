@@ -3,6 +3,8 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Index do
   alias HelpdeskPtik.Helpdesk
   alias HelpdeskPtik.Accounts
   alias HelpdeskPtikWeb.Layouts
+  alias HelpdeskPtikWeb.Helper.Style
+  alias HelpdeskPtikWeb.Helper.HelperTask
 
   # alias HelpdeskPtik.Helpdesk.Ticket
 
@@ -37,6 +39,16 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Index do
           )
        end
 
+      count_ticket_comparison =  Helpdesk.get_ticket_monthly_comparison(current_user.id, "")
+      count_ticket_comparison_on_progress = Helpdesk.get_ticket_monthly_comparison(current_user.id, "on_progress")
+      count_ticket_comparison_done = Helpdesk.get_ticket_monthly_comparison(current_user.id, "done")
+      page = 1
+      per_page = 3
+
+      filtered_ticket = tickets
+      {filtered_tickets, count_ticket, count_pages} =
+        HelperTask.pagination(filtered_ticket, page, per_page)
+
       {:ok,
       socket
       |> assign(:current_user, current_user)
@@ -50,6 +62,28 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Index do
       |> assign(:edit_ticket_data, nil)
       |> assign(:sidebar_collapsed, false)
       |> assign(:mobile_sidebar_open, false)
+      |> assign(:all_ticket, Helpdesk.list_tickets_user(current_user.id))
+      |> assign(:count_ticket_comparison, count_ticket_comparison)
+      |> assign(:count_ticket_comparison_on_progress, count_ticket_comparison_on_progress)
+      |> assign(:count_ticket_comparison_done, count_ticket_comparison_done)
+      |> assign(:filtered_tickets, filtered_tickets)
+      |> assign(:filtered_all_tickets, tickets)
+      |> assign(:search, "")
+      |> assign(:category, "")
+      |> assign(:priority, "")
+      |> assign(:date_range, "")
+      |> assign(:all_tab, true)
+      |> assign(:active_tab, "all")
+      |> assign(:page, page)
+      |> assign(:per_page, per_page)
+      |> assign(:count_pages, count_pages)
+      |> assign(:count_ticket, count_ticket)
+      |> assign(:show_filter, false)
+      |> assign(:active_filter, nil)
+      |> assign(:selected_category, "")
+      |> assign(:selected_priority, "")
+      |> assign(:selected_date_range, "")
+      |> assign(:list_filter, [])
     }
 
   end
@@ -173,6 +207,142 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Index do
   end
 
   @impl true
+  def handle_event("change-page", %{"page" => page}, socket) do
+    page = String.to_integer(page)
+
+
+    filtered_tickes = socket.assigns.filtered_all_tickets
+
+    {filtered_tickets, count_ticket, count_pages} =
+      HelperTask.pagination(filtered_tickes, page, socket.assigns.per_page)
+
+    {:noreply,
+      socket
+        |> assign(:page, page)
+        |> assign(:filtered_tickets, filtered_tickets)
+        |> assign(:count_ticket, count_ticket)
+        |> assign(:count_pages, count_pages)
+    }
+  end
+
+
+  @impl true
+  def handle_event("change-tab", %{"status" => status}, socket) do
+    {:noreply,
+      socket
+      |> assign(:active_tab, status)
+      |> apply_ticket_filter()
+    }
+  end
+
+
+
+  @impl true
+  def handle_event("search", %{"search" => search}, socket) do
+    {:noreply,
+      socket
+      |> assign(:search, String.trim(search))
+      |> apply_ticket_filter()
+    }
+  end
+
+
+
+  @impl true
+  def handle_event("clear-search", _, socket) do
+    {:noreply,
+      socket
+      |> assign(:search, "")
+      |> apply_ticket_filter()
+    }
+  end
+
+
+  @impl true
+  def handle_event("toggle-filter", _, socket) do
+    {:noreply, update(socket, :show_filter, &(!&1))}
+  end
+
+  @impl true
+  def handle_event("toggle-filter-section", %{"filter" => filter}, socket) do
+    active_filter =
+      if socket.assigns.active_filter == filter do
+        nil
+      else
+        filter
+      end
+
+    {:noreply, assign(socket, :active_filter, active_filter)}
+  end
+
+  @impl true
+  def handle_event("apply-filter-category", %{"category" => category}, socket) do
+    {:noreply, socket
+      |> assign(:selected_category, category)
+      |> assign(:active_filter, nil)
+      |> assign(:list_filter, insert_filter(socket.assigns.list_filter, "category", category))
+      |> apply_ticket_filter()
+    }
+  end
+
+  @impl true
+  def handle_event("apply-filter-priority", %{"priority" => priority}, socket) do
+    {:noreply, socket
+      |> assign(:selected_priority, priority)
+      |> assign(:active_filter, nil)
+      |> assign(:list_filter, insert_filter(socket.assigns.list_filter, "priority", priority))
+      |> apply_ticket_filter()
+    }
+  end
+
+  @impl true
+  def handle_event("apply-filter-date_range", %{"date_range" => date_range}, socket) do
+    {:noreply, socket
+      |> assign(:selected_date_range, date_range)
+      |> assign(:active_filter, nil)
+      |> assign(:list_filter, insert_filter(socket.assigns.list_filter, "date_range", date_range))
+      |> apply_ticket_filter()
+    }
+  end
+
+
+  @impl true
+  def handle_event("reset-filter", _, socket) do
+    {:noreply,
+      socket
+      |> assign(:show_filter, false)
+      |> assign(:active_filter, nil)
+      |> assign(:selected_category, "")
+      |> assign(:selected_priority, "")
+      |> assign(:selected_date_range, "")
+      |> assign(:list_filter, [])
+      |> apply_ticket_filter()
+    }
+  end
+
+  @impl true
+  def handle_event("delete-filter", %{"filter" => filter}, socket) do
+    updated_list_filter =
+      Enum.reject(socket.assigns.list_filter,
+        fn {key, _value} -> key == filter end)
+
+    socket =
+      case filter do
+        "category" -> assign(socket, :selected_category, "")
+        "priority" -> assign(socket, :selected_priority, "")
+        "date_range" -> assign(socket, :selected_date_range, "")
+        _ -> socket
+      end
+
+    {:noreply,
+      socket
+        |> assign(:list_filter, updated_list_filter)
+        |> apply_ticket_filter()
+    }
+  end
+
+
+  @impl true
   def handle_info({:notifications, notifications}, socket) do
     {:noreply,
       socket
@@ -205,6 +375,52 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Index do
         |> assign(:current_path, URI.parse(uri).path)}
   end
 
+
+  def apply_ticket_filter(socket) do
+    tickets = socket.assigns.tickets
+
+    active_tab = socket.assigns.active_tab
+    category = String.downcase(socket.assigns.selected_category)
+    priority = String.downcase(socket.assigns.selected_priority)
+    date_range = String.downcase(socket.assigns.selected_date_range)
+    search = String.trim(socket.assigns.search)
+
+    # filter tab
+    filtered_tickets =
+      HelperTask.filter_tickets_by_tab(tickets, active_tab)
+
+    # filter dropdown
+    filtered_tickets =
+      Helpdesk.filter_ticket_dropdown(filtered_tickets, category, priority, date_range)
+
+    # filter search
+    filtered_tickets =
+      if search == "" do
+        filtered_tickets
+      else
+        Helpdesk.filter_ticket_search_user(filtered_tickets, search)
+      end
+
+    page = 1
+
+    {filtered_tickets, count_ticket, count_pages} =
+      HelperTask.pagination(filtered_tickets, page, socket.assigns.per_page)
+
+    socket
+    |> assign(:filtered_tickets, filtered_tickets)
+    |> assign(:filtered_all_tickets, filtered_tickets)
+    |> assign(:count_ticket, count_ticket)
+    |> assign(:count_pages, count_pages)
+    |> assign(:page, page)
+  end
+
+
+  defp insert_filter(list_filter, key, value) do
+    list_filter
+      |> Enum.reject(fn {existing_key, _existing_val} -> existing_key == key end)
+      |> Kernel.++([{key, value}])
+  end
+
   @impl true
   def render(assigns) do
     ~H"""
@@ -225,171 +441,710 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Index do
         <main class="flex-1 min-w-0 w-full overflow-x-hidden p-4">
 
             <!-- Page Header -->
-            <div class="mb-6 flex items-center justify-between">
-              <div>
-                <h3 class="text-xl font-semibold text-gray-900 dark:text-white">
-                 All Tickets
-                </h3>
+            <div class="mb-6 flex flex-col gap-3 items-start lg:flex-row lg:items-center lg:justify-between">
+              <div class="flex item-center gap-2">
+                <div class="text-blue-600">
+                  <.icon name="hero-ticket-solid" class="size-8 lg:size-9" />
+                </div>
+                <div>
+                  <h3 class="text-lg font-bold text-gray-900 dark:text-white lg:text-xl">
+                  Ticket Saya
+                  </h3>
 
-                <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
-                  Manage and monitor support tickets.
-                </p>
+                  <p class="mt-1 text-xs text-gray-500 dark:text-gray-400 lg-text-sm">
+                    Pantau dan kelola semua tiket yang telah kamu ajukan.
+                  </p>
+                </div>
               </div>
 
-            <.link
-              href={~p"/tickets/new"}
-              class="inline-flex items-center gap-2 rounded-lg
-                    bg-blue-600 px-4 py-2
-                    text-sm font-medium text-white
-                    hover:bg-blue-500 transition"
-            >
-              <.icon name="hero-plus" class="size-4" />
-              New Ticket
-            </.link>
+              <div class="w-full flex justify-end items-center lg:w-auto">
+                <.link
+                  href={~p"/tickets/new"}
+                  class="inline-flex items-center gap-2 rounded-xl
+                        bg-blue-600 px-4 py-2
+                        text-sm font-medium text-white
+                        hover:bg-blue-500 transition"
+                >
+                  <.icon name="hero-plus" class="size-4" />
+                  New Ticket
+                </.link>
+              </div>
           </div>
 
-          <!-- Table -->
-          <div
-            class="overflow-hidden rounded-xl border border-gray-200
-                  bg-white shadow-sm
-                  dark:border-gray-800 dark:bg-gray-950"
-          >
-            <div class="overflow-x-auto">
-              <table class="w-full text-left text-sm">
+          <div class="w-full min-w-0 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
 
-                <thead
-                  class="border-b border-gray-200 bg-gray-50
-                        text-xs uppercase text-gray-500
-                        dark:border-gray-800 dark:bg-gray-900 dark:text-gray-400"
+            <div class="relative overflow-hidden rounded-xl border border-blue-100
+              bg-linear-to-br from-blue-50 via-white to-blue-100
+              p-4 shadow-sm dark:from-gray-800 dark:via-gray-800 dark:to-blue-950 dark:border-gray-700">
+
+              <div class="flex items-start gap-3">
+                <div class="flex size-12 shrink-0 items-center justify-center
+                  rounded-full bg-blue-100 text-blue-600 dark:bg-blue-900/50 dark:text-blue-400">
+                  <.icon name="hero-ticket-solid" class="size-6" />
+                </div>
+
+                <div class="min-w-0 flex-1">
+                  <p class="text-sm font-medium text-gray-600 dark:text-gray-300">
+                    Total Tiket
+                  </p>
+
+                  <p class="text-2xl font-bold tracking-tight text-gray-900 dark:text-white">
+                    <%= length(@all_ticket) %>
+                  </p>
+
+                  <div class={[
+                    "mt-1 flex items-center gap-1 text-xs font-medium",
+                    @count_ticket_comparison.trend == :up && "text-green-600",
+                    @count_ticket_comparison.trend == :down && "text-red-500",
+                    @count_ticket_comparison.trend == :neutral && "text-gray-400"
+                  ]}>
+                    <.icon
+                      name={
+                        case @count_ticket_comparison.trend do
+                          :up -> "hero-arrow-trending-up"
+                          :down -> "hero-arrow-trending-down"
+                          :neutral -> "hero-minus"
+                        end
+                      }
+                      class="size-4"
+                    />
+                    <span>
+                      {if @count_ticket_comparison.difference > 0, do: "+", else: ""}
+                      {@count_ticket_comparison.difference} dari bulan lalu
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="relative overflow-hidden rounded-xl border border-orange-100
+              bg-linear-to-br from-orange-50 via-white to-amber-100
+              p-4 shadow-sm dark:from-gray-800 dark:via-gray-800 dark:to-orange-950 dark:border-gray-700">
+
+              <div class="flex items-satrt gap-3">
+                <div class="flex size-12 shrink-0 items-center justify-center
+                  rounded-full bg-orange-100 text-orange-600 dark:bg-orange-900/50 dark:text-orange-400">
+                  <.icon name="hero-clock" class="size-6" />
+                </div>
+
+                <div class="min-w-0 flex-1">
+                  <p class="text-sm font-medium text-gray-600 dark:text-gray-300">
+                    Dalam Proses
+                  </p>
+
+                  <p class="text-2xl font-bold tracking-tight text-gray-900 dark:text-white">
+                    <%= Enum.count(@all_ticket, fn ticket -> ticket.status == "on_progress" end) %>
+                  </p>
+
+                  <div class={[
+                    "mt-1 flex items-center gap-1 text-xs font-medium",
+                    @count_ticket_comparison_on_progress.trend == :up && "text-green-600",
+                    @count_ticket_comparison_on_progress.trend == :down && "text-red-500",
+                    @count_ticket_comparison_on_progress.trend == :neutral && "text-gray-400"
+                  ]}>
+                    <.icon
+                      name={
+                        case @count_ticket_comparison_on_progress.trend do
+                          :up -> "hero-arrow-trending-up"
+                          :down -> "hero-arrow-trending-down"
+                          :neutral -> "hero-minus"
+                        end
+                      }
+                      class="size-4"
+                    />
+                    <span>
+                      {if @count_ticket_comparison_on_progress.difference > 0, do: "+", else: ""}
+                      {@count_ticket_comparison_on_progress.difference} dari bulan lalu
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="relative overflow-hidden rounded-xl border border-green-100
+              bg-linear-to-br from-green-50 via-white to-emerald-100
+              p-4 shadow-sm dark:from-gray-800 dark:via-gray-800 dark:to-green-950 dark:border-gray-700">
+
+              <div class="flex items-start gap-3">
+                <div class="flex size-12 shrink-0 items-center justify-center
+                  rounded-full bg-green-100 text-green-600 dark:bg-green-900/50 dark:text-green-400">
+                  <.icon name="hero-check-circle-solid" class="size-6" />
+                </div>
+
+                <div class="min-w-0 flex-1">
+                  <p class="text-sm font-medium text-gray-600 dark:text-gray-300">
+                    Selesai
+                  </p>
+
+                  <p class="text-2xl font-bold tracking-tight text-gray-900 dark:text-white">
+                    <%= Enum.count(@all_ticket, fn ticket -> ticket.status == "done" end) %>
+                  </p>
+
+                  <div class={[
+                    "mt-1 flex items-center gap-1 text-xs font-medium",
+                    @count_ticket_comparison_done.trend == :up && "text-green-600",
+                    @count_ticket_comparison_done.trend == :down && "text-red-500",
+                    @count_ticket_comparison_done.trend == :neutral && "text-gray-400"
+                  ]}>
+                    <.icon
+                      name={
+                        case @count_ticket_comparison_done.trend do
+                          :up -> "hero-arrow-trending-up"
+                          :down -> "hero-arrow-trending-down"
+                          :neutral -> "hero-minus"
+                        end
+                      }
+                      class="size-4"
+                    />
+                    <span>
+                      {if @count_ticket_comparison_done.difference > 0, do: "+", else: ""}
+                      {@count_ticket_comparison_done.difference} dari bulan lalu
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+          </div>
+
+
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-center
+          justify-between min-w-0 w-full gap-3 mt-4">
+
+          <!-- Search -->
+          <div class="relative flex-1 min-w-0">
+            <form phx-change="search">
+              <.icon
+                name="hero-magnifying-glass"
+                class="pointer-events-none absolute left-4 top-1/2
+                  size-5 -translate-y-1/2 text-gray-400"
+              />
+
+              <input
+                type="text"
+                name="search"
+                value={@search}
+                placeholder="Cari nomor tiket atau judul permasalahan..."
+                autocomplete="off"
+                class="h-11 w-full rounded-xl
+                  border border-gray-200 bg-white
+                  pl-11 pr-10 text-sm text-gray-700
+                  shadow-sm outline-none transition-all
+                  placeholder:text-gray-400
+                  hover:border-gray-300
+                  focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10
+                  dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200
+                  dark:placeholder:text-gray-500"
+              />
+
+              <%= if @search != "" do %>
+                <button
+                  type="button"
+                  phx-click="clear-search"
+                  title="Hapus pencarian"
+                  class="absolute right-4 top-1/2 -translate-y-1/2
+                    text-gray-400 hover:text-gray-700
+                    dark:hover:text-white transition"
                 >
-                  <tr>
-                    <th class="px-5 py-4">ID</th>
-                    <th class="px-5 py-4">Judul</th>
-                    <th class="px-5 py-4">Deskripsi</th>
-                    <th class="px-5 py-4">Kategori</th>
-                    <th class="px-5 py-4">Status</th>
-                    <th class="px-5 py-4">Actions</th>
-                  </tr>
-                </thead>
+                  <.icon name="hero-x-mark" class="size-4"/>
+                </button>
+              <% end %>
+            </form>
+          </div>
 
-                <tbody class="divide-y divide-gray-200 dark:divide-gray-800">
+          <!-- Filter -->
+          <div class="relative flex items-center justify-end shrink-0">
+            <button
+              type="button"
+              phx-click="toggle-filter"
+              class="inline-flex h-11 w-full sm:w-auto items-center
+                justify-center gap-2 rounded-xl
+                border border-gray-200 bg-white px-5
+                text-sm font-medium text-gray-700
+                shadow-sm transition-all
+                hover:border-blue-300 hover:bg-blue-50 hover:text-blue-600
+                focus:outline-none focus:ring-2 focus:ring-blue-500/20
+                dark:border-gray-700 dark:bg-gray-800
+                dark:text-gray-300 dark:hover:bg-gray-700"
+            >
+              <.icon name="hero-adjustments-horizontal" class="size-5"/>
+              Filter
+            </button>
 
-                  <%= if Enum.empty?(@tickets) do %>
+            <div class={[
+              "absolute right-3 top-10 z-50 w-52 rounded-xl border border-gray-200",
+              "bg-white p-2 shadow-lg shadow-gray-200/60",
+              @show_filter && "block",
+              !@show_filter && "hidden"
+            ]}>
+              <div class="px-2 py-1.5 mb-1">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-gray-400">
+                  Filter Tiket
+                </span>
+              </div>
 
-                    <tr>
-                      <td
-                        colspan="5"
-                        class="px-5 py-12 text-center text-gray-500 dark:text-gray-400"
-                      >
-                        <div class="flex flex-col items-center gap-2">
+              <button
+                type="button"
+                phx-click="toggle-filter-section"
+                phx-value-filter="category"
+                class="w-full flex items-center gap-3 rounded-lg px-3 py-2.5
+                      text-xs text-gray-600 hover:bg-blue-50 hover:text-blue-600 transition"
+              >
+                <.icon name="hero-tag" class="size-4"/>
+                <span class="flex-1 text-left">Kategori</span>
+                <.icon
+                  name="hero-chevron-down"
+                  class={["size-3 transition-transform",
+                    @active_filter == "category" && "rotate-180"]}
+                />
+              </button>
 
-                          <.icon
-                            name="hero-ticket"
-                            class="size-10 text-gray-300 dark:text-gray-700"
-                          />
-
-                          <p class="font-medium">
-                            No tickets found
-                          </p>
-
-                          <p class="text-xs">
-                            Create a new ticket to get started.
-                          </p>
-
-                        </div>
-                      </td>
-                    </tr>
-
-                  <% else %>
-
-                    <%= for ticket <- @tickets do %>
-
-                      <tr
-                        class="hover:bg-gray-50
-                              dark:hover:bg-gray-900/50 transition"
-                      >
-                        <td class="px-5 py-4 font-mono text-xs text-gray-500">
-                          #{ticket.id}
-                        </td>
-
-                        <td class="px-5 py-4 font-medium text-gray-900 dark:text-white">
-                          {ticket.title}
-                        </td>
-
-                        <td class="max-w-md truncate px-5 py-4 text-gray-500 dark:text-gray-400">
-                          {ticket.description}
-                        </td>
-
-                        <td class="px-5 py-4 text-gray-600 dark:text-gray-400">
-                          {ticket.category_id}
-                        </td>
-
-                        <td class="px-5 py-4">
-                          <span
-                            class="inline-flex rounded-full px-2.5 py-1
-                                  text-xs font-medium
-                                  bg-blue-100 text-blue-700
-                                  dark:bg-blue-900/40 dark:text-blue-300"
-                          >
-                            {ticket.status}
-                          </span>
-                        </td>
-
-                        <td class="px-5 py-4">
-                          <div class="flex items-center justify-start gap-2">
-                            <.link
-                              href={~p"/tickets/#{ticket.id}"}
-                              class="inline-flex size-9 items-center justify-center rounded-lg
-                                    text-gray-500
-                                    hover:bg-gray-100 hover:text-blue-600
-                                    dark:text-gray-400
-                                    dark:hover:bg-gray-800 dark:hover:text-blue-400"
-                              title="Lihat detail"
-                            >
-                              <.icon name="hero-eye" class="size-5" />
-                            </.link>
-
-                            <button
-                              phx-click="show_modal_edit"
-                              phx-value-id={ticket.id}
-                              type="button"
-                              class="inline-flex size-9 items-center justify-center rounded-lg
-                                    text-gray-500
-                                    hover:bg-gray-100 hover:text-yellow-600
-                                    dark:text-gray-400
-                                    dark:hover:bg-gray-800 dark:hover:text-yellow-400"
-                              title="Edit ticket"
-                            >
-                              <.icon name="hero-pencil-square" class="size-5" />
-                            </button>
-
-                            <button
-                              type="button"
-                              phx-click="delete_ticket"
-                              phx-value-id={ticket.id}
-                              data-confirm="Apakah kamu yakin ingin menghapus ticket ini?"
-                              class="inline-flex size-9 items-center justify-center rounded-lg
-                                    text-gray-500
-                                    hover:bg-gray-100 hover:text-red-600
-                                    dark:text-gray-400
-                                    dark:hover:bg-gray-800 dark:hover:text-red-400"
-                              title="Hapus ticket"
-                            >
-                              <.icon name="hero-trash" class="size-5" />
-                            </button>
-
-                          </div>
-                        </td>
-                      </tr>
-
-                    <% end %>
-
+              <%= if @active_filter == "category" do %>
+                <div class="ml-5 pl-3 border-l-2 border-blue-100 flex flex-col gap-1 py-1">
+                  <%= for {label, value} <- [{"Hardware", "hardware"}, {"Software", "software"}, {"Network", "network"}, {"SIAKAD", "siakad"}, {"Akun & Akses", "account"}] do %>
+                    <button
+                      type="button"
+                      phx-click="apply-filter-category"
+                      phx-value-category={value}
+                      class="text-left text-xs px-3 py-2 rounded-lg text-gray-600
+                            hover:bg-blue-50 hover:text-blue-600 transition"
+                    >
+                      {label}
+                    </button>
                   <% end %>
+                </div>
+              <% end %>
 
-                </tbody>
-              </table>
+              <button
+                type="button"
+                phx-click="toggle-filter-section"
+                phx-value-filter="priority"
+                class="w-full flex items-center gap-3 rounded-lg px-3 py-2.5
+                      text-xs text-gray-600 hover:bg-blue-50 hover:text-blue-600 transition"
+              >
+                <.icon name="hero-flag" class="size-4"/>
+                <span class="flex-1 text-left">Prioritas</span>
+                <.icon
+                  name="hero-chevron-down"
+                  class={["size-3 transition-transform",
+                    @active_filter == "priority" && "rotate-180"]}
+                />
+              </button>
+
+              <%= if @active_filter == "priority" do %>
+                <div class="ml-5 pl-3 border-l-2 border-blue-100 flex flex-col gap-1 py-1">
+                  <%= for {label, value} <- [
+                    {"Rendah", "low"},
+                    {"Sedang", "medium"},
+                    {"Tinggi", "high"},
+                    {"Penting", "urgent"}
+                  ] do %>
+                    <button
+                      type="button"
+                      phx-click="apply-filter-priority"
+                      phx-value-priority={value}
+                      class="text-left text-xs px-3 py-2 rounded-lg text-gray-600
+                            hover:bg-blue-50 hover:text-blue-600 transition"
+                    >
+                      {label}
+                    </button>
+                  <% end %>
+                </div>
+              <% end %>
+
+
+              <button
+                type="button"
+                phx-click="toggle-filter-section"
+                phx-value-filter="date"
+                class="w-full flex items-center gap-3 rounded-lg px-3 py-2.5
+                      text-xs text-gray-600 hover:bg-blue-50 hover:text-blue-600 transition"
+              >
+                <.icon name="hero-calendar-days" class="size-4"/>
+                <span class="flex-1 text-left">Rentang Tanggal</span>
+                <.icon
+                  name="hero-chevron-down"
+                  class={["size-3 transition-transform",
+                    @active_filter == "date" && "rotate-180"]}
+                />
+              </button>
+
+              <%= if @active_filter == "date" do %>
+                <div class="ml-5 pl-3 border-l-2 border-blue-100 flex flex-col gap-1 py-1">
+                  <%= for {label, value} <- [
+                    {"Hari ini", "1"},
+                    {"7 Hari Terakhir", "7"},
+                    {"30 Hari Terakhir", "30"},
+                  ] do %>
+                    <button
+                      type="button"
+                      phx-click="apply-filter-date_range"
+                      phx-value-date_range={value}
+                      class="text-left text-xs px-3 py-2 rounded-lg text-gray-600
+                            hover:bg-blue-50 hover:text-blue-600 transition"
+                    >
+                      {label}
+                    </button>
+                  <% end %>
+                </div>
+              <% end %>
+
+              <div class="my-1.5 border-t border-gray-100"></div>
+
+              <button
+                type="button"
+                phx-click="reset-filter"
+                class="w-full flex items-center gap-3 rounded-lg px-3 py-2.5
+                      text-xs text-red-500 hover:bg-red-50 transition"
+              >
+                <.icon name="hero-arrow-path" class="size-4"/>
+                <span class="flex-1 text-left font-medium">Reset Filter</span>
+              </button>
+            </div>
+
+          </div>
+
+        </div>
+
+        <%= if (@list_filter != []) do %>
+          <div class="w-full minw-0 flex items-start justify-center flex-col mt-2 px-2 gap-0.5">
+            <div>
+              <span class="text-sm font-semibold">Filter Aktif</span>
+            </div>
+            <div class="flex items-center flex-wrap justify-start gap-2">
+              <%= for {label, value} <- @list_filter do %>
+                  <%= case label do %>
+                  <% "category" -> %>
+                    <div class={["inline-flex items-center gap-1.5 rounded-full px-3 border", Style.color_category_ticket(String.downcase(value))]}>
+                      <span class="text-xs font-medium">{String.capitalize(value)}</span>
+                      <button
+                        type="button"
+                        phx-click="delete-filter"
+                        phx-value-filter={label}
+                        class="hover:text-blue-900"
+                      >
+                        <.icon name="hero-x-mark" class="size-3.5" />
+                      </button>
+                    </div>
+                  <% "priority" -> %>
+                    <div class={["inline-flex items-center gap-1.5 rounded-full px-3 border", Style.color_priority(String.downcase(value))]}>
+                      <span class="text-xs font-medium">
+                        <%= case value do %>
+                          <% "high" -> %> Tinggi
+                          <% "medium" -> %> Sedang
+                          <% "low" -> %> Rendah
+                          <% "urgent" -> %> Penting
+                          <% _ -> %> -
+                        <% end %>
+                      </span>
+                      <button
+                        type="button"
+                        phx-click="delete-filter"
+                        phx-value-filter={label}
+                        class="hover:text-blue-900"
+                      >
+                        <.icon name="hero-x-mark" class="size-3.5" />
+                      </button>
+                    </div>
+                  <% "date_range" -> %>
+                    <div class="inline-flex items-center gap-1.5 rounded-full bg-blue-50 border border-blue-200 text-blue-700 px-3">
+                      <span class="text-xs font-medium">
+                        <%= case value do %>
+                          <% "1" -> %> Hari ini
+                          <% "7" -> %> 7 Hari Terakhir
+                          <% "30" -> %> 30 Hari Terakhir
+                          <% _ -> %> -
+                        <% end %>
+                      </span>
+                      <button
+                        type="button"
+                        phx-click="delete-filter"
+                        phx-value-filter={label}
+                        class="hover:text-blue-900"
+                      >
+                        <.icon name="hero-x-mark" class="size-3.5" />
+                      </button>
+                    </div>
+                  <% end %>
+              <% end %>
             </div>
           </div>
+        <% end %>
+
+        <div class="flex items-center flex-wrap gap-3 w-full mt-5">
+          <button type="button"
+            phx-click="change-tab"
+            phx-value-status="all"
+            class={[
+              "rounded-full flex items-center gap-1 px-3 py-2 shrink-0 border border-gray-300 shadow",
+              @active_tab == "all" && "bg-blue-600 text-white",
+              @active_tab != "all" && "bg-white hover:bg-gray-100"
+            ]}
+          >
+            <iconify-icon
+              icon="solar:widget-2-bold"
+              width="15"
+              height="15"
+              class={[@active_tab == "all" && "text-white",
+            @active_tab != "all" && "text-blue-600"]}>
+            </iconify-icon>
+            <span class="text-xs font-semibold">Semua</span>
+            <%= if(length(@filtered_all_tickets) > 0) do %>
+              <span class="text-xs font-semibold">(<%= length(@filtered_all_tickets) %>)</span>
+            <% end %>
+          </button>
+          <button type="button"
+            phx-click="change-tab"
+            phx-value-status="open"
+             class={[
+              "rounded-full flex items-center gap-1 px-3 py-2 shrink-0 border border-gray-300 shadow",
+              @active_tab == "open" && "bg-blue-600 text-white",
+              @active_tab != "open" && "bg-white hover:bg-gray-100"
+            ]}>
+            <.icon name="hero-folder-solid"
+              class={["size-4", @active_tab == "open" && "text-white",
+              @active_tab != "open" && "text-blue-600"]}
+            />
+            <span class="text-xs font-semibold">Open</span>
+            <%= if(Enum.count(@filtered_all_tickets, fn ticket -> ticket.status == "open" end) > 0) do %>
+              <span class="text-xs font-semibold">(<%= Enum.count(@filtered_all_tickets, fn ticket -> ticket.status == "open" end) %>)</span>
+            <% end %>
+          </button>
+          <button type="button"
+            phx-click="change-tab"
+            phx-value-status="on_progress"
+            class={[
+              "rounded-full flex items-center gap-1 px-3 py-2 shrink-0 border border-gray-300 shadow",
+              @active_tab == "on_progress" && "bg-blue-600 text-white",
+              @active_tab != "on_progress" && "bg-white hover:bg-gray-100"
+            ]}>
+            <.icon name="hero-arrow-path-rounded-square"
+              class={["size-4", @active_tab == "on_progress" && "text-white",
+              @active_tab != "on_progress" && "text-orange-600"]}
+            />
+            <span class="text-xs font-semibold">Proses</span>
+             <%= if(Enum.count(@filtered_all_tickets, fn ticket -> ticket.status == "on_progress" end) > 0) do %>
+              <span class="text-xs font-semibold">(<%= Enum.count(@filtered_all_tickets, fn ticket -> ticket.status == "on_progress" end) %>)</span>
+            <% end %>
+          </button>
+          <button type="button"
+            phx-click="change-tab"
+            phx-value-status="done"
+            class={[
+              "rounded-full flex items-center gap-1 px-3 py-2 shrink-0 border border-gray-300 shadow",
+              @active_tab == "done" && "bg-blue-600 text-white",
+              @active_tab != "done" && "bg-white hover:bg-gray-100"
+            ]}>
+           <.icon name="hero-check-circle-solid"
+            class={["size-4", @active_tab == "done" && "text-white",
+              @active_tab != "done" && "text-green-600"]}
+            />
+            <span class="text-xs font-semibold">Selesai</span>
+             <%= if(Enum.count(@filtered_all_tickets, fn ticket -> ticket.status == "done" end) > 0) do %>
+              <span class="text-xs font-semibold">(<%= Enum.count(@filtered_all_tickets, fn ticket -> ticket.status == "done" end) %>)</span>
+            <% end %>
+          </button>
+        </div>
+
+        <div class="w-full mt-5 flex flex-col gap-3">
+          <%= if length(@filtered_tickets) > 0 do %>
+            <%= for ticket <- @filtered_tickets do %>
+            <div class="w-full grid grid-cols-1 lg:grid-cols-2 divide-y lg:divide-x lg:divide-y-0 divide-gray-300
+              bg-white rounded-xl shadow border border-gray-200 px-4 py-3 gap-3
+            ">
+              <div class="w-full min-w-0 flex items-start gap-2 px-2 py-3 lg:py-0">
+                <div class={["rounded-xl w-fit h-fit p-2", Style.color_category_ticket(ticket.category_name)]}>
+                  <%= case ticket.category_name do %>
+                    <% "Hardware" -> %>
+                      <iconify-icon icon="tabler:device-desktop" class="text-xl"></iconify-icon>
+
+                    <% "Software" -> %>
+                    <.icon name="hero-code-bracket-square" class="size-5"/>
+
+                    <% "Network" -> %>
+                      <iconify-icon icon="tabler:wifi" class="text-xl"></iconify-icon>
+
+                    <% "SIAKAD" -> %>
+                      <.icon name="hero-document-chart-bar" class="size-5" />
+
+                    <% _ -> %>
+                      <.icon name="hero-user-circle" class="size-5" />
+                  <% end %>
+                </div>
+
+                <div class="flex flex-col flex-1">
+                  <span class="text-sm font-semibold"><%= ticket.ticket_number %></span>
+                  <span class="text-xs font-bold"><%= String.capitalize(ticket.title) %></span>
+                  <span class="text-xs inline-flex"><%= String.capitalize(ticket.description) %></span>
+                  <div class="flex gap-2 mt-2">
+                    <span class="text-[11px] flex items-center gap-1">
+                      <%= case ticket.category_name do %>
+                        <% "Hardware" -> %>
+                          <iconify-icon icon="tabler:device-desktop" class="text-lg"></iconify-icon>
+
+                        <% "Software" -> %>
+                          <.icon name="hero-code-bracket-square" class="size-4"/>
+
+                        <% "Network" -> %>
+                          <iconify-icon icon="tabler:wifi" class="text-lg"></iconify-icon>
+
+                        <% "SIAKAD" -> %>
+                          <.icon name="hero-document-chart-bar" class="size-4"/>
+
+                        <% _ -> %>
+                          <.icon name="hero-user-circle" class="size-4"/>
+                      <% end %>
+                      <%= String.capitalize(ticket.category_name) %>
+                    </span>
+
+                    <span class="text-[11px] flex items-center gap-1">
+                      <.icon name="hero-information-circle-solid" class={["size-4",
+                        Style.color_priority_for_dashboard(ticket.priority)]} />
+                      <%= case ticket.priority do %>
+                        <% "high" -> %> Tinggi
+                        <% "medium" -> %> Sedang
+                        <% "low" -> %> Rendah
+                        <% "urgent" -> %> Penting
+                        <% _ -> %> -
+                      <% end %>
+                    </span>
+
+                    <% {tanggal, _jam} = HelperTask.convert_utc_datetime(ticket.inserted_at) %>
+                    <span class="text-[11px] flex items-center gap-1">
+                      <.icon name="hero-calendar-days-solid" class="size-4"/>
+                      <%= tanggal %>
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="flex flex-col items-start justify-center lg:flex-row lg:items-center lg:justify-between px-5 gap-3">
+                <div class="flex items-center justify-between w-full lg:w-auto gap-10">
+                  <div class="flex items-center gap-2">
+                    <div class="rounded-full bg-blue-50 size-10 shrink-0 flex items-center justify-center text-blue-600">
+                      <iconify-icon icon="basil:user-solid" class="text-2xl"></iconify-icon>
+                    </div>
+                    <div class="flex flex-col">
+                      <span class="text-xs font-semibold">Teknisi</span>
+                      <span class="text-[10px]"><%= ticket.name_technician %></span>
+                    </div>
+                  </div>
+                  <div class={["flex items-center gap-1 rounded-full px-2 py-1 font-semibold shrink-0 w-fit h-fit", Style.color_status(ticket.status)]}>
+                    <.icon name={Style.icon_status(ticket.status)} class="size-4" />
+                    <span class="text-xs">
+                      <%= case ticket.status do %>
+                        <% "open" -> %> Open
+                        <% "on_progress" -> %> Diproses
+                        <% "done" -> %> Selesai
+                        <% _ -> %> -
+                      <% end %>
+                    </span>
+                  </div>
+                </div>
+
+              <div class="flex items-center justify-end w-full lg:w-auto">
+                <.link
+                  navigate={~p"/tickets/#{ticket.id}"}
+                  class="text-xs rounded-lg bg-gray-100 px-2 py-1 flex items-center
+                        border border-gray-200 hover:bg-gray-200 hover:shadow"
+                >
+                  Lihat Detail
+                  <.icon name="hero-chevron-right" class="size-3" />
+                </.link>
+              </div>
+
+              </div>
+            </div>
+            <% end %>
+          <% else %>
+            <div class="w-full flex flex-col items-center justify-center
+              bg-white border border-gray-200 rounded-xl
+              shadow-sm px-5 py-12 text-center">
+              <div class="size-16 rounded-2xl bg-blue-50
+                          flex items-center justify-center mb-4">
+                <.icon name="hero-ticket" class="size-8 text-blue-500"/>
+              </div>
+
+              <h3 class="text-sm font-bold text-gray-800">
+                Belum Ada Tiket
+              </h3>
+
+              <p class="text-xs text-gray-500 max-w-sm mt-2 leading-relaxed">
+                <%= if @search != "" do %>
+                  Tiket dengan kata kunci "<%= @search %>" tidak ditemukan.
+                  Coba gunakan kata kunci lain.
+                <% else %>
+                  Kamu belum memiliki tiket bantuan saat ini.
+                  Buat tiket baru jika membutuhkan bantuan dari tim teknisi UPT TIK.
+                <% end %>
+              </p>
+
+              <%= if @search == "" do %>
+                <.link
+                  navigate={~p"/tickets/new"}
+                  class="mt-5 inline-flex items-center gap-2
+                        rounded-lg bg-blue-600 px-4 py-2.5
+                        text-xs font-semibold text-white
+                        hover:bg-blue-700 transition"
+                >
+                  <.icon name="hero-plus" class="size-4"/>
+                  Buat Tiket Baru
+                </.link>
+              <% end %>
+            </div>
+          <% end %>
+        </div>
+
+        <div class="w-full min-w-0 flex items-center  justify-center mt-5">
+          <div class="flex items-center justify-center gap-1.5 w-full">
+            <button
+              type="button"
+              phx-click="change-page"
+              phx-value-page={@page - 1}
+              disabled={@page == 1}
+              class="flex size-8 items-center justify-center rounded-lg
+                    border border-gray-200 text-gray-500
+                    hover:bg-gray-100 disabled:cursor-not-allowed
+                    disabled:opacity-40 dark:border-gray-700
+                    dark:text-gray-400 dark:hover:bg-gray-800"
+            >
+              <.icon name="hero-chevron-left" class="size-4"/>
+            </button>
+
+            <%= for page <- HelperTask.pagination_pages(@page, @count_pages) do %>
+              <button
+                type="button"
+                phx-click="change-page"
+                phx-value-page={page}
+                class={[
+                  "flex size-8 items-center justify-center rounded-lg",
+                  "border text-xs font-medium transition",
+                  if(page == @page,
+                    do: "border-blue-600 bg-blue-600 text-white",
+                    else: "border-gray-200 bg-white text-gray-600 hover:bg-gray-100 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-400 dark:hover:bg-gray-800"
+                  )
+                ]}
+              >
+                <%= page %>
+              </button>
+            <% end %>
+
+            <button
+              type="button"
+              phx-click="change-page"
+              phx-value-page={@page + 1}
+              disabled={@page >= @count_pages or @count_pages == 0}
+              class="flex size-8 items-center justify-center rounded-lg
+                    border border-gray-200 text-gray-500
+                    hover:bg-gray-100 disabled:cursor-not-allowed
+                    disabled:opacity-40 dark:border-gray-700
+                    dark:text-gray-400 dark:hover:bg-gray-800"
+            >
+              <.icon name="hero-chevron-right" class="size-4"/>
+            </button>
+
+          </div>
+        </div>
 
         </main>
       </div>

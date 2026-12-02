@@ -133,7 +133,8 @@ defmodule HelpdeskPtikWeb.Helper.HelperTask do
   def pagination_pages(current_page, last_page) do
     cond do
       last_page <= 3 -> 1..last_page
-      current_page == 1 -> 1..last_page
+      current_page == 1  and last_page <= 3 -> 1..last_page
+      current_page == 1 and last_page > 3 -> 1..3
       current_page >= last_page -> (current_page - 2)..last_page
       true -> (current_page - 1)..(current_page + 1)
     end
@@ -255,4 +256,20 @@ end
   def error_to_string(_error) do
     "Terjadi kesalahan saat mengunggah file."
   end
+
+  def filter_tickets_by_tab(tickets, "all"), do: tickets
+
+  def filter_tickets_by_tab(tickets, "open") do
+    Enum.filter(tickets, &(&1.status == "open"))
+  end
+
+  def filter_tickets_by_tab(tickets, "on_progress") do
+    Enum.filter(tickets, &(&1.status == "on_progress"))
+  end
+
+  def filter_tickets_by_tab(tickets, "done") do
+    Enum.filter(tickets, &(&1.status == "done"))
+  end
+
+  def filter_tickets_by_tab(tickets, _), do: tickets
 end

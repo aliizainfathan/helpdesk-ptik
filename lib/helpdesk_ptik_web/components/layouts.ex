@@ -814,10 +814,11 @@ defmodule HelpdeskPtikWeb.Layouts do
                 </div>
                 <div class="flex flex-col items-start">
                   <p class="font-bold text-lg text-gray-900 dark:text-white">Edit Ticket</p>
-                  <span class="text-xs">Ubah detail isi ticket dan sesuaikan.</span>
+                  <span class="text-xs text-gray-900 dark:text-white">Ubah detail isi ticket dan sesuaikan.</span>
                 </div>
               </div>
-              <button type="button" phx-click="close-modal-edit-ticket" class="hover:bg-blue-100 hover:rounded-md">
+              <button type="button" phx-click="close-modal-edit-ticket" class="text-gray-900 dark:text-white
+                hover:bg-gray-200 hover:rounded-md dark:hover:bg-gray-700">
                 <.icon name="hero-x-mark" class="text-lg "/>
               </button>
             </div>
@@ -1000,11 +1001,11 @@ defmodule HelpdeskPtikWeb.Layouts do
             <div class="flex items-center justify-end gap-2 mt-2">
               <button type="button" phx-click="close-modal-edit-ticket" class="text-sm bg-gray-200 text-gray-900 rounded-md shadow-sm px-5 py-2
               border border-gray-400 hover:bg-gray-300 transition">
-                Cancel
+                Batal
               </button>
               <button type="submit" class="flex justify-center items-center gap-1 text-sm bg-blue-400 text-white rounded-md shadow-sm px-5 py-2
               border border-sky-400 hover:bg-blue-500 transition">
-                <.icon name="hero-document-check" />Save
+                <.icon name="hero-document-check" />Simpan
               </button>
             </div>
             </form>
@@ -1381,7 +1382,7 @@ defmodule HelpdeskPtikWeb.Layouts do
                   <div class="flex flex-col gap-1 flex-1 min-w-0">
                     <div class="flex items-center gap-1 min-w-0 flex-wrap">
                       <span class="text-sm font-semibold">
-                        <%= if(activity.title == nil, do: "Tidak ada Judul", else: activity.label) %>
+                        <%= if(activity.title == nil, do: "Tidak ada Judul", else: String.capitalize(activity.label)) %>
                       </span>
                     </div>
 
@@ -1429,7 +1430,7 @@ defmodule HelpdeskPtikWeb.Layouts do
               <p class="text-xs sm:text-sm text-gray-500 dark:text-gray-400 whitespace-nowrap">
                 Showing
                 <span class="font-semibold text-gray-800 dark:text-white">
-                  <%= if @count_ticket == 0 do %>
+                  <%= if @count_activity == 0 do %>
                     0
                   <% else %>
                     <%= (@page - 1) * @per_page + 1 %>-<%= min(@per_page * @page, @count_activity) %>
@@ -2852,7 +2853,7 @@ def show_photo_attachment(assigns) do
                   </span>
 
                   <span class="text-xs text-gray-500 dark:text-gray-400 wrap-break-word">
-                    <%= @current_ticket_session.notes %>
+                    <%= if @current_ticket_session && @current_ticket_session.notes not in [nil, ""], do: @current_ticket_session.notes, else: "-" %>
                   </span>
                 </div>
               </div>
@@ -3577,15 +3578,15 @@ def modal_reject_mentoring(assigns) do
               <p class="text-xs sm:text-sm text-gray-500 dark:text-gray-400 whitespace-nowrap">
                 Showing
                 <span class="font-semibold text-gray-800 dark:text-white">
-                  <%= if @count_ticket == 0 do %>
+                  <%= if @count_activity == 0 do %>
                     0
                   <% else %>
-                    <%= (@page - 1) * @per_page + 1 %>-<%= min(@per_page * @page, @count_ticket) %>
+                    <%= (@page - 1) * @per_page + 1 %>-<%= min(@per_page * @page, @count_activity) %>
                   <% end %>
                 </span>
                 of
                 <span class="font-semibold text-gray-800 dark:text-white">
-                  <%= @count_ticket %>
+                  <%= @count_activity %>
                 </span>
                 aktivitas
               </p>

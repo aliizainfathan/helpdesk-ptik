@@ -681,7 +681,7 @@ defmodule HelpdeskPtikWeb.Live.LandingPage.LandingPg do
             gap-10">
             <div class="flex items-center gap-3">
               <div>
-                <img src={~p"/images/logo-utm.png"} alt="logo-utm" class="size-13">
+                <img src={~p"/images/logo-utm.jpeg"} alt="logo-utm" class="size-13">
               </div>
               <div class="flex flex-col justify-center">
                 <span class="text-sm font-semibold leading-tight">HELPDESK UPT TIK</span>
@@ -729,7 +729,11 @@ defmodule HelpdeskPtikWeb.Live.LandingPage.LandingPg do
                   aria-label="YouTube"
                   class="flex items-center justify-center text-gray-500 hover:text-red-600 transition-colors"
                 >
-                  streamline-flex-color:customer-support-7-flat
+                  <iconify-icon
+                    icon="ant-design:youtube-filled"
+                    width="24"
+                    height="24"
+                  ></iconify-icon>
                 </a>
 
                 <a
