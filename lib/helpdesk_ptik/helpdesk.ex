@@ -1262,6 +1262,7 @@ def get_technician_rating_distribution(technician_id, period \\ 30) do
       join: t in Ticket,
       on: t.id == tf.ticket_id,
       where: tf.technician_id == ^technician_id,
+      order_by: [desc: tf.inserted_at],
       limit: 3,
       select: %{
         comment: tf.comment,
@@ -1274,6 +1275,34 @@ def get_technician_rating_distribution(technician_id, period \\ 30) do
       }
     )
     |> Repo.all()
+  end
+
+  def insert_feedback(attrs) do
+    %TicketFeedback{}
+      |> TicketFeedback.changeset(attrs)
+      |> Repo.insert()
+  end
+
+  def get_feedback(ticket_id) do
+    from(tf in TicketFeedback,
+      join: u in User,
+      on: tf.user_id == u.id,
+      join: t in Ticket,
+      on: t.id == tf.ticket_id,
+      where: tf.ticket_id == ^ticket_id,
+      order_by: [desc: tf.inserted_at],
+      limit: 3,
+      select: %{
+        comment: tf.comment,
+        rating: tf.rating,
+        inserted_at: tf.inserted_at,
+        ticket_id: tf.ticket_id,
+        name_user: u.name,
+        role_user: u.role,
+        ticket_status: t.status
+      }
+    )
+    |> Repo.one()
   end
 
   def get_all_history_technician_limit(technician_id) do

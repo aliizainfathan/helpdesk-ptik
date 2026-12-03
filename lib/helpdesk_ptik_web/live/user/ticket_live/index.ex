@@ -376,43 +376,49 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Index do
   end
 
 
+
   def apply_ticket_filter(socket) do
     tickets = socket.assigns.tickets
 
     active_tab = socket.assigns.active_tab
-    category = String.downcase(socket.assigns.selected_category)
-    priority = String.downcase(socket.assigns.selected_priority)
-    date_range = String.downcase(socket.assigns.selected_date_range)
-    search = String.trim(socket.assigns.search)
+    category = String.downcase(socket.assigns.selected_category || "")
+    priority = String.downcase(socket.assigns.selected_priority || "")
+    date_range = String.downcase(socket.assigns.selected_date_range || "")
+    search = String.trim(socket.assigns.search || "")
 
-    # filter tab
+    # Filter tab
     filtered_tickets =
       HelperTask.filter_tickets_by_tab(tickets, active_tab)
 
-    # filter dropdown
+    # Filter kategori, prioritas, dan tanggal
     filtered_tickets =
       Helpdesk.filter_ticket_dropdown(filtered_tickets, category, priority, date_range)
 
-    # filter search
+    # Filter pencarian
     filtered_tickets =
       if search == "" do
         filtered_tickets
       else
-        Helpdesk.filter_ticket_search_user(filtered_tickets, search)
+        Helpdesk.filter_ticket_search_user(filtered_tickets, search
+        )
       end
+
+    # pagination tikets
+    total_tickets = filtered_tickets
 
     page = 1
 
-    {filtered_tickets, count_ticket, count_pages} =
-      HelperTask.pagination(filtered_tickets, page, socket.assigns.per_page)
+    {paginated_tickets, count_ticket, count_pages} =
+      HelperTask.pagination(total_tickets, page, socket.assigns.per_page)
 
     socket
-    |> assign(:filtered_tickets, filtered_tickets)
-    |> assign(:filtered_all_tickets, filtered_tickets)
+    |> assign(:filtered_all_tickets, total_tickets)
+    |> assign(:filtered_tickets, paginated_tickets)
     |> assign(:count_ticket, count_ticket)
     |> assign(:count_pages, count_pages)
     |> assign(:page, page)
   end
+
 
 
   defp insert_filter(list_filter, key, value) do
@@ -876,9 +882,10 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Index do
             phx-click="change-tab"
             phx-value-status="all"
             class={[
-              "rounded-full flex items-center gap-1 px-3 py-2 shrink-0 border border-gray-300 shadow",
+              "rounded-full flex items-center gap-1 px-3 py-2 shrink-0 border border-gray-300 shadow
+                dark:border-gray-700 dark:text-white",
               @active_tab == "all" && "bg-blue-600 text-white",
-              @active_tab != "all" && "bg-white hover:bg-gray-100"
+              @active_tab != "all" && "bg-white hover:bg-gray-100 dark:bg-gray-800 dark:hover:bg-gray-700"
             ]}
           >
             <iconify-icon
@@ -893,13 +900,15 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Index do
               <span class="text-xs font-semibold">(<%= length(@filtered_all_tickets) %>)</span>
             <% end %>
           </button>
+
           <button type="button"
             phx-click="change-tab"
             phx-value-status="open"
              class={[
-              "rounded-full flex items-center gap-1 px-3 py-2 shrink-0 border border-gray-300 shadow",
+              "rounded-full flex items-center gap-1 px-3 py-2 shrink-0 border border-gray-300 shadow
+                dark:border-gray-700  dark:text-white",
               @active_tab == "open" && "bg-blue-600 text-white",
-              @active_tab != "open" && "bg-white hover:bg-gray-100"
+              @active_tab != "open" && "bg-white hover:bg-gray-100 dark:bg-gray-800 dark:hover:bg-gray-700"
             ]}>
             <.icon name="hero-folder-solid"
               class={["size-4", @active_tab == "open" && "text-white",
@@ -910,13 +919,15 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Index do
               <span class="text-xs font-semibold">(<%= Enum.count(@filtered_all_tickets, fn ticket -> ticket.status == "open" end) %>)</span>
             <% end %>
           </button>
+
           <button type="button"
             phx-click="change-tab"
             phx-value-status="on_progress"
             class={[
-              "rounded-full flex items-center gap-1 px-3 py-2 shrink-0 border border-gray-300 shadow",
+              "rounded-full flex items-center gap-1 px-3 py-2 shrink-0 border border-gray-300 shadow
+                dark:border-gray-700 dark:text-white",
               @active_tab == "on_progress" && "bg-blue-600 text-white",
-              @active_tab != "on_progress" && "bg-white hover:bg-gray-100"
+              @active_tab != "on_progress" && "bg-white hover:bg-gray-100 dark:bg-gray-800 dark:hover:bg-gray-700"
             ]}>
             <.icon name="hero-arrow-path-rounded-square"
               class={["size-4", @active_tab == "on_progress" && "text-white",
@@ -927,13 +938,15 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Index do
               <span class="text-xs font-semibold">(<%= Enum.count(@filtered_all_tickets, fn ticket -> ticket.status == "on_progress" end) %>)</span>
             <% end %>
           </button>
+
           <button type="button"
             phx-click="change-tab"
             phx-value-status="done"
             class={[
-              "rounded-full flex items-center gap-1 px-3 py-2 shrink-0 border border-gray-300 shadow",
+              "rounded-full flex items-center gap-1 px-3 py-2 shrink-0 border border-gray-300 shadow
+                dark:border-gray-700 dark:text-white",
               @active_tab == "done" && "bg-blue-600 text-white",
-              @active_tab != "done" && "bg-white hover:bg-gray-100"
+              @active_tab != "done" && "bg-white hover:bg-gray-100 dark:bg-gray-800 dark:hover:bg-gray-700"
             ]}>
            <.icon name="hero-check-circle-solid"
             class={["size-4", @active_tab == "done" && "text-white",
@@ -950,7 +963,7 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Index do
           <%= if length(@filtered_tickets) > 0 do %>
             <%= for ticket <- @filtered_tickets do %>
             <div class="w-full grid grid-cols-1 lg:grid-cols-2 divide-y lg:divide-x lg:divide-y-0 divide-gray-300
-              bg-white rounded-xl shadow border border-gray-200 px-4 py-3 gap-3
+              bg-white rounded-xl shadow border border-gray-200 px-4 py-3 gap-3 dark:bg-gray-800 dark:border-gray-700
             ">
               <div class="w-full min-w-0 flex items-start gap-2 px-2 py-3 lg:py-0">
                 <div class={["rounded-xl w-fit h-fit p-2", Style.color_category_ticket(ticket.category_name)]}>
@@ -1046,7 +1059,8 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Index do
                 <.link
                   navigate={~p"/tickets/#{ticket.id}"}
                   class="text-xs rounded-lg bg-gray-100 px-2 py-1 flex items-center
-                        border border-gray-200 hover:bg-gray-200 hover:shadow"
+                        border border-gray-200 hover:bg-gray-200 hover:shadow dark:bg-gray-900 dark:border-gray-700
+                        dark:hover:bg-gray-800"
                 >
                   Lihat Detail
                   <.icon name="hero-chevron-right" class="size-3" />

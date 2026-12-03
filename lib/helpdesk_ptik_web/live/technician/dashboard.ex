@@ -26,8 +26,14 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Dashboard do
               |> Phoenix.LiveView.redirect(to: ~p"/users/log-in")
             }
           true ->
+
             case current_user.role do
               "technician" ->
+
+                if connected?(socket) do
+                  Phoenix.PubSub.subscribe(HelpdeskPtik.PubSub, "technician:#{current_user.id}")
+                end
+
                 all_notifications_user = Helpdesk.get_all_notification_by_user(current_user.id)
                 sum_rate = Helpdesk.sum_rating(current_user.id)
                 technician_ratings = Helpdesk.get_rating_technician(current_user.id)
@@ -289,6 +295,46 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Dashboard do
         [notifications | notifications_info]
       end)
   }
+  end
+
+
+  @impl true
+  def handle_info({:feedback, _feedback}, socket) do
+    technician_id = socket.assigns.current_user.id
+
+    sum_rate = Helpdesk.sum_rating(technician_id)
+    technician_ratings = Helpdesk.get_rating_technician(technician_id)
+    rating_chart_labels =
+        Enum.map(technician_ratings, fn feedback ->
+          Calendar.strftime(feedback.inserted_at, "%d %b")
+        end)
+    rating_chart_values =
+        Enum.map(technician_ratings, fn feedback -> feedback.rating end)
+    average_rating = HelperTask.average_rating(sum_rate.sum_rating, length(technician_ratings))
+
+    rating_distribution = Helpdesk.get_technician_rating_distribution(technician_id, 30)
+
+    stats = Helpdesk.get_stats_dashboard_technician(technician_id)
+
+    {:noreply,
+      socket
+      |> assign(:total_reviews, stats.total_reviews)
+      |> assign(:avg_rating, stats.avg_rating)
+      |> assign(:total_ticket_done, stats.total_ticket_done)
+      |> assign(:avg_resolution_hours, stats.avg_resolution_hours)
+      |> assign(:average_rating, average_rating)
+      |> assign(:total_feedbacks, length(technician_ratings))
+      |> assign(:rating_progress_offset, HelperTask.calculate_rating_offset(average_rating))
+      |> assign(:rating_chart_labels, rating_chart_labels)
+      |> assign(:rating_chart_values, rating_chart_values)
+      |> assign( rating_period: "30")
+      |> assign(:rating_distribution, rating_distribution)
+      |> assign(:count_ticket_done, stats.total_ticket_done)
+      |> assign(:avg_resolution_hours, stats.avg_resolution_hours)
+      |> assign(:avg_rating, stats.avg_rating)
+      |> assign(:count_reviews, stats.total_reviews)
+      |> assign(:technician_comment, Helpdesk.get_comment_technician_limit(technician_id))
+    }
   end
 
   @impl true

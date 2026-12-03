@@ -665,26 +665,26 @@ end
                       <div class="flex flex-col mt-1">
                         <.link href={~p"/technician/tickets/#{ticket.id}"}>
                         <div class="w-[80%]">
-                          <p class="text-sm font-semibold"><%= ticket.title %></p>
+                          <p class="text-sm font-semibold"><%= String.capitalize(ticket.title) %></p>
                         </div>
                         <div class="mt-2 flex justify-between text-gray-500  dark:text-white">
-                          <div class="flex gap-1 items-center">
-                            <%= case ticket.category_name do %>
-                              <% "Hardware" -> %>
-                                <iconify-icon icon="tabler:device-3d-camera" class="text-blue-500"></iconify-icon>
+                           <div class={["flex gap-1 items-center px-2 py-0.5 rounded-full border", Style.color_category_ticket(ticket.category_name)]}>
+                              <%= case ticket.category_name do %>
+                                <% "Hardware" -> %>
+                                    <iconify-icon icon="tabler:device-desktop" class="text-xl"></iconify-icon>
 
-                              <% "Software" -> %>
-                                <.icon name="hero-computer-desktop" class="size-5 text-blue-500" />
+                                  <% "Software" -> %>
+                                  <.icon name="hero-code-bracket-square" class="size-5"/>
 
-                              <% "Network" -> %>
-                                <iconify-icon icon="tabler:network" class="text-blue-500"></iconify-icon>
+                                  <% "Network" -> %>
+                                    <iconify-icon icon="tabler:wifi" class="text-xl"></iconify-icon>
 
-                              <% "SIAKAD" -> %>
-                                <.icon name="hero-document-chart-bar" class="size-5 text-blue-500" />
+                                  <% "SIAKAD" -> %>
+                                    <.icon name="hero-document-chart-bar" class="size-5" />
 
-                              <% _ -> %>
-                                <iconify-icon icon="tabler:user-screen" class="text-blue-500"></iconify-icon>
-                            <% end %>
+                                  <% _ -> %>
+                                    <.icon name="hero-user-circle" class="size-5" />
+                              <% end %>
                             <p class="text-xs"><%= ticket.category_name %></p>
                           </div>
                           <.icon name="hero-arrow-right" class="font-semibold size-4" />
@@ -835,28 +835,28 @@ end
                           <div class="flex flex-col mt-1">
                             <.link href={~p"/technician/tickets/#{ticket.id}"}>
                             <div class="w-[80%]">
-                              <p class="text-sm font-semibold"><%= ticket.title %></p>
+                              <p class="text-sm font-semibold"><%= String.capitalize(ticket.title) %></p>
                             </div>
                             <div class="mt-2 flex justify-between text-gray-500 dark:text-white">
-                              <div class="flex gap-1 items-center">
+                               <div class={["flex gap-1 items-center px-2 py-0.5 rounded-full border", Style.color_category_ticket(ticket.category_name)]}>
                                 <%= case ticket.category_name do %>
                                   <% "Hardware" -> %>
-                                    <iconify-icon icon="tabler:device-3d-camera" class="text-blue-500"></iconify-icon>
+                                      <iconify-icon icon="tabler:device-desktop" class="text-xl"></iconify-icon>
 
-                                  <% "Software" -> %>
-                                    <.icon name="hero-computer-desktop" class="size-5 text-blue-500" />
+                                    <% "Software" -> %>
+                                    <.icon name="hero-code-bracket-square" class="size-5"/>
 
-                                  <% "Network" -> %>
-                                    <iconify-icon icon="tabler:network" class="text-blue-500"></iconify-icon>
+                                    <% "Network" -> %>
+                                      <iconify-icon icon="tabler:wifi" class="text-xl"></iconify-icon>
 
-                                  <% "SIAKAD" -> %>
-                                    <.icon name="hero-document-chart-bar" class="size-5 text-blue-500" />
+                                    <% "SIAKAD" -> %>
+                                      <.icon name="hero-document-chart-bar" class="size-5" />
 
-                                  <% _ -> %>
-                                    <iconify-icon icon="tabler:user-screen" class="text-blue-500"></iconify-icon>
+                                    <% _ -> %>
+                                      <.icon name="hero-user-circle" class="size-5" />
                                 <% end %>
                                 <p class="text-xs"><%= ticket.category_name %></p>
-                              </div>
+                            </div>
                               <.icon name="hero-arrow-right" class="font-semibold size-4" />
                             </div>
                             <div class="text-gray-500 text-xs flex justify-between items-center mt-2 dark:text-white">
@@ -1006,25 +1006,25 @@ end
                         <div class="flex flex-col mt-1">
                           <.link href={~p"/technician/tickets/#{ticket.id}"}>
                           <div class="w-[80%]">
-                            <p class="text-sm font-semibold"><%= ticket.title %></p>
+                            <p class="text-sm font-semibold"><%= String.capitalize(ticket.title) %></p>
                           </div>
                           <div class="mt-2 flex justify-between text-gray-500 dark:text-white">
-                            <div class="flex gap-1 items-center">
+                            <div class={["flex gap-1 items-center px-2 py-0.5 rounded-full border", Style.color_category_ticket(ticket.category_name)]}>
                               <%= case ticket.category_name do %>
                                 <% "Hardware" -> %>
-                                  <iconify-icon icon="tabler:device-3d-camera" class="text-blue-500"></iconify-icon>
+                                    <iconify-icon icon="tabler:device-desktop" class="text-xl"></iconify-icon>
 
-                                <% "Software" -> %>
-                                  <.icon name="hero-computer-desktop" class="size-5 text-blue-500" />
+                                  <% "Software" -> %>
+                                  <.icon name="hero-code-bracket-square" class="size-5"/>
 
-                                <% "Network" -> %>
-                                  <iconify-icon icon="tabler:network" class="text-blue-500"></iconify-icon>
+                                  <% "Network" -> %>
+                                    <iconify-icon icon="tabler:wifi" class="text-xl"></iconify-icon>
 
-                                <% "SIAKAD" -> %>
-                                  <.icon name="hero-document-chart-bar" class="size-5 text-blue-500" />
+                                  <% "SIAKAD" -> %>
+                                    <.icon name="hero-document-chart-bar" class="size-5" />
 
-                                <% _ -> %>
-                                  <iconify-icon icon="tabler:user-screen" class="text-blue-500"></iconify-icon>
+                                  <% _ -> %>
+                                    <.icon name="hero-user-circle" class="size-5" />
                               <% end %>
                               <p class="text-xs"><%= ticket.category_name %></p>
                             </div>

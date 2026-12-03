@@ -22,6 +22,14 @@ defmodule HelpdeskPtikWeb.Helper.HelperTask do
 
   # helper convert time
 
+  def convert_utc_datetime(nil), do: {"-", "-"}
+
+  def convert_utc_datetime(%Date{} = date) do
+    date
+    |> NaiveDateTime.new!(~T[00:00:00])
+    |> convert_utc_datetime()
+  end
+
   def convert_utc_datetime(%NaiveDateTime{} = utc_datetime) do
     utc_datetime
     |> DateTime.from_naive!("Etc/UTC")

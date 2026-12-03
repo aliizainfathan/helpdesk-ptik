@@ -105,6 +105,8 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Detail do
               |> assign(:history_ticket_modal, [])
               |> assign(:all_history_ticket, [])
               |> assign(:show_modal_reject_mentoring, false)
+              |> assign(:show_modal_add_link_meeting, false)
+              |> assign(:meeting_form, %{"meeting_url" => ""})
               |> allow_upload(:attachments,
                 accept: ~w(.jpg .jpeg .png .pdf .doc .docx .xls .xlsx),
                 max_entries: 1,
@@ -187,13 +189,6 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Detail do
             message: "Status tiket berhasil diubah #{old_status} ke #{status}."
           }
       end
-
-      status =
-        case status do
-          "open" -> "on_progress"
-          "on_progress" -> "done"
-          _ -> "open"
-        end
 
     case Helpdesk.update_status_ticket(ticket_id, status, socket.assigns.current_user.id) do
       {:ok, _updated_ticket} ->
@@ -1014,6 +1009,84 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Detail do
     }
   end
 
+  @impl true
+  def handle_event("add-link-remote-mentoring", _, socket) do
+    case socket.assigns.current_ticket_session do
+      nil ->
+        {:noreply,
+        put_flash(socket, :error, "Belum ada sesi pendampingan.")}
+
+      session ->
+        {:noreply,
+        socket
+        |> assign(:current_ticket_session, session)
+        |> assign(:meeting_form, %{
+          "meeting_url" => session.meeting_url || "",})
+        |> assign(:show_modal_add_link_meeting, true)}
+    end
+  end
+
+  @impl true
+  def handle_event("close-modal-add-link-meeting", _, socket) do
+    {:noreply, assign(socket, :show_modal_add_link_meeting, false)}
+  end
+
+
+  @impl true
+  def handle_event("save-link-meeting", params, socket) do
+    meeting_url = String.trim(params["meeting_url"] || "")
+    uri = URI.parse(meeting_url)
+
+    valid_url =
+      uri.scheme == "https" &&
+      is_binary(uri.host) &&
+      uri.host != ""
+
+    session = socket.assigns.current_ticket_session
+
+    cond do
+      is_nil(session) ->
+        {:noreply,
+          socket
+            |> assign(:show_modal_add_link_meeting, false)
+            |>put_flash(:error, "Data sesi pendampingan tidak ditemukan.")}
+
+      not valid_url ->
+        {:noreply,
+          socket
+            |> assign(:show_modal_add_link_meeting, false)
+            |> put_flash(:error, "Masukkan URL meeting HTTPS yang valid.")}
+
+      true ->
+        attrs = %{
+          "meeting_url" => meeting_url
+        }
+
+        case Helpdesk.edit_ticket_session(session.id, attrs) do
+          {:ok, _updated_session} ->
+            ticket_id = socket.assigns.ticket.id
+
+            {:noreply,
+            socket
+            |> assign(:current_ticket_session, Helpdesk.get_session_ticket_new(ticket_id))
+            |> assign(:ticket_sessions, Helpdesk.get_ticket_sessions_by_id(ticket_id))
+            |> assign(:show_modal_add_link_meeting, false)
+            |> assign(:meeting_form, %{
+              "meeting_url" => "",
+              "meeting_note" => ""
+            })
+            |> put_flash(:info, "Link meeting berhasil disimpan.")}
+
+          {:error, _changeset} ->
+            {:noreply,
+            socket
+            |> assign(:meeting_form, params)
+            |> put_flash(:error, "Gagal menyimpan link meeting.")}
+        end
+    end
+  end
+
+
 
   @impl true
   def handle_info({:new_message, message}, socket) do
@@ -1133,8 +1206,8 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Detail do
                         <div class="flex h-full flex-col gap-2">
                           <div class="flex flex-col">
                             <h2 class="uppercase text-sm font-bold text-blue-600">#<%= @ticket.ticket_number %></h2>
-                            <p class="text-sm font-semibold dark:text-white"><%= @ticket.title %></p>
-                            <p class="text-xs"><%= @ticket.description %></p>
+                            <p class="text-sm font-semibold dark:text-white"><%= String.capitalize(@ticket.title) %></p>
+                            <p class="text-xs"><%= String.capitalize(@ticket.description) %></p>
                             <div class="flex flex-row gap-2 items-center py-2">
                               <div class="flex flex-wrap gap-2">
                                 <span class={["flex gap-1 items-center leading-2 rounded-full px-2.5 py-1
@@ -1148,14 +1221,14 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Detail do
                                     <% _ -> %> -
                                   <% end %>
                                 </span>
-                                <span class="flex items-center gap-1 rounded-full px-2.5 py-1 bg-gray-300 dark:bg-gray-800
-                                    text-xs">
+                                <span class={["flex items-center gap-1 rounded-full px-2.5 py-1
+                                    text-xs", Style.color_category_ticket(@ticket.name) ]}>
                                   <%= case @ticket.name do %>
                                       <% "Hardware" -> %>
                                         <iconify-icon icon="tabler:device-3d-camera"></iconify-icon>
 
                                       <% "Software" -> %>
-                                        <.icon name="hero-computer-desktop" />
+                                        <.icon name="hero-code-bracket-square" />
 
                                       <% "Network" -> %>
                                         <iconify-icon icon="tabler:network" ></iconify-icon>
@@ -1646,7 +1719,7 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Detail do
                                   <button type="submit" disabled={@ticket.status == "done"} class="flex items-center justify-center gap-1
                                   bg-blue-500 text-white text-xs rounded-md px-3 py-2 hover:bg-blue-600 disabled:cursor-not-allowed disabled:opacity-50">
                                     <.icon name="hero-calendar-days" class="size-4" />
-                                    <span>Ajukan Jadwal</span>
+                                    <span>Buat Jadwal</span>
                                   </button>
                                 <% else %>
                                   <button type="submit" disabled={@ticket.status == "done"} class="flex items-center justify-center gap-1
@@ -1999,7 +2072,6 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Detail do
                                 <button
                                   type="button"
                                   phx-click="add-link-remote-mentoring"
-                                  phx-value-id={@current_ticket_session.id}
                                   class="bg-white rounded-md border border-blue-500 text-xs px-3 py-1.5 text-blue-500
                                   shadow-xs flex items-center gap-1 hover:bg-blue-100
                                   dark:bg-green-900 dark:hover:bg-green-800"
@@ -2046,7 +2118,7 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Detail do
                             </p>
                           </div>
                         <% end %>
-                        <%= if is_map(@current_ticket_session) do %>
+                        <%= if @ticket_sessions != [] do %>
                           <div class="w-full min-w-0 rounded-md border border-gray-200 bg-white p-3 flex flex-col gap-3 dark:bg-gray-900 dark:border-gray-700">
                             <div class="flex items-center justify-between gap-2">
                               <div class="flex items-start gap-2 min-w-0">
@@ -2570,6 +2642,8 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Detail do
       <Layouts.settings_sidebar_action_technician show_technician_actions_ticket={@show_technician_actions_ticket} ticket={@ticket} />
       <Layouts.modal_log_ticket show_modal_log_ticket={@show_modal_log_ticket} history_ticket_modal={@history_ticket_modal} page={@page} per_page={@per_page} count_activity={@count_activity} count_pages={@count_pages} />
       <Layouts.modal_reject_mentoring show_modal_reject_mentoring={@show_modal_reject_mentoring} current_ticket_session={@current_ticket_session} />
+      <Layouts.modal_add_link_meeting show_modal_add_link_meeting={@show_modal_add_link_meeting} current_ticket_session={@current_ticket_session}
+        meeting_form={@meeting_form}/>
     """
   end
 end

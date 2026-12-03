@@ -784,6 +784,10 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Dashboard do
                               class="size-4"
                             />
                           </div>
+
+                          <%= if index < length(@recent_activities) - 1 do %>
+                            <div class="w-px flex-1 bg-gray-100 mt-2"></div>
+                          <% end %>
                         </div>
 
                         <div class="flex items-center justify-between gap-1 min-w-0 flex-1 pt-0.5">
@@ -886,7 +890,7 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Dashboard do
                     <div class="flex-1 min-w-0">
 
                       <div class="flex flex-wrap items-center gap-2 mb-1">
-                        <h3 class="text-sm font-bold text-gray-800">
+                        <h3 class="text-sm font-bold text-gray-800 dark:text-white">
                           Pendampingan Anda
                         </h3>
 
@@ -904,14 +908,14 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Dashboard do
                         </span>
                       </div>
 
-                      <p class="text-xs text-gray-600">
+                      <p class="text-xs text-gray-600 dark:text-white">
                         <%= if @current_ticket_session.method == "onsite",
                           do: "Pendampingan Onsite",
                           else: "Pendampingan Online"
                         %>
                       </p>
 
-                      <p class="text-[11px] text-gray-500 mt-1 truncate">
+                      <p class="text-[11px] text-gray-500 mt-1 truncate dark:text-white">
                         {@current_ticket_session.location}
                       </p>
 

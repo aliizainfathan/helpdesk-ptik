@@ -8,8 +8,6 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Detail do
   alias HelpdeskPtik.Gallery.Minio
   alias HelpdeskPtikWeb.Helper.HelperTask
   alias HelpdeskPtikWeb.Helper.Style
-  alias HelpdeskPtik.Mailer
-  alias HelpdeskPtik.Helpdesk.Email
   alias HelpdeskPtik.Mentoring
 
   @impl true
@@ -105,6 +103,8 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Detail do
               |> assign(:history_ticket_modal, [])
               |> assign(:all_history_ticket, [])
               |> assign(:show_modal_reject_mentoring, false)
+              |> assign(:selected_rating, 0)
+              |> assign(:ticket_feedback, Helpdesk.get_feedback(id))
               |> allow_upload(:attachments,
                 accept: ~w(.jpg .jpeg .png .pdf .doc .docx .xls .xlsx),
                 max_entries: 1,
@@ -661,30 +661,6 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Detail do
   end
 
   @impl true
-  def handle_event("edit-session", %{"id" => id}, socket) do
-    session = Helpdesk.get_session_mentoring(id)
-
-    socket =
-      socket
-        |> assign(:session_form_mode, :edit)
-        |> assign(:editing_session_id, session.id)
-        |> assign(:session_form, %{
-          "id" => session.id,
-          "method" => session.method,
-          "scheduled_at" => session.scheduled_at,
-          "started_at" => HelperTask.convert_format_time_wib(session.started_at),
-          "ended_at" => HelperTask.convert_format_time_wib(session.ended_at),
-          "location" => session.location,
-          "meeting_url" => session.meeting_url,
-          "goals" => session.goals,
-          "notes" => session.notes,
-          "technician_id" => session.technician_id
-        })
-
-    {:noreply, socket}
-  end
-
-  @impl true
   def handle_event("cancel-edit-session", _, socket) do
     {:noreply, socket
       |> assign(:session_form_mode, :create)
@@ -869,6 +845,39 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Detail do
   end
 
   @impl true
+  def handle_event("select-rating", %{"rating" => rating}, socket) do
+    IO.inspect(rating, label: "rating=")
+    {:noreply, assign(socket, :selected_rating, rating)}
+  end
+
+  @impl true
+  def handle_event("feedback-user", params, socket) do
+    params =
+      params
+        |> Map.put("rating", socket.assigns.selected_rating)
+        |> Map.put("user_id", socket.assigns.ticket.user_id)
+        |> Map.put("technician_id", socket.assigns.ticket.technician_id)
+        |> Map.put("ticket_id", socket.assigns.ticket.id)
+        |> Map.put("comment", params["comment"])
+
+    case Helpdesk.insert_feedback(params) do
+      {:ok, feedback} ->
+        Phoenix.PubSub.broadcast(
+          HelpdeskPtik.PubSub,
+          "technician:#{socket.assigns.ticket.technician_id}",
+          {:feedback, feedback}
+        )
+        {:noreply,
+          socket
+            |> put_flash(:info, "Ulasan Berhsil Terkirim!")
+        }
+      {:error, changeset} ->
+        [:noreply, changeset]
+    end
+
+  end
+
+  @impl true
   def handle_info({:new_message, message}, socket) do
     message = Repo.preload(message, :user)
     {:noreply, update(socket, :messages, fn messages ->
@@ -985,8 +994,8 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Detail do
                         <div class="flex h-full flex-col gap-2">
                           <div class="flex flex-col">
                             <h2 class="uppercase text-sm font-bold text-blue-600">#<%= @ticket.ticket_number %></h2>
-                            <p class="text-sm font-semibold dark:text-white"><%= @ticket.title %></p>
-                            <p class="text-xs"><%= @ticket.description %></p>
+                            <p class="text-sm font-semibold dark:text-white"><%= String.capitalize(@ticket.title) %></p>
+                            <p class="text-xs"><%= String.capitalize(@ticket.description) %></p>
                             <div class="flex flex-row gap-2 items-center py-2">
                               <div class="flex flex-wrap gap-2">
                                 <span class={["flex gap-1 items-center leading-2 rounded-full px-2.5 py-1
@@ -1000,14 +1009,14 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Detail do
                                     <% _ -> %> -
                                   <% end %>
                                 </span>
-                                <span class="flex items-center gap-1 rounded-full px-2.5 py-1 bg-gray-300 dark:bg-gray-800
-                                    text-xs">
+                                <span class={["flex items-center gap-1 rounded-full px-2.5 py-1
+                                    text-xs", Style.color_category_ticket(@ticket.name)]}>
                                   <%= case @ticket.name do %>
                                       <% "Hardware" -> %>
                                         <iconify-icon icon="tabler:device-3d-camera"></iconify-icon>
 
                                       <% "Software" -> %>
-                                        <.icon name="hero-computer-desktop" />
+                                        <.icon name="hero-code-bracket-square"/>
 
                                       <% "Network" -> %>
                                         <iconify-icon icon="tabler:network" ></iconify-icon>
@@ -1322,7 +1331,7 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Detail do
                                       class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-blue-600 text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50 sm:size-11"
                                       title="Kirim pesan"
                                     >
-                                      <.icon name="hero-paper-airplane" class="-rotate-45 size-4 sm:size-5"/>
+                                      <.icon name="hero-paper-airplane-solid" class="-rotate-45 size-4 sm:size-5"/>
                                     </button>
                                   </div>
 
@@ -1861,18 +1870,6 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Detail do
                                 <.icon name="hero-calendar-days" />
                                 <span>Lihat Detail</span>
                               </button>
-
-                              <button
-                                type="button"
-                                phx-click="edit-session"
-                                phx-value-id={@current_ticket_session.id}
-                                class="bg-blue-600 rounded-md border border-blue-600 text-xs px-3 py-1.5 text-white
-                                shadow-xs flex items-center gap-1 hover:bg-blue-700"
-                              >
-                                <.icon name="hero-pencil-square" />
-                                <span>Ubah Jadwal</span>
-                              </button>
-
                             </div>
 
                           </div>
@@ -2348,7 +2345,7 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Detail do
 
                           <div class="flex flex-col min-w-0 flex-1">
                             <p class="text-xs font-semibold text-gray-800 dark:text-gray-200 leading-relaxed">
-                              <%= history.title %>
+                              <%= String.capitalize(history.title) %>
                             </p>
                             <span class="text-[11px] text-gray-400"><%= history.description %></span>
                             <% {tanggal, jam} = HelperTask.convert_utc_datetime(history.inserted_at) %>
@@ -2367,6 +2364,229 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Detail do
                       <% end %>
                     </div>
                   </div>
+
+                  <%= if @ticket.status == "done" do %>
+                    <%= if @ticket_feedback == [] do %>
+                      <div class="w-auto border border-gray-200 bg-white rounded-xl dark:bg-gray-950 dark:border-blue-900
+                        flex flex-col overflow-hidden h-auto mb-2">
+                        <div class="w-full min-w-0 px-3 py-2 flex gap-2 items-center justify-between border-b border-gray-200 dark:border-blue-900">
+                          <div class="flex gap-2 items-start">
+                            <div class="bg-yellow-100 rounded-full w-fit h-fit p-1 flex items-center">
+                              <.icon name="hero-star-solid"
+                                class="w-8 h-8 text-amber-400"/>
+                            </div>
+                            <div class="flex flex-col">
+                              <span class="text-gray-800 dark:text-gray-200 text-sm font-semibold"> Penilaian & Ulasan</span>
+                              <span class="text-gray-800 dark:text-gray-200 text-[10px]">Bagaimana pengalamanmu dengan pelayanan teknisi?</span>
+                            </div>
+                          </div>
+                          <div class={["rounded-full w-fit h-fit shrink-0 px-2 py-0.5 text-xs", Style.color_status(@ticket.status)]}>
+                            <%= case @ticket.status do %>
+                              <% "open" -> %> Open
+                              <% "on_progress" -> %> Diproses
+                              <% "done" -> %> Selesai
+                            <% end %>
+                          </div>
+                        </div>
+
+                        <div class="px-4 py-3 text-xs text-gray-600 dark:text-gray-400">
+                          <form phx-submit="feedback-user" class="w-full min-w-0">
+                            <div class="flex flex-col gap-4 w-full min-w-0">
+
+                              <div class="flex flex-col gap-2 items-center w-full min-w-0">
+
+                                <span class="font-semibold text-sm text-gray-800 dark:text-white">
+                                  Berikan Penilaian
+                                </span>
+
+                                <div class="flex items-center gap-2">
+                                  <%= for star <- 1..5 do %>
+                                    <button
+                                      type="button"
+                                      phx-click="select-rating"
+                                      phx-value-rating={star}
+                                      class="cursor-pointer transition-transform hover:scale-110"
+                                    >
+                                      <iconify-icon
+                                        icon="solar:star-bold"
+                                        width="30"
+                                        height="30"
+                                        class={if Integer.to_string(star) <= @selected_rating, do: "text-amber-500", else: "text-gray-300"}
+                                      />
+                                    </button>
+                                  <% end %>
+                                </div>
+
+                                <span class="font-semibold text-amber-500">
+                                  <%= @selected_rating %> / 5 -
+                                  <%= case @selected_rating do %>
+                                    <% "1" -> %> Sangat Tidak Puas
+                                    <% "2" -> %> Kurang Puas
+                                    <% "3" -> %> Cukup Puas
+                                    <% "4" -> %> Puas
+                                    <% "5" -> %> Sangat Puas
+                                    <% _ -> %> Belum Dinilai
+                                  <% end %>
+                                </span>
+                              </div>
+
+                              <div class="border-t border-gray-100 dark:border-gray-700"></div>
+
+                              <div class="flex flex-col gap-2">
+                                <label class="font-semibold text-sm text-gray-800 dark:text-white">
+                                  Komentar
+                                  <span class="text-gray-400 font-normal text-xs">(Opsional)</span>
+                                </label>
+
+                                <textarea
+                                  name="comment"
+                                  rows="4"
+                                  maxlength="500"
+                                  placeholder="Bagikan pengalamanmu selama proses penanganan tiket ini..."
+                                  class="w-full min-w-0 resize-none rounded-lg border
+                                        border-gray-200 bg-gray-50 px-3 py-2.5
+                                        text-xs text-gray-700 outline-none transition
+                                        placeholder:text-gray-400
+                                        focus:border-blue-500 focus:bg-white
+                                        focus:ring-2 focus:ring-blue-100
+                                        dark:border-gray-700 dark:bg-gray-800
+                                        dark:text-white dark:focus:ring-blue-900"
+                                ></textarea>
+
+                                <span class="text-[11px] text-gray-400">
+                                  Maksimal 500 karakter.
+                                </span>
+                              </div>
+
+                              <div class="flex items-start gap-2 rounded-lg
+                                  bg-blue-50 px-3 py-2.5
+                                  dark:bg-blue-950/30">
+
+                                <iconify-icon
+                                  icon="solar:info-circle-linear"
+                                  width="17"
+                                  height="17"
+                                  class="mt-0.5 shrink-0 text-blue-500"
+                                />
+
+                                <p class="text-xs leading-relaxed text-blue-700
+                                          dark:text-blue-300">
+                                  Penilaian dan komentar kamu akan membantu meningkatkan
+                                  kualitas pelayanan Helpdesk UPT TIK.
+                                </p>
+                              </div>
+
+                              <button
+                                type="submit"
+                                disabled={@selected_rating == 0}
+                                class="flex w-full items-center justify-center gap-2
+                                      rounded-lg bg-blue-600 px-4 py-2.5
+                                      text-sm font-semibold text-white shadow-sm
+                                      transition hover:bg-blue-700
+                                      disabled:cursor-not-allowed disabled:opacity-50"
+                              >
+                                <iconify-icon
+                                  icon="solar:plain-bold"
+                                  width="17"
+                                  height="17"
+                                />
+                                Kirim Penilaian
+                              </button>
+
+                            </div>
+                          </form>
+                        </div>
+                      </div>
+                      <% else %>
+                      <div class="w-auto border border-gray-200 bg-white rounded-xl dark:bg-gray-950 dark:border-blue-900
+                        flex flex-col overflow-hidden h-auto mb-2">
+                        <div class="w-full min-w-0 px-3 py-2 flex gap-2 items-center justify-between border-b border-gray-200 dark:border-blue-900">
+                          <div class="flex gap-2 items-start">
+                            <div class="bg-yellow-100 rounded-full w-fit h-fit p-1 flex items-center">
+                              <.icon name="hero-star-solid"
+                                class="w-8 h-8 text-amber-400"/>
+                            </div>
+                            <div class="flex flex-col">
+                              <span class="text-gray-800 dark:text-gray-200 text-sm font-semibold"> Penilaian & Ulasan</span>
+                              <span class="text-gray-800 dark:text-gray-200 text-[10px]">Bagaimana pengalamanmu dengan pelayanan teknisi?</span>
+                            </div>
+                          </div>
+                          <div class="rounded-full w-fit h-fit shrink-0 px-2 py-0.5 text-xs bg-green-200 text-green-600">
+                            Terkirim
+                          </div>
+                        </div>
+
+                        <div class="px-4 py-3 text-xs text-gray-600 dark:text-gray-400">
+                            <div class="flex flex-col gap-4 w-full min-w-0">
+                              <div class="flex items-start gap-2 rounded-lg
+                                  bg-green-50 px-3 py-2.5
+                                  dark:bg-green-950/30">
+
+                                <iconify-icon
+                                  icon="heroicons:check-circle-solid"
+                                  width="17"
+                                  height="17"
+                                  class="mt-0.5 shrink-0 text-green-700"
+                                />
+
+                                <p class="text-xs leading-relaxed text-green-700
+                                    dark:text-green-300">
+                                  Penilaian dan komentar kamu berhasil disimpan dan akan membantu meningkatkan kualitas pelayanan UPT TIK.
+                                </p>
+                              </div>
+
+                              <div class="flex flex-col gap-2 items-center w-full min-w-0">
+
+                                <span class="font-semibold text-sm text-gray-800 dark:text-white">
+                                  Hasil Penilaian
+                                </span>
+
+                                <div class="flex items-center gap-2">
+                                  <%= for star <- 1..5 do %>
+                                    <button
+                                      type="button"
+                                      phx-click="select-rating"
+                                      phx-value-rating={star}
+                                      class="cursor-pointer transition-transform hover:scale-110"
+                                    >
+                                      <iconify-icon
+                                        icon="solar:star-bold"
+                                        width="30"
+                                        height="30"
+                                        class={if star <= @ticket_feedback.rating, do: "text-amber-500", else: "text-gray-300"}
+                                      />
+                                    </button>
+                                  <% end %>
+                                </div>
+
+                                <span class="font-semibold text-amber-500">
+                                  <%= @ticket_feedback.rating %> / 5 -
+                                  <%= case @ticket_feedback.rating do %>
+                                    <% 1 -> %> Sangat Tidak Puas
+                                    <% 2 -> %> Kurang Puas
+                                    <% 3 -> %> Cukup Puas
+                                    <% 4 -> %> Puas
+                                    <% 5 -> %> Sangat Puas
+                                    <% _ -> %> Belum Dinilai
+                                  <% end %>
+                                </span>
+                              </div>
+                              <div class="w-full min-w-0 flex flex-col gap-2">
+                                <label class="font-semibold text-sm text-gray-800 dark:text-white">
+                                  Komentar
+                                </label>
+
+                                <p class="w-full min-w-0 resize-none rounded-lg border
+                                  border-gray-200 bg-gray-50 px-3 py-2.5 text-xs text-gray-700 outline-none
+                                  transition dark:border-gray-700 dark:bg-gray-800 dark:text-white dark:focus:ring-blue-900">
+                                  <%= String.capitalize(@ticket_feedback.comment) %>
+                                </p>
+                              </div>
+                            </div>
+                        </div>
+                      </div>
+                    <% end %>
+                  <% end %>
                   </div>
                 </div>
               </div>

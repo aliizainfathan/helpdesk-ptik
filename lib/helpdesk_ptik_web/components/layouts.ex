@@ -356,11 +356,11 @@ defmodule HelpdeskPtikWeb.Layouts do
 
           <div class="min-w-0 flex-1">
             <p class="truncate text-sm font-semibold text-gray-900 dark:text-white">
-             <%= @current_user.name %>
+             <%= String.capitalize(@current_user.name) %>
             </p>
 
             <p class="truncate text-xs text-gray-500 dark:text-gray-400">
-              <%= @current_user.role %>
+              <%= String.capitalize(@current_user.role) %>
             </p>
           </div>
 
@@ -540,11 +540,11 @@ defmodule HelpdeskPtikWeb.Layouts do
 
           <div class="min-w-0 flex-1">
             <p class="truncate text-sm font-semibold text-white dark:text-white">
-             <%= @current_user.name %>
+             <%= String.capitalize(@current_user.name) %>
             </p>
 
             <p class="truncate text-xs text-gray-300 dark:text-gray-400">
-              <%= @current_user.role %>
+              <%= String.capitalize(@current_user.role) %>
             </p>
           </div>
 
@@ -635,11 +635,11 @@ defmodule HelpdeskPtikWeb.Layouts do
 
           <div class="hidden sm:block max-w-32">
             <p class="truncate text-sm font-medium text-gray-900 dark:text-white">
-              {@current_user.name}
+              {String.capitalize(@current_user.name)}
             </p>
 
             <p class="truncate text-[11px] text-gray-500 dark:text-gray-400">
-              {@current_user.role}
+              {String.capitalize(@current_user.role)}
             </p>
           </div>
         </div>
@@ -2699,7 +2699,7 @@ def show_photo_attachment(assigns) do
               px-3 py-3 sm:px-4 sm:py-4">
 
               <span class="text-[10px] sm:text-xs font-semibold tracking-wider
-                          text-gray-500 dark:text-gray-400">
+                text-gray-500 dark:text-gray-400">
                 JADWAL PENDAMPINGAN
               </span>
 
@@ -3398,6 +3398,196 @@ def modal_reject_mentoring(assigns) do
       <% end %>
     """
   end
+
+
+  def modal_add_link_meeting(assigns) do
+    ~H"""
+    <%= if @show_modal_add_link_meeting do %>
+      <div
+        class="fixed inset-0 z-50 flex items-center justify-center
+        bg-gray-950/50 backdrop-blur-[2px] p-4 sm:p-6"
+        phx-window-keydown="close-modal-add-link-meeting"
+        phx-key="Escape"
+      >
+        <div
+          class="relative w-full max-w-lg overflow-hidden rounded-xl
+                border border-gray-200 bg-white shadow-2xl
+                dark:border-gray-700 dark:bg-gray-900"
+        >
+          <div class="flex items-start gap-3 border-b border-gray-200
+              px-5 py-4 dark:border-gray-700">
+
+            <div class="flex size-12 shrink-0 items-center justify-center
+                rounded-xl bg-blue-50 text-blue-600
+                dark:bg-blue-950 dark:text-blue-400">
+              <iconify-icon
+                icon="solar:videocamera-record-bold-duotone"
+                width="27"
+                height="27"
+              />
+            </div>
+
+            <div class="min-w-0 flex-1">
+              <h3 class="text-lg font-bold text-gray-900 dark:text-white">
+                Tambahkan Link Meeting
+              </h3>
+
+              <p class="mt-1 text-xs leading-relaxed text-gray-500
+                  dark:text-gray-400">
+                Masukkan informasi meeting agar mahasiswa dapat bergabung
+                dalam sesi pendampingan secara online.
+              </p>
+            </div>
+
+            <button
+              type="button"
+              phx-click="close-modal-add-link-meeting"
+              class="rounded-lg p-1.5 text-gray-400 transition
+                    hover:bg-gray-100 hover:text-gray-700
+                    dark:hover:bg-gray-800 dark:hover:text-white"
+            >
+              <.icon name="hero-x-mark" class="size-5" />
+            </button>
+          </div>
+
+          <div class="space-y-4 px-5 py-5">
+
+            <div class="rounded-lg border border-blue-100 bg-blue-50/70
+              dark:border-blue-900 dark:bg-blue-950/30 px-4 py-2">
+
+              <div class="mb-3 flex items-center gap-2">
+                <.icon name="hero-calendar-days"
+                  class="size-4 text-blue-600 dark:text-blue-400" />
+
+                <span class="text-sm font-semibold text-gray-800
+                  dark:text-white">
+                  Informasi Sesi Pendampingan
+                </span>
+              </div>
+
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <p class="text-xs text-gray-500 dark:text-gray-400">
+                    Tanggal
+                  </p>
+                  <p class="mt-1 text-sm font-medium text-gray-800
+                    dark:text-gray-200">
+                    <% {tanggal, bulan, tahun} =
+                        HelperTask.convert_date_slice(@current_ticket_session.scheduled_at) %>
+                    <span><%= tanggal %> <%= bulan %> <%= tahun %></span>
+                  </p>
+                </div>
+
+                <div>
+                  <p class="text-xs text-gray-500 dark:text-gray-400">
+                    Waktu
+                  </p>
+                  <p class="mt-1 text-sm font-medium text-gray-800
+                    ark:text-gray-200">
+                    <%= HelperTask.convert_time_to_format_wib(@current_ticket_session.started_at) %>
+                     -
+                    <%= HelperTask.convert_time_to_format_wib(@current_ticket_session.ended_at) %>
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <.form
+              for={@meeting_form}
+              id="meeting-link-form"
+              phx-submit="save-link-meeting"
+              class="space-y-4"
+            >
+
+              <div>
+                <label class="mb-2 block text-sm font-semibold
+                  text-gray-800 dark:text-gray-200">
+                  Link Meeting
+                  <span class="text-red-500">*</span>
+                </label>
+
+                <div class="relative">
+                  <.icon
+                    name="hero-link"
+                    class="absolute left-3 top-1/2 size-4
+                          -translate-y-1/2 text-gray-400"
+                  />
+
+                  <input
+                    type="url"
+                    name="meeting_url"
+                    value={@meeting_form[:meeting_url] || ""}
+                    placeholder="https://meet.google.com/xxx-xxxx-xxx"
+                    required
+                    class="w-full rounded-lg border border-gray-300
+                          bg-white py-2.5 pl-10 pr-3 text-sm
+                          text-gray-800 outline-none transition
+                          placeholder:text-gray-400
+                          focus:border-blue-500 focus:ring-2
+                          focus:ring-blue-100
+                          dark:border-gray-700 dark:bg-gray-800
+                          dark:text-white dark:focus:ring-blue-900"
+                  />
+                </div>
+
+                <p class="mt-1.5 text-xs text-gray-500 dark:text-gray-400">
+                  Masukkan link Google Meet, Zoom, atau platform meeting lainnya.
+                </p>
+              </div>
+
+              <div class="flex items-start gap-2 rounded-lg
+                  bg-amber-50 px-3 py-2.5
+                  dark:bg-amber-950/30">
+                <.icon
+                  name="hero-information-circle"
+                  class="mt-0.5 size-4 shrink-0 text-amber-600"
+                />
+
+                <p class="text-xs leading-relaxed text-amber-800
+                    dark:text-amber-300">
+                  Pastikan link meeting dapat diakses oleh mahasiswa
+                  sebelum menyimpan informasi ini.
+                </p>
+              </div>
+
+              <div class="flex flex-col-reverse gap-2 border-t
+                  border-gray-200 pt-4 sm:flex-row
+                  sm:justify-end dark:border-gray-700">
+
+                <button
+                  type="button"
+                  phx-click="close-modal-add-link-meeting"
+                  class="rounded-lg border border-gray-300 px-4 py-2.5
+                        text-sm font-medium text-gray-700
+                        transition hover:bg-gray-100
+                        dark:border-gray-700 dark:text-gray-300
+                        dark:hover:bg-gray-800"
+                >
+                  Batal
+                </button>
+
+                <button
+                  type="submit"
+                  class="flex items-center justify-center gap-2
+                        rounded-lg bg-blue-600 px-4 py-2.5
+                        text-sm font-semibold text-white shadow-sm
+                        transition hover:bg-blue-700
+                        focus:ring-2 focus:ring-blue-500
+                        focus:ring-offset-2"
+                >
+                  <.icon name="hero-link" class="size-4" />
+                  Simpan Link Meeting
+                </button>
+              </div>
+
+            </.form>
+          </div>
+        </div>
+      </div>
+    <% end %>
+    """
+  end
+
 
   def modal_all_ticket(assigns) do
     ~H"""
