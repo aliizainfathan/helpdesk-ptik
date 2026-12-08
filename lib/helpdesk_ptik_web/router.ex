@@ -63,6 +63,8 @@ defmodule HelpdeskPtikWeb.Router do
       live "/tickets/new", Live.User.TicketLive.CreateNewTicket, :create_new_ticket
       live "/tickets/:id", Live.User.TicketLive.Detail, :detail
       live "/dashboard", Live.User.TicketLive.Dashboard, :dashboard
+      live "/archive", Live.User.TicketLive.ArchiveTicket, :archive_ticket
+      live "/profile", Live.User.TicketLive.Profile, :profile
     end
 
     post "/users/update-password", UserSessionController, :update_password
@@ -99,6 +101,7 @@ defmodule HelpdeskPtikWeb.Router do
       live "/tickets/:id", Live.Technician.TicketLive.Detail, :detail
       live "/dashboard", Live.Technician.TicketLive.Dashboard, :dashboard
       live "/archive", Live.Technician.TicketLive.ArchiveTicket, :archive_ticket
+      live "/profile", Live.Technician.TicketLive.Profile, :profile
     end
   end
 

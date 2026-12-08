@@ -63,6 +63,7 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.ArchiveTicket do
           |> assign(:count_pages, count_pages)
           |> assign(:count_ticket, count_ticket)
           |> assign(:mobile_sidebar_open, false)
+          |> assign(:show_profile, false)
       }
   end
 
@@ -331,6 +332,11 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.ArchiveTicket do
         |> assign(:current_path, URI.parse(uri).path)}
   end
 
+  @impl true
+  def handle_event("open-profile", _, socket) do
+    {:noreply, update(socket, :show_profile, &(!&1))}
+  end
+
 
   @impl true
   def render(assigns) do
@@ -346,9 +352,10 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.ArchiveTicket do
           @sidebar_collapsed && "lg:ml-16",
           !@sidebar_collapsed && "lg:ml-60"
         ]}>
-           <Layouts.navbar title="Archive Ticket" current_user={@current_user} notifications={@notifications}
-           show_notifications={@show_notifications} show_all_notifications={@show_all_notifications} sidebar_collapsed={@sidebar_collapsed}
-            mobile_sidebar_open={@mobile_sidebar_open}/>
+           <Layouts.navbar title="Arsip Tiket"
+            description="Lihat dan kelola tiket helpdesk yang sudah diarsipkan." current_user={@current_user} notifications={@notifications}
+            show_notifications={@show_notifications} show_all_notifications={@show_all_notifications} sidebar_collapsed={@sidebar_collapsed}
+            mobile_sidebar_open={@mobile_sidebar_open} show_profile={@show_profile}/>
           <main class="w-full min-w-0 flex-1 overflow-x-hidden p-4">
             <!-- Hero -->
             <div class="w-full flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -374,7 +381,7 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.ArchiveTicket do
                 w-full sm:w-auto
                 flex shrink-0 items-center
                 rounded-lg border-2 border-blue-100
-                bg-blue-50 p-3
+                bg-blue-50 p-3 dark:bg-gray-800 dark:border-gray-500
               ">
                 <div class="flex items-center gap-3">
                   <div class="flex shrink-0 items-center rounded-xl bg-blue-100 p-2">
@@ -382,11 +389,11 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.ArchiveTicket do
                   </div>
 
                   <div class="flex flex-col">
-                    <p class="text-xs text-gray-500">
-                      Ticket Diarsipkan
+                    <p class="text-xs text-gray-500 dark:text-white">
+                      Tiket Diarsipkan
                     </p>
 
-                    <p class="text-lg sm:text-xl font-semibold text-gray-900">
+                    <p class="text-lg sm:text-xl font-semibold text-gray-900 dark:text-gray-200">
                       <%= length(@tickets ) %>
                     </p>
                   </div>
@@ -412,7 +419,7 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.ArchiveTicket do
                           text-sm text-gray-700 outline-none
                           placeholder:text-gray-400
                           focus:border-blue-500 dark:bg-gray-950 dark:text-gray-400
-                          focus:ring-2 focus:ring-blue-500/20"
+                          focus:ring-2 focus:ring-blue-500/20 dark:border-gray-700"
                     placeholder="Search ticket number, title, or user.."
                     autocomplete="off"
                   />
@@ -435,7 +442,7 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.ArchiveTicket do
                           border border-gray-200
                           bg-white px-3 pr-10
                           text-xs text-gray-700
-                          outline-none
+                          outline-none dark:border-gray-700
                           transition dark:bg-gray-950 dark:text-gray-400
                           focus:border-blue-500
                           focus:ring-2 focus:ring-blue-500/20"
@@ -449,7 +456,7 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.ArchiveTicket do
                   </select>
 
                   <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center">
-                    <div class="h-full w-px bg-gray-200"></div>
+                    <div class="h-full w-px bg-gray-200 dark:bg-gray-700"></div>
 
                     <div class="flex h-full w-9 items-center justify-center">
                       <.icon
@@ -468,7 +475,7 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.ArchiveTicket do
                           border border-gray-200
                           bg-white px-3 pr-10
                           text-xs text-gray-700
-                          outline-none
+                          outline-none dark:border-gray-700
                           transition dark:bg-gray-950 dark:text-gray-400
                           focus:border-blue-500
                           focus:ring-2 focus:ring-blue-500/20"
@@ -481,7 +488,7 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.ArchiveTicket do
                   </select>
 
                   <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center">
-                    <div class="h-full w-px bg-gray-200"></div>
+                    <div class="h-full w-px bg-gray-200 dark:bg-gray-700"></div>
 
                     <div class="flex h-full w-9 items-center justify-center">
                       <.icon
@@ -500,7 +507,7 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.ArchiveTicket do
                     class="h-10 w-full appearance-none rounded-lg
                           border border-gray-200
                           bg-white
-                          pl-10 pr-10
+                          pl-10 pr-10 dark:border-gray-700
                           text-xs font-medium text-gray-600
                           outline-none dark:bg-gray-950 dark:text-gray-400
                           focus:border-blue-500
@@ -521,7 +528,7 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.ArchiveTicket do
                   </div>
 
                   <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center">
-                    <div class="h-full w-px bg-gray-200"></div>
+                    <div class="h-full w-px bg-gray-200 dark:bg-gray-700"></div>
 
                     <div class="flex h-full w-9 items-center justify-center">
                       <.icon
@@ -532,7 +539,7 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.ArchiveTicket do
                   </div>
                 </div>
 
-                <div class="flex min-w-0 items-center justify-center rounded-lg border border-gray-300 px-1">
+                <div class="flex min-w-0 items-center justify-center rounded-lg border border-gray-300 px-1 dark:border-gray-700">
                   <button title="reset" type="button" phx-click="reset-filter-dropdown">
                     <.icon name="hero-arrow-path" />
                   </button>
@@ -610,11 +617,11 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.ArchiveTicket do
 
                             <td class="px-4 py-3">
                               <p class="truncate font-semibold text-gray-900 dark:text-white">
-                                <%= ticket.title %>
+                                <%= String.capitalize(ticket.title) %>
                               </p>
 
                               <p class="line-clamp-2 text-gray-500 dark:text-gray-400">
-                                <%= ticket.description %>
+                                <%= String.capitalize(ticket.description) %>
                               </p>
                             </td>
 
@@ -622,7 +629,7 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.ArchiveTicket do
                               <div class="flex items-center gap-2">
                                 <div class="w-fit shrink-0 rounded-full
                                 shadow-xs bg-gray-300 px-3 py-2 text-gray-900 border border-gray-900 dark:border-gray-200">
-                                  <%= Helpdesk.initials_name(
+                                  <%= HelperTask.initials_name(
                                     Helpdesk.get_user_ticket(ticket.user_id).name
                                   ) %>
                                 </div>
@@ -639,24 +646,24 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.ArchiveTicket do
                               </div>
                             </td>
 
-                            <td class="px-4 py-3 font-medium text-gray-500">
-                              <div class="flex items-center gap-1">
+                            <td class="px-4 py-3 font-medium">
+                              <div class={["flex items-center gap-1 rounded-full px-2 py-0.5", Style.color_category_ticket(ticket.category_id)]}>
                                 <%= case ticket.category_id do %>
                                       <% "Hardware" -> %>
-                                        <iconify-icon icon="tabler:device-3d-camera" class="text-blue-500"></iconify-icon>
+                                        <iconify-icon icon="tabler:device-3d-camera"></iconify-icon>
 
                                       <% "Software" -> %>
-                                        <.icon name="hero-computer-desktop" class="size-5 text-blue-500" />
+                                        <.icon name="hero-code-bracket-square" />
 
                                       <% "Network" -> %>
-                                        <iconify-icon icon="tabler:network" class="text-blue-500"></iconify-icon>
+                                        <iconify-icon icon="tabler:network" ></iconify-icon>
 
                                       <% "SIAKAD" -> %>
-                                        <.icon name="hero-document-chart-bar" class="size-5 text-blue-500" />
+                                        <.icon name="hero-document-chart-bar" />
 
                                       <% _ -> %>
-                                        <iconify-icon icon="tabler:user-screen" class="text-blue-500"></iconify-icon>
-                                <% end %>
+                                        <iconify-icon icon="tabler:user-screen"></iconify-icon>
+                                  <% end %>
                                 <span class="dark:text-white">
                                   <%= ticket.category_id %>
                                 </span>
@@ -664,11 +671,26 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.ArchiveTicket do
                             </td>
 
                             <td class="px-4 py-3 font-medium">
-                              <span class={["w-fit rounded-full px-2 py-1 capitalize", Style.color_priority(ticket.priority)]}> <%= ticket.priority  %> </span>
+                              <span class={["w-fit rounded-full px-2 py-1 capitalize", Style.color_priority(ticket.priority)]}>
+                                <%= case ticket.priority do %>
+                                    <% "high" -> %> Tinggi
+                                    <% "medium" -> %> Sedang
+                                    <% "low" -> %> Rendah
+                                    <% "urgent" -> %> Penting
+                                    <% _ -> %> -
+                                  <% end %>
+                              </span>
                             </td>
 
                             <td class="px-4 py-3 font-medium text-gray-500">
-                              <span class={["w-fit rounded-full px-2 py-1 capitalize", Style.color_status(ticket.status)]}> <%= ticket.status  %> </span>
+                              <span class={["w-fit rounded-full px-2 py-1 capitalize", Style.color_status(ticket.status)]}>
+                                 <%= case ticket.status do %>
+                                    <% "open" -> %> Open
+                                    <% "on_progress" -> %> Diproses
+                                    <% "done" -> %> Selesai
+                                    <% _ -> %> -
+                                  <% end %>
+                              </span>
                             </td>
 
                             <td class="px-4 py-3 font-medium text-gray-500">
@@ -676,7 +698,7 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.ArchiveTicket do
 
                               <div class="flex flex-col text-xs leading-tight">
                                 <span class="text-gray-700 dark:text-white"><%= tanggal %></span>
-                                <span class="text-gray-400"><%= jam %></span>
+                                <span class="text-gray-400"><%= jam %> WIB</span>
                               </div>
                             </td>
 

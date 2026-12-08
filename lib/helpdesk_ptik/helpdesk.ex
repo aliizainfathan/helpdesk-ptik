@@ -3,22 +3,40 @@ defmodule HelpdeskPtik.Helpdesk do
     The Helpdesk context.
   """
   import Ecto.Query
+  alias HelpdeskPtikWeb.Live.Technician
   alias HelpdeskPtikWeb.Helper.HelperTask
   alias HelpdeskPtik.EmailVerificationCodes
   alias HelpdeskPtik.RegistrationRequest
   alias HelpdeskPtik.TicketHistory
   alias HelpdeskPtik.Repo
+  alias HelpdeskPtik.Accounts.User
   alias HelpdeskPtik.Helpdesk.Ticket
   alias HelpdeskPtik.Helpdesk.Category
   alias HelpdeskPtik.Helpdesk.TicketCounter
-  alias HelpdeskPtik.Helpdesk.TechnisianSkils
-  alias HelpdeskPtik.User
+  alias HelpdeskPtik.Helpdesk.TechnicianSkill
   alias HelpdeskPtik.Helpdesk.TicketMessage
   alias HelpdeskPtik.Helpdesk.NotificationTicket
   alias HelpdeskPtik.Helpdesk.TicketAttachment
   alias HelpdeskPtik.Helpdesk.TicketSession
   alias HelpdeskPtik.Helpdesk.TicketFeedback
 
+
+  def get_category_technician(technician_id) do
+    from(u in User,
+      join: ts in TechnicianSkill,
+      on: ts.technician_id == u.id,
+      join: c in Category,
+      on: c.id == ts.skill_id,
+      where: ts.technician_id == ^technician_id,
+      select: %{
+        name_technician: u.name,
+        role: u.role,
+        category_name: c.name,
+        description: c.description
+      }
+    )
+    |> Repo.all()
+  end
 
   def get_ticket_new(user_id) do
     from(t in Ticket,
@@ -62,8 +80,9 @@ defmodule HelpdeskPtik.Helpdesk do
       on: c.id == t.category_id,
       join: tech in User,
       on: tech.id == t.technician_id,
-      where: t.user_id == ^user_id,
+      where: t.user_id == ^user_id and is_nil(t.user_archive_at),
       order_by: [
+        desc: fragment("CASE WHEN ? = true THEN 1 ELSE 0 END", t.user_pin_condition),
         asc: fragment("CASE WHEN ? IS NULL THEN 0 ELSE 1 END", t.read_at),
         desc: t.inserted_at
       ],
@@ -79,7 +98,8 @@ defmodule HelpdeskPtik.Helpdesk do
         inserted_at: t.inserted_at,
         pin_condition: t.pin_condition,
         resolution_summary: t.resolution_summary,
-        name_technician: tech.name
+        name_technician: tech.name,
+        user_pin_condition: t.user_pin_condition
       }
       )
       |> Repo.all()
@@ -157,6 +177,35 @@ defmodule HelpdeskPtik.Helpdesk do
     |> Repo.all()
   end
 
+  def all_ticket_archive_user(user_id) do
+   from(t in Ticket,
+    join: c in Category,
+    on: c.id == t.category_id,
+    join: tech in User,
+    on: tech.id == t.technician_id,
+    where: t.user_id == ^user_id and not  is_nil(t.user_archive_at),
+    select: %{
+      id: t.id,
+      ticket_number: t.ticket_number,
+      title: t.title,
+      description: t.description,
+      status: t.status,
+      priority: t.priority,
+      user_id: t.user_id,
+      category_id: c.name,
+      created_at: t.inserted_at,
+      read_at: t.read_at,
+      archive_at: t.archive_at,
+      pin_condition: t.pin_condition,
+      user_pin_condition: t.user_pin_condition,
+      resolution_summary: t.resolution_summary,
+      technician_id: t.technician_id,
+      technician_name: tech.name,
+      technician_role: tech.role
+    })
+    |> Repo.all()
+  end
+
   def get_user_ticket(ticket_id) do
     from(t in Ticket, join: u in User,
     on: u.id == t.user_id,
@@ -187,7 +236,7 @@ def get_ticket_for_technician(ticket_id, technician_id) do
       description: t.description,
       status: t.status,
       priority: t.priority,
-      name: c.name,
+      category_name: c.name,
       role_user: u.role,
       name_technician: u.name,
       technician_id: t.technician_id,
@@ -224,7 +273,7 @@ def get_ticket_for_technician(ticket_id, technician_id) do
       description: t.description,
       status: t.status,
       priority: t.priority,
-      name: c.name,
+      category_name: c.name,
       role_user: u.role,
       name_user: u.name,
       technician_id: t.technician_id,
@@ -235,7 +284,8 @@ def get_ticket_for_technician(ticket_id, technician_id) do
       updated_at: t.updated_at,
       name_technician: tech.name,
       email_user: u.email,
-      resolution_summary: t.resolution_summary
+      resolution_summary: t.resolution_summary,
+      user_pin_condition: t.user_pin_condition
     }
   )
   |> Repo.one()
@@ -389,14 +439,14 @@ def get_ticket_for_technician(ticket_id, technician_id) do
   end
 
 def get_technicians_by_category(category_id) do
-  from(ts in TechnisianSkils,
+  from(ts in TechnicianSkill,
     join: u in User,
-    on: ts.technisian_id == u.id,
-    where: ts.skil_id == ^category_id,
+    on: ts.technician_id == u.id,
+    where: ts.skill_id == ^category_id,
     where: u.role == "technician",
-    distinct: ts.technisian_id,
+    distinct: ts.technician_id,
     select: %{
-      technician_id: ts.technisian_id
+      technician_id: ts.technician_id
   })
   |> Repo.all()
 
@@ -417,13 +467,6 @@ def create_ticket_message(attrs) do
   |> Repo.insert()
 end
 
-def initials_name(name) do
-  name
-  |> String.split()
-  |> Enum.map(fn word -> String.first(word) end)
-  |> Enum.join()
-  |> String.upcase()
-end
 
 def read_ticket_status(ticket_id) do
   ticket = Repo.get!(Ticket, ticket_id)
@@ -486,6 +529,7 @@ def delete_notification(id) do
     |> Repo.delete()
 end
 
+@spec get_category_ticket(any()) :: any()
 def get_category_ticket(id) do
   Repo.get(Category, id)
 end
@@ -636,6 +680,23 @@ end
         if is_nil(ticket.archive_at) do
           ticket
           |> Ticket.changeset(%{archive_at: DateTime.utc_now()})
+          |> Repo.update()
+        else
+          {:ok, ticket}
+        end
+      end
+  end
+
+  def add_data_archive_user(ticket_id, user_id) do
+    ticket = Repo.get_by(Ticket, id: ticket_id, user_id: user_id)
+    case ticket do
+      nil ->
+      {:error, :not_authorized}
+
+      ticket ->
+        if is_nil(ticket.user_archive_at) do
+          ticket
+          |> Ticket.changeset(%{user_archive_at: DateTime.utc_now()})
           |> Repo.update()
         else
           {:ok, ticket}
@@ -926,38 +987,41 @@ end
 
   def get_session_active(ticket_id) do
     from(ts in TicketSession,
-    join: u in User,
-    on: ts.created_by_id == u.id,
-    join: technician in User,
-    on: ts.technician_id == technician.id,
-    join: t in Ticket,
-    on:  ts.ticket_id == t.id,
-    where: ts.ticket_id == ^ticket_id and ts.status == "requested" or
-      ts.status == "scheduled",
-    order_by: [desc: ts.inserted_at],
-    limit: 1,
-    select: %{
-      id: ts.id,
-      ticket_id: ts.ticket_id,
-      ticket_number: t.ticket_number,
-      technician_id: ts.technician_id,
-      created_by_id: ts.created_by_id,
-      name_technician: technician.name,
-      name_created: u.name,
-      scheduled_at: ts.scheduled_at,
-      method: ts.method,
-      location: ts.location,
-      meeting_url: ts.meeting_url,
-      status: ts.status,
-      notes: ts.notes,
-      goals: ts.goals,
-      started_at: ts.started_at,
-      ended_at: ts.ended_at,
-      inserted_at: ts.inserted_at,
-      updated_at: ts.updated_at,
-    })
+      join: u in User,
+      on: ts.created_by_id == u.id,
+      join: technician in User,
+      on: ts.technician_id == technician.id,
+      join: t in Ticket,
+      on: ts.ticket_id == t.id,
+      where:
+        ts.ticket_id == ^ticket_id and
+          (ts.status == "requested" or ts.status == "scheduled"),
+      order_by: [desc: ts.inserted_at],
+      limit: 1,
+      select: %{
+        id: ts.id,
+        ticket_id: ts.ticket_id,
+        ticket_number: t.ticket_number,
+        technician_id: ts.technician_id,
+        created_by_id: ts.created_by_id,
+        name_technician: technician.name,
+        name_created: u.name,
+        scheduled_at: ts.scheduled_at,
+        method: ts.method,
+        location: ts.location,
+        meeting_url: ts.meeting_url,
+        status: ts.status,
+        notes: ts.notes,
+        goals: ts.goals,
+        started_at: ts.started_at,
+        ended_at: ts.ended_at,
+        inserted_at: ts.inserted_at,
+        updated_at: ts.updated_at
+      }
+    )
     |> Repo.all()
   end
+
 
   def get_some_history_ticket(ticket_id) do
     from(th in TicketHistory,
@@ -1335,6 +1399,31 @@ def get_technician_rating_distribution(technician_id, period \\ 30) do
             ticket ->
               ticket
               |> Ticket.changeset(%{pin_condition: nil})
+              |> Repo.update()
+          end
+    end
+  end
+
+  def pin_ticket_func_user(ticket_id, action) do
+    case action do
+      "pin" ->
+        case Repo.get(Ticket, ticket_id) do
+          nil ->
+            {:error, :not_found}
+
+          ticket ->
+            ticket
+            |> Ticket.changeset(%{user_pin_condition: true})
+            |> Repo.update()
+          end
+        "unpin" ->
+          case Repo.get(Ticket, ticket_id) do
+            nil ->
+              {:error, :not_found}
+
+            ticket ->
+              ticket
+              |> Ticket.changeset(%{user_pin_condition: nil})
               |> Repo.update()
           end
     end

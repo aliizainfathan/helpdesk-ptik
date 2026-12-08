@@ -53,6 +53,7 @@ defmodule HelpdeskPtikWeb.Live.Admin.DetailRegistration do
       |> assign(:show_modal_edit, false)
       |> assign(:delete_notification_id, nil)
       |> assign(:edit_ticket_data, nil)
+      |> assign(:show_profile, false)
     }
 
   end
@@ -110,7 +111,11 @@ defmodule HelpdeskPtikWeb.Live.Admin.DetailRegistration do
           role: "user",
           hashed_password: socket.assigns.req_registration.password
         }
-        
+
+        attrs_detail_user = %{
+
+        }
+
         case Accounts.register_user(attrs_user) do
           {:ok, _user} -> {:noreply, socket}
           {:error, changeset} -> {:error, changeset}
@@ -168,6 +173,11 @@ defmodule HelpdeskPtikWeb.Live.Admin.DetailRegistration do
   end
 
   @impl true
+  def handle_event("open-profile", _, socket) do
+    {:noreply, update(socket, :show_profile, &(!&1))}
+  end
+
+  @impl true
   def handle_params(_params, uri, socket) do
     IO.inspect(URI.parse(uri).path, label: "nama pathnya======")
     {:noreply,
@@ -184,8 +194,10 @@ defmodule HelpdeskPtikWeb.Live.Admin.DetailRegistration do
 
       <div class="flex min-w-0 flex-1 flex-col">
 
-        <Layouts.navbar title="Registrasi Pengguna" current_user={@current_user} notifications={@notifications}
-        show_notifications={@show_notifications} show_all_notifications={@show_all_notifications} />
+        <Layouts.navbar title="Registrasi Pengguna"
+        description="Kelola permintaan registrasi pengguna" current_user={@current_user} notifications={@notifications}
+        show_notifications={@show_notifications} show_all_notifications={@show_all_notifications}
+          show_profile={@show_profile} />
 
         <main class="max-h-screen overflow-y-hidden p-6">
           <.link navigate={~p"/admin/registration"}
@@ -252,11 +264,11 @@ defmodule HelpdeskPtikWeb.Live.Admin.DetailRegistration do
                             </tr>
                             <tr>
                               <th class="py-2.5 pr-4 font-semibold text-gray-900 dark:text-white">Program Studi</th>
-                              <td class="py-2.5 text-gray-600 dark:text-gray-300"><%= @data_mahasiswa["study_program"] %></td>
+                              <td class="py-2.5 text-gray-600 dark:text-gray-300"><%= @req_registration.study_program %></td>
                             </tr>
                             <tr>
                               <th class="py-2.5 pr-4 font-semibold text-gray-900 dark:text-white">Fakultas</th>
-                              <td class="py-2.5 text-gray-600 dark:text-gray-300"><%= @data_mahasiswa["faculty"] %></td>
+                              <td class="py-2.5 text-gray-600 dark:text-gray-300"><%= @req_registration.faculty %></td>
                             </tr>
                             <tr>
                               <th class="py-2.5 pr-4 font-semibold text-gray-900 dark:text-white">Email</th>
@@ -265,7 +277,7 @@ defmodule HelpdeskPtikWeb.Live.Admin.DetailRegistration do
                             <tr>
                               <th class="py-2.5 pr-4 font-semibold text-gray-900 dark:text-white">Tanggal Daftar</th>
                               <td class="py-2.5 text-gray-600 dark:text-gray-300">
-                                <% {tanggal, jam} = HelperTask.convert_utc_datetime(@req_registration.inserted_at) %>
+                                <% {tanggal, jam} = HelperTask.convert_utc_datetime(@req_registration.inserted_at) %> WIB
                                 <%= "#{tanggal}, #{jam}" %>
                               </td>
                             </tr>

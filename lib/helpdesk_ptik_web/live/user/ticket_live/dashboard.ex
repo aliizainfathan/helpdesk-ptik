@@ -60,6 +60,8 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Dashboard do
                   |> assign(:count_ticket, nil)
                   |> assign(:count_session, nil)
                   |> assign(:count_pages, nil)
+                  |> assign(:show_modal_delete, false)
+                  |> assign(:show_profile, false)
                 }
               _ ->
                 {:ok, socket
@@ -115,7 +117,7 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Dashboard do
     Helpdesk.read_notification(id)
     {:noreply,
       socket
-        |> push_navigate(to: ~p"/technician/tickets/#{ticket_id}")
+        |> push_navigate(to: ~p"/tickets/#{ticket_id}")
     }
   end
 
@@ -309,6 +311,11 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Dashboard do
   end
 
   @impl true
+  def handle_event("open-profile", _, socket) do
+    {:noreply, update(socket, :show_profile, &(!&1))}
+  end
+
+  @impl true
   def handle_info({:notifications, notifications}, socket) do
     {:noreply,
       socket
@@ -340,12 +347,14 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Dashboard do
 
           <Layouts.navbar
             title="Dashboard"
+            description="Pantau laporan dan layanan bantuan anda di sini."
             current_user={@current_user}
             notifications={@notifications}
             show_notifications={@show_notifications}
             show_all_notifications={@show_all_notifications}
             sidebar_collapsed={@sidebar_collapsed}
             mobile_sidebar_open={@mobile_sidebar_open}
+            show_profile={@show_profile}
           />
 
           <main class="flex-1 min-w-0 w-full overflow-x-hidden mb-4">
@@ -638,24 +647,23 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Dashboard do
                       phx-value-id={ticket.id}
                     >
 
-                      <div class="size-11 shrink-0 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
-
+                      <div class={["size-11 shrink-0 rounded-xl flex items-center justify-center", Style.color_category_ticket(ticket.category_name)]}>
                         <%= case ticket.category_name do %>
-                          <% "Hardware" -> %>
-                            <iconify-icon icon="tabler:device-desktop" class="text-xl"></iconify-icon>
+                            <% "Hardware" -> %>
+                              <iconify-icon icon="tabler:device-3d-camera" class="text-xl"></iconify-icon>
 
-                          <% "Software" -> %>
-                            <.icon name="hero-computer-desktop" class="size-5"/>
+                            <% "Software" -> %>
+                              <.icon name="hero-code-bracket-square" class="size-5"/>
 
-                          <% "Network" -> %>
-                            <iconify-icon icon="tabler:wifi" class="text-xl"></iconify-icon>
+                            <% "Network" -> %>
+                              <iconify-icon icon="tabler:network" class="text-xl"></iconify-icon>
 
-                          <% "SIAKAD" -> %>
-                            <.icon name="hero-document-chart-bar" class="size-5"/>
+                            <% "SIAKAD" -> %>
+                              <.icon name="hero-document-chart-bar" class="size-5"/>
 
-                          <% _ -> %>
-                            <.icon name="hero-user-circle" class="size-5"/>
-                        <% end %>
+                            <% _ -> %>
+                              <iconify-icon icon="tabler:user-screen" class="size-5"></iconify-icon>
+                          <% end %>
 
                       </div>
 
@@ -757,7 +765,7 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Dashboard do
                       Aktivitas Terbaru
                     </h3>
                     <p class="text-xs text-gray-400">
-                      Pantau perkembangan aktivitas penanganan ticket
+                      Pantau perkembangan aktivitas penanganan tiket
                     </p>
                   </div>
 
@@ -980,6 +988,7 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Dashboard do
       <Layouts.modal_detail_ticket_session show_modal_detail_session={@show_modal_detail_session} current_ticket_session={@current_ticket_session} />
       <Layouts.modal_all_session_ticket show_modal_all_session_ticket={@show_modal_all_session_ticket} user_session={@user_session} per_page={@per_page} page={@page}
       count_session={@count_session} count_pages={@count_pages} />
+      <Layouts.modal_delete show_modal_delete={@show_modal_delete} />
     """
   end
 end

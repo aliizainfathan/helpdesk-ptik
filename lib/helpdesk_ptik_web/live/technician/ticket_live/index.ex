@@ -59,6 +59,7 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Index do
       |> assign(:sidebar_collapsed, false)
       |> assign(:mobile_sidebar_open, false)
       |> assign(:pin_data, nil)
+      |> assign(:show_profile, false)
       |> allow_upload(:photo,
        accept: ~w(.jpg .jpeg .png .webp),
        max_entries: 1,
@@ -345,6 +346,10 @@ def handle_event("reset-filter-dropdown", _params, socket) do
    |> assign(:filtered_tickets, socket.assigns.tickets)}
 end
 
+@impl true
+  def handle_event("open-profile", _, socket) do
+    {:noreply, update(socket, :show_profile, &(!&1))}
+  end
 
   @impl true
   def handle_info({:notifications, notifications}, socket) do
@@ -388,8 +393,11 @@ end
           !@sidebar_collapsed && "lg:ml-60"
         ]}>
 
-        <Layouts.navbar title="Tickets" current_user={@current_user} notifications={@notifications}
-        show_notifications={@show_notifications} show_all_notifications={@show_all_notifications} sidebar_collapsed={@sidebar_collapsed} mobile_sidebar_open={@mobile_sidebar_open} />
+        <Layouts.navbar title="Daftar Tickets"
+        description="Lihat dan kelola tiket helpdesk yang sudah dibuat."
+        current_user={@current_user} notifications={@notifications}
+        show_notifications={@show_notifications} show_all_notifications={@show_all_notifications} sidebar_collapsed={@sidebar_collapsed} mobile_sidebar_open={@mobile_sidebar_open}
+          show_profile={@show_profile} />
 
         <main class="flex-1 min-w-0 w-full overflow-x-hidden p-4">
 
@@ -655,7 +663,7 @@ end
                             phx-value-ticket_id={ticket.id}
                             phx-value-column="all"
                             class="flex size-8 shrink-0 items-center justify-center
-                                  rounded-md text-gray-500 hover:cursor-pointer
+                                  rounded-md text-gray-500 pointer-none
                                   hover:bg-gray-100 hover:text-gray-700 dark:text-white"
                           >
                             <.icon name="hero-ellipsis-vertical" class="size-5" />
@@ -709,44 +717,53 @@ end
                       </div>
 
                       <%= if @open_ticket_menu == %{ticket_id: ticket.id, column: "all"} do %>
-                        <div
-                          class="absolute right-1 top-10 z-50
-                                w-44 rounded-lg border border-gray-200
-                                bg-white p-1 shadow-lg flex flex-col dark:bg-gray-800"
-                        >
-                           <%= if(ticket.pin_condition == true) do %>
-                              <button class="flex w-full items-center gap-2 rounded-md px-3 py-1 text-xs hover:bg-gray-50
-                                dark:hover:bg-gray-900 hover:cursor-pointer" phx-click="unpin-ticket-submit" phx-value-ticket_id={@open_ticket_menu.ticket_id}>
-                                <iconify-icon
-                                  icon="andrsrxn:pin-off"
-                                  width="19"
-                                  height="19"
-                                ></iconify-icon>
-                                Unpin Ticket
-                              </button>
-                            <% else %>
-                              <button class="flex w-full items-center gap-2 rounded-md px-3 py-1 text-xs hover:bg-gray-50
-                                dark:hover:bg-gray-900 hover:cursor-pointer" phx-click="pin-ticket-submit" phx-value-ticket_id={@open_ticket_menu.ticket_id}>
-                                <iconify-icon
-                                  icon="andrsrxn:pin"
-                                  width="19"
-                                  height="19"
-                                ></iconify-icon>
-                                Pin Ticket
-                              </button>
-                            <% end %>
+                        <div class="absolute right-1 top-9 z-50
+                          w-44 rounded-lg border border-gray-200
+                          bg-white p-1 shadow-lg flex flex-col
+                          dark:bg-gray-800 dark:border-gray-700">
 
-                           <button phx-click="show_modal_edit" phx-value-id={ticket.id}
-                           class="flex w-full items-center gap-2 rounded-md px-3 py-1 text-xs hover:bg-gray-50
-                            dark:hover:bg-gray-900 hover:cursor-pointer">
-                            <.icon name="hero-pencil" class="size-4" />
+                          <%= if ticket.pin_condition == true do %>
+                            <button
+                              type="button"
+                              class="flex w-full items-center gap-2 rounded-md px-3 py-1.5 text-xs
+                                hover:bg-gray-50 dark:hover:bg-gray-900 hover:cursor-pointer"
+                              phx-click="unpin-ticket-submit"
+                              phx-value-ticket_id={ticket.id}>
+                              <iconify-icon icon="andrsrxn:pin-off" width="19" height="19"></iconify-icon>
+                              Lepas Sematan
+                            </button>
+                          <% else %>
+                            <button
+                              type="button"
+                              class="flex w-full items-center gap-2 rounded-md px-3 py-1.5 text-xs
+                                hover:bg-gray-50 dark:hover:bg-gray-900 hover:cursor-pointer"
+                              phx-click="pin-ticket-submit"
+                              phx-value-ticket_id={ticket.id}>
+                              <iconify-icon icon="andrsrxn:pin" width="19" height="19"></iconify-icon>
+                              Sematkan Tiket
+                            </button>
+                          <% end %>
+
+                          <div class="my-1 border-t border-gray-100 dark:border-gray-700"></div>
+
+                          <button
+                            type="button"
+                            phx-click="show_modal_edit"
+                            phx-value-id={ticket.id}
+                            class={[
+                                    "flex w-full items-center gap-2 rounded-md px-3 py-1.5 text-xs hover:bg-gray-50 dark:hover:bg-gray-900 hover:cursor-pointer"
+                            ]}>
+                            <.icon name="hero-pencil" class="size-4"/>
                             Edit Ticket
                           </button>
 
-                          <button phx-click="show_modal_archive" phx-value-id={ticket.id}
-                            class="flex w-full items-center gap-2 rounded-md px-3 py-1 text-xs hover:bg-gray-50
-                            dark:hover:bg-gray-900 hover:cursor-pointer">
-                            <.icon name="hero-archive-box" class="size-4" />
+                          <button
+                            type="button"
+                            phx-click="show_modal_archive"
+                            phx-value-id={ticket.id}
+                            class="flex w-full items-center gap-2 rounded-md px-3 py-1.5 text-xs
+                              hover:bg-gray-50 dark:hover:bg-gray-900 hover:cursor-pointer">
+                            <.icon name="hero-archive-box" class="size-4"/>
                             Archive
                           </button>
                         </div>
@@ -878,47 +895,56 @@ end
                             </.link>
                           </div>
                           <%= if @open_ticket_menu == %{ticket_id: ticket.id, column: "on_progress"} do %>
-                            <div
-                              class="absolute right-1 top-10 z-50
-                                    w-44 rounded-lg border border-gray-200
-                                    bg-white p-1 shadow-lg flex flex-col dark:bg-gray-800"
-                            >
-                            <%= if(ticket.pin_condition == true) do %>
-                              <button class="flex w-full items-center gap-2 rounded-md px-3 py-1 text-xs hover:bg-gray-50
-                                dark:hover:bg-gray-900 hover:cursor-pointer" phx-click="unpin-ticket-submit" phx-value-ticket_id={@open_ticket_menu.ticket_id}>
-                                <iconify-icon
-                                  icon="andrsrxn:pin-off"
-                                  width="19"
-                                  height="19"
-                                ></iconify-icon>
-                                Unpin Ticket
-                              </button>
-                            <% else %>
-                              <button class="flex w-full items-center gap-2 rounded-md px-3 py-1 text-xs hover:bg-gray-50
-                                dark:hover:bg-gray-900 hover:cursor-pointer" phx-click="pin-ticket-submit" phx-value-ticket_id={@open_ticket_menu.ticket_id}>
-                                <iconify-icon
-                                  icon="andrsrxn:pin"
-                                  width="19"
-                                  height="19"
-                                ></iconify-icon>
-                                Pin Ticket
-                              </button>
-                            <% end %>
+                            <div class="absolute right-1 top-9 z-50
+                              w-44 rounded-lg border border-gray-200
+                              bg-white p-1 shadow-lg flex flex-col
+                              dark:bg-gray-800 dark:border-gray-700">
 
-                              <button phx-click="show_modal_edit" phx-value-id={ticket.id}
-                              class="flex w-full items-center gap-2 rounded-md px-3 py-1 text-xs hover:bg-gray-50
-                                dark:hover:bg-gray-900 hover:cursor-pointer">
-                                <.icon name="hero-pencil" class="size-4" />
+                              <%= if ticket.pin_condition == true do %>
+                                <button
+                                  type="button"
+                                  class="flex w-full items-center gap-2 rounded-md px-3 py-1.5 text-xs
+                                    hover:bg-gray-50 dark:hover:bg-gray-900 hover:cursor-pointer"
+                                  phx-click="unpin-ticket-submit"
+                                  phx-value-ticket_id={ticket.id}>
+                                  <iconify-icon icon="andrsrxn:pin-off" width="19" height="19"></iconify-icon>
+                                  Lepas Sematan
+                                </button>
+                              <% else %>
+                                <button
+                                  type="button"
+                                  class="flex w-full items-center gap-2 rounded-md px-3 py-1.5 text-xs
+                                    hover:bg-gray-50 dark:hover:bg-gray-900 hover:cursor-pointer"
+                                  phx-click="pin-ticket-submit"
+                                  phx-value-ticket_id={ticket.id}>
+                                  <iconify-icon icon="andrsrxn:pin" width="19" height="19"></iconify-icon>
+                                  Sematkan Tiket
+                                </button>
+                              <% end %>
+
+                              <div class="my-1 border-t border-gray-100 dark:border-gray-700"></div>
+
+                              <button
+                                type="button"
+                                phx-click="show_modal_edit"
+                                phx-value-id={ticket.id}
+                                 class={[
+                                    "flex w-full items-center gap-2 rounded-md px-3 py-1.5 text-xs hover:bg-gray-50 dark:hover:bg-gray-900 hover:cursor-pointer"
+                                  ]}>
+                                <.icon name="hero-pencil" class="size-4"/>
                                 Edit Ticket
                               </button>
 
-                              <button phx-click="show_modal_archive" phx-value-id={ticket.id}
-                                class="flex w-full items-center gap-2 rounded-md px-3 py-1 text-xs hover:bg-gray-50
-                                dark:hover:bg-gray-900 hover:cursor-pointer">
-                                <.icon name="hero-archive-box" class="size-4" />
+                              <button
+                                type="button"
+                                phx-click="show_modal_archive"
+                                phx-value-id={ticket.id}
+                                class="flex w-full items-center gap-2 rounded-md px-3 py-1.5 text-xs
+                                  hover:bg-gray-50 dark:hover:bg-gray-900 hover:cursor-pointer">
+                                <.icon name="hero-archive-box" class="size-4"/>
                                 Archive
                               </button>
-                          </div>
+                            </div>
                           <% end %>
                       </div>
                     <% end %>
@@ -1049,47 +1075,56 @@ end
                           </.link>
                         </div>
                          <%= if @open_ticket_menu == %{ticket_id: ticket.id, column: "done"} do %>
-                            <div
-                              class="absolute right-1 top-10 z-50
-                                    w-44 rounded-lg border border-gray-200
-                                    bg-white p-1 shadow-lg flex flex-col dark:bg-gray-800"
-                            >
-                              <%= if(ticket.pin_condition == true) do %>
-                                <button class="flex w-full items-center gap-2 rounded-md px-3 py-1 text-xs hover:bg-gray-50
-                                  dark:hover:bg-gray-900 hover:cursor-pointer" phx-click="unpin-ticket-submit" phx-value-ticket_id={@open_ticket_menu.ticket_id}>
-                                  <iconify-icon
-                                    icon="andrsrxn:pin-off"
-                                    width="19"
-                                    height="19"
-                                  ></iconify-icon>
-                                  Unpin Ticket
+                            <div class="absolute right-1 top-9 z-50
+                              w-44 rounded-lg border border-gray-200
+                              bg-white p-1 shadow-lg flex flex-col
+                              dark:bg-gray-800 dark:border-gray-700">
+
+                              <%= if ticket.pin_condition == true do %>
+                                <button
+                                  type="button"
+                                  class="flex w-full items-center gap-2 rounded-md px-3 py-1.5 text-xs
+                                    hover:bg-gray-50 dark:hover:bg-gray-900 hover:cursor-pointer"
+                                  phx-click="unpin-ticket-submit"
+                                  phx-value-ticket_id={ticket.id}>
+                                  <iconify-icon icon="andrsrxn:pin-off" width="19" height="19"></iconify-icon>
+                                  Lepas Sematan
                                 </button>
                               <% else %>
-                                <button class="flex w-full items-center gap-2 rounded-md px-3 py-1 text-xs hover:bg-gray-50
-                                  dark:hover:bg-gray-900 hover:cursor-pointer" phx-click="pin-ticket-submit" phx-value-ticket_id={@open_ticket_menu.ticket_id}>
-                                  <iconify-icon
-                                    icon="andrsrxn:pin"
-                                    width="19"
-                                    height="19"
-                                  ></iconify-icon>
-                                  Pin Ticket
-                              </button>
-                            <% end %>
+                                <button
+                                  type="button"
+                                  class="flex w-full items-center gap-2 rounded-md px-3 py-1.5 text-xs
+                                    hover:bg-gray-50 dark:hover:bg-gray-900 hover:cursor-pointer"
+                                  phx-click="pin-ticket-submit"
+                                  phx-value-ticket_id={ticket.id}>
+                                  <iconify-icon icon="andrsrxn:pin" width="19" height="19"></iconify-icon>
+                                  Sematkan Tiket
+                                </button>
+                              <% end %>
 
-                              <button phx-click="show_modal_edit" phx-value-id={ticket.id}
-                              class="flex w-full items-center gap-2 rounded-md px-3 py-1 text-xs hover:bg-gray-50
-                                dark:hover:bg-gray-900 hover:cursor-pointer">
-                                <.icon name="hero-pencil" class="size-4" />
+                              <div class="my-1 border-t border-gray-100 dark:border-gray-700"></div>
+
+                              <button
+                                type="button"
+                                phx-click="show_modal_edit"
+                                phx-value-id={ticket.id}
+                                class={[
+                                    "flex w-full items-center gap-2 rounded-md px-3 py-1.5 text-xs hover:bg-gray-50 dark:hover:bg-gray-900 hover:cursor-pointer"
+                                  ]}>
+                                <.icon name="hero-pencil" class="size-4"/>
                                 Edit Ticket
                               </button>
 
-                              <button phx-click="show_modal_archive" phx-value-id={ticket.id}
-                                class="flex w-full items-center gap-2 rounded-md px-3 py-1 text-xs hover:bg-gray-50
-                                dark:hover:bg-gray-900 hover:cursor-pointer">
-                                <.icon name="hero-archive-box" class="size-4" />
+                              <button
+                                type="button"
+                                phx-click="show_modal_archive"
+                                phx-value-id={ticket.id}
+                                class="flex w-full items-center gap-2 rounded-md px-3 py-1.5 text-xs
+                                  hover:bg-gray-50 dark:hover:bg-gray-900 hover:cursor-pointer">
+                                <.icon name="hero-archive-box" class="size-4"/>
                                 Archive
                               </button>
-                          </div>
+                            </div>
                           <% end %>
                     </div>
                   <% end %>
@@ -1105,7 +1140,8 @@ end
 
     <Layouts.flash_group flash={@flash} />
     <Layouts.modal_delete show_modal_delete={@show_modal_delete} />
-    <Layouts.modal_edit_ticket show_modal_edit={@show_modal_edit} edit_ticket_data={@edit_ticket_data} uploads={@uploads} />
+    <Layouts.modal_edit_ticket show_modal_edit={@show_modal_edit} edit_ticket_data={@edit_ticket_data}
+      current_user={@current_user} />
     <Layouts.modal_archive_ticket show_modal_archive={@show_modal_archive} archive_ticket_data={@archive_ticket_data} />
     """
   end

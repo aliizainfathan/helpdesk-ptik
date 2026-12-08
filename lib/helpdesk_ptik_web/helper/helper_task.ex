@@ -20,6 +20,14 @@ defmodule HelpdeskPtikWeb.Helper.HelperTask do
     end
   end
 
+  def initials_name(name) do
+    name
+    |> String.split(" ")
+    |> Enum.take(2)
+    |> Enum.map_join("", &String.first/1)
+    |> String.upcase()
+  end
+
   # helper convert time
 
   def convert_utc_datetime(nil), do: {"-", "-"}
@@ -200,31 +208,6 @@ end
   def parse_int(""), do: nil
   def parse_int(val) when is_binary(val), do: String.to_integer(val)
   def parse_int(val), do: val
-
-  def parse_datetime("", _time), do: nil
-  def parse_datetime(_date, ""), do: nil
-
-  def parse_datetime(date, time) do
-    time = String.replace(time, ".", ":")
-
-    time =
-      if String.length(time) == 5 do
-        time <> ":00"
-      else
-        time
-      end
-
-    with {:ok, parsed_date} <- Date.from_iso8601(date),
-        {:ok, parsed_time} <- Time.from_iso8601(time),
-        {:ok, local_datetime} <-
-          NaiveDateTime.new(parsed_date, parsed_time) do
-      local_datetime
-      |> DateTime.from_naive!("Etc/UTC")
-      |> DateTime.add(-7 * 60 * 60, :second)
-    else
-      _ -> nil
-    end
-  end
 
   def calculate_rating_offset(rating) do
     arc_length = 414.69

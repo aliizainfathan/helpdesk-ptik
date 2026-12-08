@@ -68,6 +68,7 @@ defmodule HelpdeskPtikWeb.Live.Admin.Index do
       |> assign(:per_page, per_page)
       |> assign(:count_pages, count_pages)
       |> assign(:count_tickets, count_tickets)
+      |> assign(:show_profile, false)
     }
 
   end
@@ -273,6 +274,11 @@ defmodule HelpdeskPtikWeb.Live.Admin.Index do
   end
 
   @impl true
+  def handle_event("open-profile", _, socket) do
+    {:noreply, update(socket, :show_profile, &(!&1))}
+  end
+
+  @impl true
   def handle_info({:notifications, notifications}, socket) do
     {:noreply,
       socket
@@ -314,7 +320,7 @@ defmodule HelpdeskPtikWeb.Live.Admin.Index do
 
       <div class="flex min-w-0 flex-1 flex-col">
 
-        <Layouts.navbar title="Tickets" current_user={@current_user} notifications={@notifications}
+        <Layouts.navbar title="Ticket" description="Kelola ticket helpdesk" current_user={@current_user} notifications={@notifications}
         show_notifications={@show_notifications} show_all_notifications={@show_all_notifications} />
 
         <main class="min-w-0 min-h-0 flex-1 overflow-x-hidden overflow-y-auto p-3 sm:p-6">

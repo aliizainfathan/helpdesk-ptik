@@ -20,40 +20,40 @@ defmodule HelpdeskPtikWeb.UserLive.Registration do
         <!-- decoration -->
          <div
               class="pointer-events-none absolute -left-32 -top-32
-                    size-[420px] rounded-full
+                    size-105 rounded-full
                     bg-blue-100/50"
             >
             </div>
           <div
             class="pointer-events-none absolute -right-32 -top-40
-                  size-[500px] rounded-full
+                  size-125 rounded-full
                   bg-blue-100/60"
           >
 
           <div
             class="pointer-events-none absolute -bottom-40 -left-20
-                  size-[400px] rounded-full
+                  size-100 rounded-full
                   bg-blue-50/40"
           >
           </div>
 
           <div
             class="pointer-events-none absolute -bottom-32 -right-32
-                  size-[450px] rounded-full
+                  size-112.5 rounded-full
                   bg-blue-100/40"
           >
           </div>
 
            <div
             class="pointer-events-none absolute -bottom-130 right-290
-                  size-[450px] rounded-full
+                  size-112.5 rounded-full
                   bg-blue-100/40"
           >
           </div>
 
           <div
             class="pointer-events-none absolute -left-220 -bottom-160
-                  size-[450px] rounded-full
+                  size-112.5 rounded-full
                   bg-blue-100/40"
           >
           </div>
@@ -204,7 +204,7 @@ defmodule HelpdeskPtikWeb.UserLive.Registration do
 
     {:ok,
       socket
-        |> assign(:step, 2)
+        |> assign(:step, 0)
         |> assign(:form, %{})
         |> assign(:registration_started, false)
         |> assign(:registration_data, nil)
@@ -265,18 +265,21 @@ defmodule HelpdeskPtikWeb.UserLive.Registration do
     push_patch(socket, to: ~p"/users/register?step=#{next_step}")}
   end
 
+  @impl true
   def handle_event("previous-page", _, socket) do
-     previous_page = socket.assigns.step - 1
+    previous_step = max(socket.assigns.step - 1, 0)
 
-     if (previous_page == 0) do
-       {:noreply,
-        socket
-          |> assign(step: 0)
-          |> push_patch(to: ~p"/users/register")}
-     else
-      {:noreply,
-        push_patch(socket, to: ~p"/users/register?step=#{previous_page}")}
-     end
+    {:noreply,
+      push_patch(
+        socket,
+        to:
+          if previous_step == 0 do
+            ~p"/users/register"
+          else
+            ~p"/users/register?step=#{previous_step}"
+          end
+      )
+    }
   end
 
   @impl true
@@ -310,97 +313,177 @@ defmodule HelpdeskPtikWeb.UserLive.Registration do
 
   @impl true
   def handle_event("create-account", params, socket) do
-    params =
-      params
-        |> Map.put("name", socket.assigns.verification_data["name"])
-        |> Map.put("nim", socket.assigns.verification_data["nim"])
+    verification_data = socket.assigns.verification_data
+
+    password = params["password"]
+    confirm_password = params["confirm_password"]
+
+    if password != confirm_password do
+      {:noreply,
+      put_flash(socket, :error, "Confirm Password tidak sesuai dengan Password!")}
+    else
+      params =
+        params
+        |> Map.put("name", verification_data["name"])
+        |> Map.put("nim", verification_data["nim"])
         |> Map.put("show_req", false)
-        |> Map.replace("password", Pbkdf2.hash_pwd_salt(params["password"]))
+        |> Map.put("faculty", verification_data["faculty"])
+        |> Map.put("study_program", verification_data["study_program"])
+        |> Map.put("password", Pbkdf2.hash_pwd_salt(password))
 
-    if Pbkdf2.verify_pass(params["confirm_password"], params["password"]) do
-      changeset =
-        %RegistrationRequest{}
-        |> RegistrationRequest.changeset(params)
+      email = params["email"]
 
-      case Ecto.Changeset.apply_action(changeset, :insert) do
-        {:ok, _data} ->
-            case Verification.create_verification(params["email"]) do
-              {:ok, verification} ->
-                Process.send_after(self(), :countdown_resend, 1_000)
-                {:noreply,
-                  socket
-                  |> assign(:email_verification, verification)
-                  |> assign(:registration_data, params)
-                  |> assign(:registration_status, :verified)
-                  |> assign(:store_account_status, :verify)
-                  |> assign(:otp_error, nil)
-                  |> assign(:resend_seconds, 60)
-                  |> assign(:can_resend, false)
-                }
-              {:error, reason} ->
-                {:noreply,
-                  socket
-                    |> assign(:registration_data, params)
-                    |> assign(:registration_status, :verified)
-                    |> assign(:store_account_status, :create)
-                    |> assign(:otp_error, reason)
-                    |> put_flash(:error, reason)
-                }
-            end
+      existing_request = Helpdesk.get_request_registration(email)
 
-        {:error, changeset} ->
+      verification = Helpdesk.get_email_verification_otp(email)
+
+      cond do
+        not is_nil(existing_request) and
+            not is_nil(existing_request.ktm_key) ->
+
           {:noreply,
           socket
-          |> put_flash(:error, "Mohon periksa kembali inputan Anda.")
-          |> assign(:form, to_form(changeset))}
+          |> assign(:registration_data, existing_request)
+          |> assign(:email_verification, verification)
+          |> assign(:registration_status, :success_upload_ktm)
+          |> assign(:status_upload_ktm, :pending)
+          |> push_patch(to: ~p"/users/register?step=3")}
+
+        not is_nil(existing_request) and
+            not is_nil(verification) and
+            not is_nil(verification.verified_at) ->
+
+          {:noreply,
+          socket
+          |> assign(:registration_data, existing_request)
+          |> assign(:email_verification, verification)
+          |> assign(:registration_status, :account_completed)
+          |> assign(:status_create_regist, :success)
+          |> assign(:store_account_status, :upload_ktm)
+          |> push_patch(to: ~p"/users/register?step=3")}
+
+        not is_nil(existing_request) ->
+
+          send_registration_otp(socket, params)
+
+        true ->
+
+          changeset =
+            %RegistrationRequest{}
+            |> RegistrationRequest.changeset(params)
+
+          case Ecto.Changeset.apply_action(changeset, :insert) do
+            {:ok, _data} ->
+              send_registration_otp(socket, params)
+
+            {:error, changeset} ->
+              {:noreply,
+              socket
+              |> put_flash(:error, "Mohon periksa kembali inputan Anda.")
+              |> assign(:form, to_form(changeset))}
+          end
       end
-    else
-       {:noreply, socket
-        |> put_flash(:error, "Confirm Password tidak sesuai dengan Password!")
-      }
     end
   end
+
 
   @impl true
   def handle_event("verify-account", params, socket) do
-    otp = [
-      params["otp-1"],
-      params["otp-2"],
-      params["otp-3"],
-      params["otp-4"],
-      params["otp-5"],
-      params["otp-6"]
-    ]
-    |> Enum.join()
+    otp =
+      [
+        params["otp-1"],
+        params["otp-2"],
+        params["otp-3"],
+        params["otp-4"],
+        params["otp-5"],
+        params["otp-6"]
+      ]
+      |> Enum.join()
 
-    IO.inspect(otp, label: "OTP FROM GENERATE")
     verification = socket.assigns.email_verification
+
     case Verification.verify_code(verification, otp) do
-      {:ok, _otp} ->
-        IO.inspect(label: "VERIFIKASI BERHASIL, LANJUT KE PROSES SELANJUTNYA")
-        case Helpdesk.register_user(socket.assigns.registration_data) do
+      {:ok, verified} ->
+
+        existing_request =
+          Helpdesk.get_request_registration(verified.email)
+        result =
+          case existing_request do
+            nil ->
+              Helpdesk.register_user(socket.assigns.registration_data)
+
+            registration ->
+              {:ok, registration}
+          end
+
+        case result do
           {:ok, data} ->
-            {:noreply,
+
+            if not is_nil(data.ktm_key) do
+              {:noreply,
               socket
-                |> assign(:register_user, data)
-                |> assign(:registration_status, :account_completed)
-                |> assign(:registration_data, data)
-                |> assign(:status_create_regist, :success)
-                |> push_patch(to: ~p"/users/register?step=3")
-            }
-          {:error, changeset} -> {:error, changeset}
+              |> assign(:email_verification, verified)
+              |> assign(:registration_data, data)
+              |> assign(:registration_status, :success_upload_ktm)
+              |> assign(:status_upload_ktm, :pending)
+              |> push_patch(to: ~p"/users/register?step=3")}
+            else
+              {:noreply,
+              socket
+              |> assign(:email_verification, verified)
+              |> assign(:registration_data, data)
+              |> assign(:registration_status, :account_completed)
+              |> assign(:status_create_regist, :success)
+              |> assign(:store_account_status, :upload_ktm)
+              |> push_patch(to: ~p"/users/register?step=3")}
+            end
+
+          {:error, changeset} ->
+            {:noreply,
+            socket
+            |> assign(:registration_changeset, changeset)
+            |> put_flash(:error, "Data registrasi gagal disimpan.")}
         end
-      {:error, _reason} ->
-        IO.inspect(label: "ERROR VERIVIKASI KODE OTP")
+
+      {:error, :invalid_code} ->
         {:noreply,
+        socket
+        |> assign(:otp_error, "Kode OTP tidak sesuai!")}
+
+      {:error, :expired_code} ->
+        {:noreply,
+        socket
+        |> assign(:otp_error, "Kode OTP sudah kedaluwarsa. Silakan kirim ulang.")}
+
+      {:error, :too_many_attempts} ->
+        {:noreply,
+        socket
+        |> assign(:otp_error, "Batas percobaan OTP sudah tercapai.")}
+
+      {:error, :already_verified} ->
+        registration =
+          Helpdesk.get_request_registration(verification.email)
+
+        if registration do
+          {:noreply,
           socket
-            |> assign(:registration_data, params)
-            |> assign(:registration_status, :verified)
-            |> assign(:store_account_status, :verify)
-            |> put_flash(:error, "Kode OTP tidak sesuai!")
-        }
+          |> assign(:registration_data, registration)
+          |> assign(:registration_status, :account_completed)
+          |> assign(:status_create_regist, :success)
+          |> push_patch(to: ~p"/users/register?step=3")}
+        else
+          {:noreply,
+          socket
+          |> put_flash(:error, "Data registrasi belum ditemukan.")}
+        end
+
+      {:error, reason} ->
+        {:noreply,
+        socket
+        |> assign(:otp_error, "Verifikasi gagal: #{inspect(reason)}")}
     end
   end
+
 
   @impl true
   def handle_event("resend-otp", _, socket) do
@@ -447,60 +530,84 @@ defmodule HelpdeskPtikWeb.UserLive.Registration do
     }
   end
 
+
   @impl true
   def handle_event("upload-ktm", _params, socket) do
-    request_registration = Helpdesk.get_request_registration(socket.assigns.registration_data.email)
+    email = socket.assigns.registration_data.email
+    request_registration = Helpdesk.get_request_registration(email)
     entries = socket.assigns.uploads.photo.entries
-    if Enum.empty?(entries) do
-      {:noreply,
+
+    cond do
+      Enum.empty?(entries) ->
+        {:noreply,
         socket
-        |> put_flash(:error, "Upload photo KTM terlebih dahulu seblum submit!")
+        |> put_flash(:error, "Upload foto KTM terlebih dahulu sebelum submit!")
         |> push_patch(to: ~p"/users/register?step=3")}
 
-    else
-      upload_entries =
-        consume_uploaded_entries(socket, :photo, fn %{path: path}, entry ->
-          extension = Path.extname(entry.client_name)
-          filename = "#{Ecto.UUID.generate()}#{extension}"
-          object_key = "ktm/#{filename}"
-          case Minio.upload(path, object_key) do
-            {:ok, _response} ->
-              case Helpdesk.update_registration_request(request_registration, %{ktm_key: object_key,
-                status: "pending", show_req: true}) do
-                {:ok, _ktm_key} -> {:ok, object_key}
-                {:error, changeset} -> {:error, changeset}
-              end
-            {:error, reason} -> {:error, reason}
-          end
-        end)
+      is_nil(request_registration) ->
+        {:noreply,
+        put_flash(socket, :error, "Data pendaftaran tidak ditemukan.")}
 
-      case upload_entries do
-        [_object_key] ->
-          send_email(socket.assigns.registration_data.email)
+      true ->
+        upload_entries =
+          consume_uploaded_entries(socket, :photo, fn %{path: path}, entry ->
+            extension = Path.extname(entry.client_name)
+            filename = "#{Ecto.UUID.generate()}#{extension}"
+            object_key = "ktm/#{filename}"
 
-          data_request = Helpdesk.get_registration_request()
+            case Minio.upload(path, object_key) do
+              {:ok, _response} ->
+                {:ok, object_key}
 
-          Phoenix.PubSub.broadcast(HelpdeskPtik.PubSub,
-           "admin:registration_request", {:registration_request, data_request})
-          {
-          :noreply,
+              {:error, reason} ->
+                {:postpone, reason}
+            end
+          end)
+
+        case upload_entries do
+          [object_key] when is_binary(object_key) ->
+            case Helpdesk.update_registration_request(
+                  request_registration,
+                  %{
+                    ktm_key: object_key,
+                    status: "pending",
+                    show_req: true
+                  }
+                ) do
+              {:ok, _updated_request} ->
+                send_email(email)
+
+                data_request = Helpdesk.get_registration_request()
+
+                Phoenix.PubSub.broadcast(
+                  HelpdeskPtik.PubSub,
+                  "admin:registration_request",
+                  {:registration_request, data_request}
+                )
+
+                {:noreply,
+                socket
+                |> assign(:registration_status, :success_upload_ktm)
+                |> assign(:status_upload_ktm, :pending)
+                |> put_flash(:info, "KTM berhasil diupload dan pengajuan berhasil dikirim!")
+                |> push_patch(to: ~p"/users/register?step=3")}
+
+              {:error, changeset} ->
+                IO.inspect(changeset, label: "Gagal update registration request")
+
+                {:noreply,
+                put_flash(socket, :error, "Foto KTM berhasil diupload, tetapi gagal menyimpan data pendaftaran. Silakan coba kembali.")}
+            end
+
+          _ ->
+            {:noreply,
             socket
-              |> assign(:registration_status, :success_upload_ktm)
-              |> assign(:status_upload_ktm, :pending)
-              |> put_flash(:info, "KTM berhasil diupload!")
-              |> push_patch(to: ~p"/users/register?step=3")
-          }
-        [] ->
-          {:noreply,
-            socket
-              |> put_flash(:error, "Gagal memproses upload KTM.")
-          }
-        _ -> {:noreply, socket}
-      end
-
-
+            |> put_flash(:error, "Gagal mengupload foto KTM. Silakan coba kembali.")
+            |> push_patch(to: ~p"/users/register?step=3")}
+        end
     end
   end
+
 
   @impl true
   def handle_info(:countdown_resend, socket) do
@@ -551,8 +658,15 @@ defmodule HelpdeskPtikWeb.UserLive.Registration do
   @impl true
   def handle_params(%{"step" => step}, _uri, socket) do
     step = String.to_integer(step)
+    current_step = socket.assigns.step
 
-    if allowed_params(step, socket.assigns.registration_status) do
+    can_access =
+      step <= current_step or allowed_params(
+        step,
+        socket.assigns.registration_status
+      )
+
+    if can_access do
       {:noreply, assign(socket, :step, step)}
     else
       {:noreply,
@@ -570,13 +684,17 @@ defmodule HelpdeskPtikWeb.UserLive.Registration do
 
   defp allowed_params(step, regis_sts) do
     case {step, regis_sts} do
-      {0, nil} -> true
-      {1, nil} -> true
-      {2, :verified} -> true
-      {2, :account_completed} -> true
-      {3, :account_completed} -> true
-      {3, :success_upload_ktm} -> true
-      _ -> false
+      {0, _} -> true
+      {1, _} -> true
+
+      {2, status} when status in [:verified, :account_completed, :success_upload_ktm] ->
+        true
+
+      {3, status} when status in [:account_completed, :success_upload_ktm] ->
+        true
+
+      _ ->
+        false
     end
   end
 
@@ -589,5 +707,32 @@ defmodule HelpdeskPtikWeb.UserLive.Registration do
     email
       |> Email.send_email_verif_account()
       |> Mailer.deliver()
+  end
+
+  defp send_registration_otp(socket, params) do
+    case Verification.create_verification(params["email"]) do
+      {:ok, verification} ->
+        Process.send_after(self(), :countdown_resend, 1_000)
+
+        {:noreply,
+          socket
+          |> assign(:email_verification, verification)
+          |> assign(:registration_data, params)
+          |> assign(:registration_status, :verified)
+          |> assign(:store_account_status, :verify)
+          |> assign(:otp_error, nil)
+          |> assign(:resend_seconds, 60)
+          |> assign(:can_resend, false)
+        }
+
+      {:error, reason} ->
+        {:noreply,
+          socket
+          |> assign(:registration_data, params)
+          |> assign(:store_account_status, :create)
+          |> assign(:otp_error, reason)
+          |> put_flash(:error, reason)
+        }
+    end
   end
 end

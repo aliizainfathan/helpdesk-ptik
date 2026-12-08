@@ -27,29 +27,43 @@ defmodule HelpdeskPtik.Verification do
   """
 
   def create_verification(email) do
-    otp = generate_otp()
-    code_hash = Pbkdf2.hash_pwd_salt(otp)
-    time_now = DateTime.utc_now()
-    expired_at = DateTime.add(time_now, @otp_expiration_minutes * 60, :second)
-
-    attrs = %{
-      email: email,
-      code_hash: code_hash,
-      expired_at: expired_at,
-      attempts: 0,
-      last_sent: time_now
-    }
-
     verification = Helpdesk.get_email_verification_otp(email)
-    if (verification != nil) do
-      resend_code(verification)
-    else
-      case Helpdesk.insert_email_verification_codes(%EmailVerificationCodes{}, attrs) do
-        {:ok, verification} ->
-          send_email_otp(email, otp)
+
+    case verification do
+      nil ->
+        otp = generate_otp()
+        code_hash = Pbkdf2.hash_pwd_salt(otp)
+        time_now = DateTime.utc_now()
+        expired_at = DateTime.add(time_now, @otp_expiration_minutes * 60, :second)
+
+        attrs = %{
+          email: email,
+          code_hash: code_hash,
+          expired_at: expired_at,
+          attempts: 0,
+          last_sent: time_now
+        }
+
+        case Helpdesk.insert_email_verification_codes(
+              %EmailVerificationCodes{},
+              attrs
+            ) do
+          {:ok, verification} ->
+            case send_email_otp(email, otp) do
+              {:ok, _} -> {:ok, verification}
+              {:error, reason} -> {:error, reason}
+            end
+
+          {:error, changeset} ->
+            {:error, changeset}
+        end
+
+      %EmailVerificationCodes{verified_at: verified_at} = verification
+        when not is_nil(verified_at) ->
           {:ok, verification}
-        {:error, changeset} -> {:error, changeset}
-      end
+
+      %EmailVerificationCodes{} = verification ->
+        resend_code(verification)
     end
   end
 

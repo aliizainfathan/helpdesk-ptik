@@ -1,0 +1,417 @@
+defmodule HelpdeskPtikWeb.Live.User.TicketLive.Profile do
+  use HelpdeskPtikWeb, :live_view
+
+  alias HelpdeskPtik.Helpdesk
+  alias HelpdeskPtikWeb.Layouts
+  alias HelpdeskPtikWeb.Helper.Style
+  alias HelpdeskPtikWeb.Helper.HelperTask
+  alias HelpdeskPtik.Accounts
+
+  @impl true
+  def mount(_params, session, socket) do
+     current_user =
+        if user_token = session["user_token"] do
+          case Accounts.get_user_by_session_token(user_token) do
+            {user, _timestap} -> user
+            nil -> nil
+          end
+
+        end
+
+        cond do
+          is_nil(current_user) ->
+            {:ok, socket
+              |> Phoenix.LiveView.put_flash(
+                :error,
+                "Silakan login terlebih dahulu."
+              )
+              |> Phoenix.LiveView.redirect(to: ~p"/users/log-in")
+            }
+          true ->
+            all_notifications_user = Helpdesk.get_all_notification_by_user(current_user.id)
+
+            case current_user.role do
+              "user" ->
+                {:ok, socket
+                  |> assign(:current_user, current_user)
+                  |> assign(:sidebar_collapsed, false)
+                  |> assign(:mobile_sidebar_open, false)
+                  |> assign(:notifications, all_notifications_user)
+                  |> assign(:show_notifications, false)
+                  |> assign(:show_all_notifications, false)
+                  |> assign(:show_profile, false)
+
+                }
+              _ ->
+                {:ok, socket
+                  |> put_flash(:error, "Kamu tidak diizinkan untuk mwngakses ticket ini.")
+                  |> redirect(to: ~p"/users/log-in")
+                }
+            end
+          end
+
+    end
+
+    @impl true
+  def handle_event("notification-button", _, socket) do
+    {:noreply,
+      socket
+        |> assign(show_notifications: true)}
+  end
+
+  @impl true
+  def handle_event("close-notifications", _, socket) do
+    {:noreply,
+      socket
+        |> assign(show_notifications: false)
+    }
+  end
+
+  @impl true
+  def handle_event("read-notification", %{"id" => id, "ticket-id" => ticket_id}, socket) do
+    Helpdesk.read_notification(id)
+    {:noreply,
+      socket
+        |> push_navigate(to: ~p"/tickets/#{ticket_id}")
+    }
+  end
+
+  @impl true
+  def handle_event("all-notifications", _, socket) do
+    user_id = socket.assigns.current_user.id
+    notifications = Helpdesk.get_all_notification_by_user(user_id)
+
+    if socket.assigns.show_all_notifications do
+      {:noreply,
+        socket
+          |> assign(:notifications, notifications)
+          |> assign(:show_all_notifications, false)}
+    else
+      {:noreply,
+        socket
+          |> assign(:notifications, notifications)
+          |> assign(:show_all_notifications, true)}
+    end
+  end
+
+  @impl true
+  def handle_event("modal_delete_notification", %{"id" => id}, socket) do
+    {:noreply, socket
+    |> assign(:show_modal_delete, true)
+    |> assign(:delete_notification_id, id)}
+  end
+
+  @impl true
+  def handle_event("cancel", _,socket) do
+    {:noreply,
+      socket
+        |> assign(:show_modal_delete, false)
+        |> assign(:delete_notification_id, nil)}
+  end
+
+  @impl true
+  def handle_event("delete_notification", _, socket) do
+    notification_id = String.to_integer(socket.assigns.delete_notification_id)
+    case Helpdesk.delete_notification(notification_id) do
+      {:ok, _notification} ->
+      {:noreply,
+       socket
+       |> update(:notifications, fn notifications ->
+         Enum.reject(notifications, fn notification ->
+           notification.id == notification_id
+         end)
+       end)
+       |> assign(:show_modal_delete, false)
+       |> assign(:delete_notification_id, nil)
+       |> put_flash(:info, "Delete notification successfully.")}
+
+    {:error, _changeset} ->
+      {:noreply,
+       put_flash(socket, :error, "Gagal menghapus notifikasi")}
+    end
+  end
+
+  @impl true
+  def handle_event("open-profile", _, socket) do
+    {:noreply, update(socket, :show_profile, &(!&1))}
+  end
+
+  @impl true
+  def handle_params(_params, uri, socket) do
+    {:noreply,
+      socket
+        |> assign(:current_path, URI.parse(uri).path)}
+  end
+
+  @impl true
+  def render(assigns) do
+    ~H"""
+      <div class={[
+        "min-h-screen bg-blue-50/50 text-gray-900 dark:bg-gray-900 dark:text-white font-poppins"
+      ]}>
+        <Layouts.sidebar
+          current_user={@current_user}
+          current_path={@current_path}
+          sidebar_collapsed={@sidebar_collapsed}
+          mobile_sidebar_open={@mobile_sidebar_open}
+        />
+
+        <div class={[
+          "flex min-h-screen min-w-0 flex-1 flex-col",
+          "transition-[margin] duration-300 ease-in-out",
+          @sidebar_collapsed && "lg:ml-16",
+          !@sidebar_collapsed && "lg:ml-60"
+        ]}>
+
+          <Layouts.navbar
+            title="Profile Pengguna"
+            description="Kelola informasi dan identitas akun Anda"
+            current_user={@current_user}
+            notifications={@notifications}
+            show_notifications={@show_notifications}
+            show_all_notifications={@show_all_notifications}
+            sidebar_collapsed={@sidebar_collapsed}
+            mobile_sidebar_open={@mobile_sidebar_open}
+            show_profile={@show_profile}
+          />
+
+          <main class="flex-1 min-w-0 w-full overflow-x-hidden mb-4">
+            <div class="w-full min-w-0 space-y-5 px-4 mt-3">
+
+              <% current_user = @current_user %>
+
+              <div class="flex items-center justify-between">
+                <div>
+                  <h1 class="text-lg font-semibold text-gray-900 dark:text-gray-100">
+                    Profil Pengguna
+                  </h1>
+                  <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                    Kelola informasi dan identitas akun Anda
+                  </p>
+                </div>
+              </div>
+
+              <div class="relative overflow-hidden rounded-xl border border-gray-200
+                bg-white p-5 dark:border-gray-800 dark:bg-gray-950">
+
+                <div class="flex flex-col gap-5 sm:flex-row sm:items-center">
+
+                  <div class="relative shrink-0">
+                    <div class="flex h-24 w-24 items-center justify-center overflow-hidden
+                      rounded-full border-4 border-blue-50 bg-blue-100
+                      dark:border-blue-950 dark:bg-blue-900">
+
+                      <span class="text-3xl font-semibold text-blue-700 dark:text-blue-300">
+                        <%= HelperTask.initials_name(current_user.name) %>
+                      </span>
+                    </div>
+                  </div>
+
+
+                  <div class="min-w-0 flex-1">
+                    <h2 class="text-xl font-semibold text-gray-900 dark:text-gray-100">
+                      {current_user.name}
+                    </h2>
+
+                    <div class="mt-2">
+                      <span class="inline-flex items-center gap-1.5 rounded-md
+                        bg-blue-50 px-2.5 py-1 text-xs font-medium text-blue-700
+                        dark:bg-blue-950 dark:text-blue-300">
+                        <.icon name="hero-check-circle-solid" class="size-3.5"/>
+                        <%= case @current_user.role do %>
+                          <% "admin" -> %> Admin
+                          <% "user" -> %> User
+                          <% "technician" -> %> Teknisi
+                          <% _ -> %> Tidak Diketahui
+                        <% end %>
+                      </span>
+                    </div>
+
+                    <div class="mt-3 flex flex-col gap-2 text-xs text-gray-500
+                      dark:text-gray-400 sm:flex-row sm:flex-wrap sm:items-center">
+
+                      <div class="flex items-center gap-2">
+                        <.icon name="hero-envelope" class="size-4 text-gray-400"/>
+                        <span class="break-all">{current_user.email}</span>
+                      </div>
+
+                      <span class="hidden text-gray-300 sm:block">|</span>
+
+                      <div class="flex items-center gap-2">
+                        <.icon name="hero-identification" class="size-4 text-gray-400"/>
+                        <span>{Map.get(current_user, :nim) || "Belum diisi"}</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="shrink-0">
+                    <button
+                      type="button"
+                      phx-click="show_modal_edit_profile"
+                      class="inline-flex w-full items-center justify-center gap-2
+                        rounded-lg border border-blue-600 px-4 py-2 text-xs
+                        font-medium text-blue-600 transition hover:bg-blue-50
+                        dark:hover:bg-blue-950 sm:w-auto">
+
+                      <.icon name="hero-pencil" class="size-4"/>
+                      Edit Profil
+                    </button>
+                  </div>
+
+                </div>
+              </div>
+
+              <div class="overflow-hidden rounded-xl border border-gray-200
+                bg-white dark:border-gray-800 dark:bg-gray-950">
+
+                <div class="flex items-center gap-2.5 border-b border-gray-100
+                  px-4 py-3 dark:border-gray-800">
+
+                  <div class="flex size-8 items-center justify-center rounded-lg
+                    bg-blue-50 text-blue-600 dark:bg-blue-950 dark:text-blue-400">
+                    <.icon name="hero-user" class="size-4"/>
+                  </div>
+
+                  <div>
+                    <h3 class="text-sm font-semibold text-gray-900 dark:text-gray-100">
+                      Informasi Akun
+                    </h3>
+                    <p class="text-[11px] text-gray-500 dark:text-gray-400">
+                      Informasi dasar akun pengguna
+                    </p>
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-1 gap-x-8 gap-y-4 p-4 sm:grid-cols-2">
+
+                  <div>
+                    <p class="text-xs text-gray-500 dark:text-gray-400">
+                      Nama Lengkap
+                    </p>
+                    <p class="mt-1 text-sm font-medium text-gray-800 dark:text-gray-200">
+                      {current_user.name}
+                    </p>
+                  </div>
+
+                  <div>
+                    <p class="text-xs text-gray-500 dark:text-gray-400">
+                      Email
+                    </p>
+                    <p class="mt-1 break-all text-sm font-medium text-gray-800
+                      dark:text-gray-200">
+                      {current_user.email}
+                    </p>
+                  </div>
+
+                  <div>
+                    <p class="text-xs text-gray-500 dark:text-gray-400">
+                      NIM
+                    </p>
+                    <p class="mt-1 text-sm font-medium text-gray-800 dark:text-gray-200">
+                      {Map.get(current_user, :nim) || "Belum diisi"}
+                    </p>
+                  </div>
+
+                  <div>
+                    <p class="text-xs text-gray-500 dark:text-gray-400">
+                      Role Pengguna
+                    </p>
+                    <p class="mt-1 text-sm font-medium capitalize text-gray-800
+                      dark:text-gray-200">
+                      <%= case @current_user.role do %>
+                        <% "admin" -> %> Admin
+                        <% "user" -> %> User
+                        <% "technician" -> %> Teknisi
+                        <% _ -> %> Tidak Diketahui
+                      <% end %>
+                    </p>
+                  </div>
+
+                  <div>
+                    <p class="text-xs text-gray-500 dark:text-gray-400">
+                      Status Akun
+                    </p>
+                    <div class="mt-1">
+                      <span class="inline-flex items-center gap-1.5 rounded-full
+                        bg-green-50 px-2 py-1 text-[11px] font-medium text-green-700
+                        dark:bg-green-950 dark:text-green-400">
+                        <span class="size-1.5 rounded-full bg-green-500"></span>
+                        Aktif
+                      </span>
+                    </div>
+                  </div>
+
+                  <div>
+                    <p class="text-xs text-gray-500 dark:text-gray-400">
+                      Tanggal Bergabung
+                    </p>
+                    <p class="mt-1 text-sm font-medium text-gray-800 dark:text-gray-200">
+                      {if Map.get(current_user, :inserted_at),
+                        do: Calendar.strftime(current_user.inserted_at, "%d %B %Y"),
+                        else: "—"}
+                    </p>
+                  </div>
+
+                </div>
+              </div>
+
+              <div class="overflow-hidden rounded-xl border border-gray-200
+                bg-white dark:border-gray-800 dark:bg-gray-950">
+
+                <div class="flex items-center gap-2.5 border-b border-gray-100
+                  px-4 py-3 dark:border-gray-800">
+
+                  <div class="flex size-8 items-center justify-center rounded-lg
+                    bg-blue-50 text-blue-600 dark:bg-blue-950 dark:text-blue-400">
+                    <.icon name="hero-information-circle" class="size-4"/>
+                  </div>
+
+                  <div>
+                    <h3 class="text-sm font-semibold text-gray-900 dark:text-gray-100">
+                      Informasi Tambahan
+                    </h3>
+                    <p class="text-[11px] text-gray-500 dark:text-gray-400">
+                      Informasi akademik dan kontak pengguna
+                    </p>
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-1 gap-x-8 gap-y-4 p-4 sm:grid-cols-2">
+
+                  <div>
+                    <p class="text-xs text-gray-500 dark:text-gray-400">
+                      Program Studi
+                    </p>
+                    <p class="mt-1 text-sm font-medium text-gray-800 dark:text-gray-200">
+                      {Map.get(current_user, :program_studi) || "Belum diisi"}
+                    </p>
+                  </div>
+
+                  <div>
+                    <p class="text-xs text-gray-500 dark:text-gray-400">
+                      Fakultas
+                    </p>
+                    <p class="mt-1 text-sm font-medium text-gray-800 dark:text-gray-200">
+                      {Map.get(current_user, :fakultas) || "Belum diisi"}
+                    </p>
+                  </div>
+
+                  <div>
+                    <p class="text-xs text-gray-500 dark:text-gray-400">
+                      Nomor HP
+                    </p>
+                    <p class="mt-1 text-sm font-medium text-gray-800 dark:text-gray-200">
+                      {Map.get(current_user, :phone) || "Belum diisi"}
+                    </p>
+                  </div>
+
+                </div>
+              </div>
+            </div>
+          </main>
+        </div>
+      </div>
+
+    """
+  end
+end

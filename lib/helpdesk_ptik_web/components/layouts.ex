@@ -272,6 +272,39 @@ defmodule HelpdeskPtikWeb.Layouts do
               />
               <span :if={!@sidebar_collapsed}>Tickets</span>
             </.link>
+            <.link
+              href={~p"/archive"}
+              title={if @sidebar_collapsed, do: "Archieve Tickets", else: nil}
+              class={["group flex items-center gap-3 rounded-lg px-3 py-2.5
+                    text-sm font-medium transition",
+                    Style.active_path(@current_path, "/archive")]}
+            >
+              <.icon
+                name="hero-archive-box-solid"
+                class="size-5  group-hover:text-blue-600 dark:group-hover:text-blue-400 shrink-0"
+              />
+              <span :if={!@sidebar_collapsed}>Archive Ticket</span>
+            </.link>
+
+            <p class="px-3 mt-4 mb-2 text-[11px] font-semibold uppercase tracking-wider text-gray-400">
+              Pengaturan Akun
+            </p>
+
+            <.link
+              href={~p"/profile"}
+              title={if @sidebar_collapsed, do: "Profil Pengguna", else: nil}
+              class={["group flex items-center gap-3 rounded-lg px-3 py-2.5
+                    text-sm font-medium transition",
+                    Style.active_path(@current_path, "/profile")]}
+          >
+            <iconify-icon
+              icon="bxs:user-account"
+              width="25"
+              height="25"
+              class="group-hover:text-blue-600 dark:group-hover:text-blue-400 shrink-0"
+            ></iconify-icon>
+              <span :if={!@sidebar_collapsed}>Profil Pengguna</span>
+          </.link>
 
           <% else %>
 
@@ -315,6 +348,28 @@ defmodule HelpdeskPtikWeb.Layouts do
               />
               <span :if={!@sidebar_collapsed}>Archive Ticket</span>
           </.link>
+
+          <p class="px-3 mt-4 mb-2 text-[11px] font-semibold uppercase tracking-wider text-gray-400">
+              Pengaturan Akun
+          </p>
+
+          <.link
+              href={~p"/technician/profile"}
+              title={if @sidebar_collapsed, do: "Profil Pengguna", else: nil}
+              class={["group flex items-center gap-3 rounded-lg px-3 py-2.5
+                    text-sm font-medium transition",
+                    Style.active_path(@current_path, "/technician/profile")]}
+          >
+            <iconify-icon
+              icon="bxs:user-account"
+              width="25"
+              height="25"
+              class="text-gray-400 group-hover:text-blue-600 dark:group-hover:text-blue-400 shrink-0"
+            ></iconify-icon>
+              <span :if={!@sidebar_collapsed}>Profil Pengguna</span>
+          </.link>
+
+
         <% end %>
         </div>
       </nav>
@@ -347,23 +402,39 @@ defmodule HelpdeskPtikWeb.Layouts do
           class="flex items-center gap-3 rounded-lg p-3
                 bg-gray-50 dark:bg-gray-900">
           <div
-            class="flex size-9 shrink-0 items-center justify-center
-                  rounded-full bg-blue-100 text-blue-600
-                  dark:bg-blue-900/50 dark:text-blue-400"
+            class="flex size-9 sm:size-10 shrink-0 items-center justify-center
+              rounded-full bg-blue-100 text-blue-600
+              dark:bg-blue-900/50 dark:text-blue-400"
           >
-            <.icon name="hero-user" class="size-5" />
+            <span class="text-sm sm:text-base font-bold">
+              <%= HelperTask.initials_name(@current_user.name) %>
+            </span>
           </div>
 
-          <div class="min-w-0 flex-1">
-            <p class="truncate text-sm font-semibold text-gray-900 dark:text-white">
-             <%= String.capitalize(@current_user.name) %>
+          <div class="hidden min-w-0 flex-1 sm:block
+            max-w-28 md:max-w-40 lg:max-w-48
+            xl:max-w-60 2xl:max-w-72">
+
+            <p
+              title={@current_user.name}
+              class="truncate text-xs sm:text-sm font-semibold
+                text-gray-900 dark:text-white"
+            >
+              <%= @current_user.name %>
             </p>
 
-            <p class="truncate text-xs text-gray-500 dark:text-gray-400">
-              <%= String.capitalize(@current_user.role) %>
+            <p class="truncate text-[10px] sm:text-[11px]
+              text-gray-500 dark:text-gray-400"
+            >
+              <%= case @current_user.role do %>
+                <% "admin" -> %> Admin
+                <% "user" -> %> User
+                <% "technician" -> %> Teknisi
+                <% _ -> %> Tidak Diketahui
+              <% end %>
             </p>
+
           </div>
-
           <.link
             href={~p"/users/log-out"}
             method="delete"
@@ -566,53 +637,52 @@ defmodule HelpdeskPtikWeb.Layouts do
   end
 
 
+
   def navbar(assigns) do
     ~H"""
     <header
       class={[
-        "sticky top-0 z-30 flex h-16 shrink-0 items-center justify-between",
-        "border-b border-gray-200 bg-white px-4 sm:px-6",
+        "sticky top-0 z-30 flex h-16 w-full min-w-0 items-center justify-between",
+        "gap-2 border-b border-gray-200 bg-white px-3 sm:px-5 lg:px-7",
         "dark:border-gray-800 dark:bg-gray-950",
-        "min-w-0 transition-[margin] duration-300 ease-in-out"
+        "transition-[margin] duration-300 ease-in-out"
       ]}
     >
-      <div class="flex min-w-0 items-center gap-3">
+      <div class="flex min-w-0 flex-1 items-center gap-3">
 
         <button
           type="button"
           phx-click="toggle-mobile-sidebar"
           aria-label="Open sidebar"
           class="flex lg:hidden size-10 shrink-0 items-center justify-center
-                rounded-xl text-gray-600
-                hover:bg-gray-100 hover:text-blue-600
-                dark:text-gray-300 dark:hover:bg-gray-800
-                transition"
+                rounded-xl text-gray-600 hover:bg-gray-100 hover:text-blue-600
+                dark:text-gray-300 dark:hover:bg-gray-800 transition"
         >
           <.icon name="hero-bars-3" class="size-6" />
         </button>
 
         <div class="min-w-0">
-          <h2 class="truncate text-base sm:text-lg font-semibold text-gray-900 dark:text-white">
+          <h2 class="truncate text-base sm:text-lg font-semibold
+                    text-gray-900 dark:text-white">
             {@title}
           </h2>
 
-          <p class="hidden sm:block truncate text-xs text-gray-500 dark:text-gray-400">
-            Manage your helpdesk tickets
+          <p class="hidden sm:block truncate text-xs
+                    text-gray-500 dark:text-gray-400">
+            {@description}
           </p>
         </div>
       </div>
 
       <div class="flex shrink-0 items-center gap-2 sm:gap-3">
-
         <button
           type="button"
           phx-click="notification-button"
           aria-label="Notifications"
-          class="relative flex size-9 items-center justify-center
-                rounded-lg text-gray-500
-                hover:bg-gray-100 hover:text-gray-700
-                dark:text-gray-400 dark:hover:bg-gray-900 dark:hover:text-white
-                transition"
+          class="relative flex size-9 shrink-0 items-center justify-center
+                rounded-lg text-gray-500 hover:bg-gray-100
+                hover:text-gray-700 dark:text-gray-400
+                dark:hover:bg-gray-900 dark:hover:text-white transition"
         >
           <.icon name="hero-bell" class="size-5" />
 
@@ -622,27 +692,128 @@ defmodule HelpdeskPtikWeb.Layouts do
           <% end %>
         </button>
 
-        <div class="h-6 w-px bg-gray-200 dark:bg-gray-800"></div>
-
-        <div class="flex items-center gap-2">
-          <div
-            class="flex size-8 shrink-0 items-center justify-center rounded-full
-                  bg-blue-100 text-blue-600
-                  dark:bg-blue-900/50 dark:text-blue-400"
-          >
-            <.icon name="hero-user" class="size-4" />
-          </div>
-
-          <div class="hidden sm:block max-w-32">
-            <p class="truncate text-sm font-medium text-gray-900 dark:text-white">
-              {String.capitalize(@current_user.name)}
-            </p>
-
-            <p class="truncate text-[11px] text-gray-500 dark:text-gray-400">
-              {String.capitalize(@current_user.role)}
-            </p>
-          </div>
+        <div class="hidden sm:block h-6 w-px shrink-0
+          bg-gray-200 dark:bg-gray-800">
         </div>
+
+        <div class="relative min-w-0">
+          <button
+            type="button"
+            phx-click="open-profile"
+            aria-label="Buka menu profil"
+            class="group flex w-full min-w-0 shrink items-center justify-start gap-2
+                  rounded-lg text-left transition-colors"
+          >
+            <div class="flex size-9 sm:size-10 shrink-0 items-center justify-center
+              rounded-full bg-blue-100 text-blue-600
+              ring-1 ring-blue-200/50 transition-colors
+              group-hover:bg-blue-200
+              dark:bg-blue-900/50 dark:text-blue-400
+              dark:ring-blue-800 dark:group-hover:bg-blue-900">
+              <span class="text-sm sm:text-base font-bold">
+                <%= HelperTask.initials_name(@current_user.name) %>
+              </span>
+            </div>
+
+            <div class="hidden min-w-0 flex-1 sm:flex sm:flex-col
+              sm:items-start sm:justify-center
+              max-w-28 md:max-w-40 lg:max-w-48
+              xl:max-w-60 2xl:max-w-72 text-left">
+
+              <p
+                title={@current_user.name}
+                class="w-full truncate text-left text-xs sm:text-sm font-semibold
+                      text-gray-900 dark:text-white"
+              >
+                <%= @current_user.name %>
+              </p>
+
+              <p class="w-full truncate text-left text-[10px] sm:text-[11px]
+                        text-gray-500 dark:text-gray-400">
+                <%= case @current_user.role do %>
+                  <% "admin" -> %> Admin
+                  <% "user" -> %> User
+                  <% "technician" -> %> Teknisi
+                  <% _ -> %> Tidak diketahui
+                <% end %>
+              </p>
+            </div>
+          </button>
+
+          <div class={["right-0 top-full mt-2 z-50 w-72 overflow-hidden
+            rounded-xl border border-gray-200 bg-white shadow-xl shadow-gray-900/5
+            dark:border-gray-800 dark:bg-gray-950", @show_profile && "absolute",
+              !@show_profile && "hidden"]}>
+
+            <div class="flex items-center gap-3 px-4 py-3">
+              <div class="flex size-10 shrink-0 items-center justify-center
+                rounded-full bg-blue-100 text-sm font-bold text-blue-600
+                dark:bg-blue-950 dark:text-blue-400">
+                <%= HelperTask.initials_name(@current_user.name) %>
+              </div>
+
+              <div class="flex min-w-0 flex-col">
+                <span class="truncate text-sm font-semibold text-gray-900 dark:text-gray-100">
+                  <%= @current_user.name %>
+                </span>
+                <span class="truncate text-xs text-gray-500 dark:text-gray-400">
+                  <%= @current_user.email %>
+                </span>
+                <span class="mt-1 w-fit rounded-md bg-blue-50 px-1.5 py-0.5
+                            text-[10px] font-medium text-blue-600
+                            dark:bg-blue-950 dark:text-blue-400">
+                  <%= String.capitalize(@current_user.role || "User") %>
+                </span>
+              </div>
+            </div>
+
+            <div class="border-t border-gray-100 dark:border-gray-800"></div>
+
+            <div class="p-2">
+              <% profile_path =
+              case @current_user && @current_user.role do
+                "admin" -> ~p"/admin/profile"
+                "technician" -> ~p"/technician/profile"
+                _ -> ~p"/profile"
+              end %>
+              <.link
+                href={profile_path}
+                method="get"
+                class="group flex w-full items-center gap-3 rounded-lg px-3 py-1
+                      text-xs font-medium text-gray-600 transition-colors
+                      hover:bg-blue-50 hover:text-blue-600
+                      dark:text-gray-300 dark:hover:bg-blue-950/30 dark:hover:text-blue-400"
+              >
+                <.icon name="hero-user"
+                  class="size-4 text-gray-400 transition-colors
+                        group-hover:text-blue-500"
+                />
+                <span>Profil</span>
+              </.link>
+            </div>
+
+            <div class="p-2">
+              <.link
+                href={~p"/users/log-out"}
+                method="delete"
+                class="group flex w-full items-center gap-3 rounded-lg px-3 py-1
+                      text-xs font-medium text-gray-600 transition-colors
+                      hover:bg-red-50 hover:text-red-600
+                      dark:text-gray-300 dark:hover:bg-red-950/30 dark:hover:text-red-400"
+              >
+                <.icon
+                  name="hero-arrow-right-start-on-rectangle"
+                  class="size-4 text-gray-400 transition-colors
+                        group-hover:text-red-500"
+                />
+                <span>Keluar dari Akun</span>
+              </.link>
+            </div>
+
+          </div>
+
+        </div>
+
       </div>
     </header>
 
@@ -654,127 +825,187 @@ defmodule HelpdeskPtikWeb.Layouts do
     """
   end
 
+
   def notifications(assigns) do
     ~H"""
-    <%= if @show_notifications do %>
-    <div class="fixed right-4 top-12 z-50 w-75  overflow-y-auto h-100
-            rounded-xl border border-gray-200 bg-white shadow-xl
-            dark:border-gray-700 dark:bg-gray-900
-            dark:before:border-b-gray-900"
-    >
-
-      <div class="overflow-hidden rounded-xl">
-
-        <!-- Header -->
+      <%= if @show_notifications do %>
         <div
-          class="flex items-center justify-between border-b border-gray-200
-                px-4 py-3 dark:border-gray-700 shrink-0">
-          <div class="flex items-center text-sm text-gray-900 dark:text-white gap-2 shrink-0">
-            <.icon name="hero-bell" class="text-md" />
-            <div class="flex flex-col items-start gap-2">
-              <p class="font-semibold text-md">
-                Notifications
-              </p>
-              <p class="text-xs text-gray-500 dark:text-gray-400">
-                You have {Enum.count(@notifications, fn n -> is_nil(n.read_at) end)} unread notifications!
-              </p>
+          class="fixed inset-x-2 top-16 z-50 mx-auto w-auto max-w-95
+            sm:inset-x-auto sm:right-4 sm:top-14 sm:mx-0 sm:w-90
+            max-h-[calc(100dvh-5rem)]
+            flex flex-col overflow-hidden
+            rounded-xl border border-gray-200 bg-white shadow-xl
+            dark:border-gray-700 dark:bg-gray-900"
+        >
+
+
+          <div class="flex shrink-0 items-center justify-between gap-3
+            border-b border-gray-200 px-4 py-3
+            dark:border-gray-700">
+
+            <div class="flex min-w-0 items-center gap-2.5">
+              <div class="flex size-9 shrink-0 items-center justify-center
+                rounded-lg bg-blue-50 text-blue-600
+                dark:bg-blue-950 dark:text-blue-400">
+                <.icon name="hero-bell" class="size-5"/>
+              </div>
+
+              <div class="min-w-0">
+                <p class="text-sm font-semibold text-gray-900 dark:text-white">
+                  Notifikasi
+                </p>
+
+                <p class="text-[11px] text-gray-500 dark:text-gray-400">
+                  Kamu punya
+                  {Enum.count(@notifications, fn n -> is_nil(n.read_at) end)}
+                  notifikasi belum dibaca!
+                </p>
+              </div>
             </div>
-          </div>
-
-          <button
-            type="button"
-            phx-click="close-notifications"
-            class="text-gray-400 hover:text-gray-600 px-2 hover:cursor-pointer
-                  dark:hover:text-gray-200 hover:rounded-md hover:bg-blue-100 p-1 "
-          >
-            ✕
-          </button>
-        </div>
-
-        <%
-          display_notifications =
-            if @show_all_notifications do
-              @notifications
-            else
-              Enum.take(@notifications, 3)
-            end
-          %>
-
-        <%= for notification <- display_notifications do %>
-          <div
-          class="group grid grid-cols-[48px_minmax(0,1fr)_38px] items-center gap-3
-           min-h-20 border-b border-gray-200 p-4
-           dark:border-gray-950 dark:text-white
-           transition hover:bg-blue-50 dark:hover:bg-gray-800 overflow-x-auto">
-
-            <div class={["flex size-10 shrink-0 items-center justify-center
-             rounded-full border shadow-sm", Style.notification_bg_color(notification.type)]}>
-              <.icon name={Style.icon_notification(notification.type)} class="text-sm" />
-            </div>
-
-            <!-- content -->
 
             <button
-            type="button"
-            phx-click="read-notification"
-            phx-value-id={notification.id}
-            phx-value-ticket-id={notification.ticket_id}
-            class="min-w-0 w-full flex flex-col items-start">
-              <p class="truncate text-sm font-semibold">
-                <%= notification.type %>
-              </p>
-
-              <p class="text-left text-xs text-gray-500 dark:text-gray-400">
-                <%= notification.message %>
-              </p>
+              type="button"
+              phx-click="close-notifications"
+              aria-label="Close notifications"
+              class="flex size-8 shrink-0 items-center justify-center
+                rounded-lg text-gray-400 transition
+                hover:bg-gray-100 hover:text-gray-700
+                dark:hover:bg-gray-800 dark:hover:text-gray-200">
+              <.icon name="hero-x-mark" class="size-5"/>
             </button>
+          </div>
 
-            <div class="flex flex-col items-center justify-center gap-2">
-              <span class="whitespace-nowrap text-xs font-semibold">
-                <%= Calendar.strftime(notification.inserted_at, "%H:%M") %>
-              </span>
+          <div class="min-h-0 flex-1 overflow-y-auto overscroll-contain">
 
-              <%= if is_nil(notification.read_at) do %>
-              <span class="relative flex size-3">
-                <span
-                  class="absolute inline-flex size-full animate-ping
-                        rounded-full bg-sky-400 opacity-75"
-                ></span>
+            <% display_notifications =
+                if @show_all_notifications do
+                  @notifications
+                else
+                  Enum.take(@notifications, 3)
+                end
+            %>
 
-                <span
-                  class="relative inline-flex size-3 rounded-full bg-sky-500"
-                ></span>
-              </span>
+            <%= if Enum.empty?(@notifications) do %>
+
+              <div class="flex flex-col items-center justify-center px-5 py-10">
+                <div class="flex size-12 items-center justify-center
+                  rounded-full bg-gray-100 text-gray-400
+                  dark:bg-gray-800">
+                  <.icon name="hero-bell-slash" class="size-6"/>
+                </div>
+
+                <p class="mt-3 text-sm font-medium text-gray-700
+                  dark:text-gray-200">
+                  Belum ada notifikasi
+                </p>
+
+                <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                  Notifikasi terbaru akan muncul di sini.
+                </p>
+              </div>
+
+            <% else %>
+
+              <%= for notification <- display_notifications do %>
+
+                <div
+                  class="group grid grid-cols-[36px_minmax(0,1fr)_auto]
+                    items-start gap-3 border-b border-gray-100
+                    px-3 py-3 transition hover:bg-blue-50/70
+                    dark:border-gray-800 dark:hover:bg-gray-800/70"
+                >
+
+                  <div class={[
+                    "mt-0.5 flex size-9 shrink-0 items-center justify-center
+                    rounded-full border shadow-sm",
+                    Style.notification_bg_color(notification.type)
+                  ]}>
+                    <.icon
+                      name={Style.icon_notification(notification.type)}
+                      class="size-4"
+                    />
+                  </div>
+
+                  <button
+                    type="button"
+                    phx-click="read-notification"
+                    phx-value-id={notification.id}
+                    phx-value-ticket-id={notification.ticket_id}
+                    class="min-w-0 w-full text-left"
+                  >
+                    <div class="flex min-w-0 items-center gap-2">
+                      <p class="min-w-0 truncate text-xs font-semibold
+                        text-gray-900 dark:text-gray-100">
+                        {notification.type}
+                      </p>
+
+                      <%= if is_nil(notification.read_at) do %>
+                        <span class="size-1.5 shrink-0 rounded-full bg-blue-500"></span>
+                      <% end %>
+                    </div>
+
+                    <p class="mt-1 line-clamp-3 wrap-break-word text-xs
+                      leading-relaxed text-gray-500 dark:text-gray-400">
+                      {notification.message}
+                    </p>
+
+                    <p class="mt-1.5 text-[10px] text-gray-400">
+                      <% {tanggal, jam} = HelperTask.convert_utc_datetime(notification.inserted_at) %>
+                      <span><%= tanggal %>, <%= jam %> WIB</span>
+                    </p>
+                  </button>
+
+                  <button
+                    type="button"
+                    phx-click="modal_delete_notification"
+                    phx-value-id={notification.id}
+                    aria-label="Delete notification"
+                    class="flex size-7 shrink-0 items-center justify-center
+                      rounded-md text-gray-400 transition
+                      hover:bg-red-50 hover:text-red-500
+                      dark:hover:bg-red-950
+                      sm:invisible sm:opacity-0
+                      sm:group-hover:visible sm:group-hover:opacity-100"
+                  >
+                    <.icon name="hero-trash" class="size-4"/>
+                  </button>
+
+                </div>
+
               <% end %>
 
-               <!-- button delete -->
+            <% end %>
+
+          </div>
+
+          <%= if Enum.any?(@notifications) do %>
+            <div class="flex shrink-0 justify-center border-t
+              border-gray-200 bg-white px-3 py-3
+              dark:border-gray-700 dark:bg-gray-900">
+
               <button
-              type="button"
-              phx-click="modal_delete_notification"
-              phx-value-id={notification.id}
-              class="invisible opacity-0 group-hover:opacity-100 group-hover:visible
-              hover:text-red-500">
-                <.icon name="hero-trash" class="size-4" />
+                type="button"
+                phx-click="all-notifications"
+                class="inline-flex items-center gap-1.5 rounded-md
+                  px-3 py-1.5 text-xs font-medium text-blue-600
+                  transition hover:bg-blue-50 hover:text-blue-700
+                  dark:text-blue-400 dark:hover:bg-blue-950"
+              >
+                <%= if @show_all_notifications do %>
+                  <.icon name="hero-chevron-double-up" class="size-3.5"/>
+                  Show less
+                <% else %>
+                  <.icon name="hero-chevron-double-down" class="size-3.5"/>
+                  View all notifications
+                <% end %>
               </button>
             </div>
-          </div>
-        <% end %>
-
-        <div class="w-full flex justify-center p-3">
-          <%= if (@show_all_notifications) do %>
-            <button type="button" phx-click="all-notifications" class="underline text-xs hover:text-blue-500 hover:cursor-pointer">
-            <.icon name="hero-chevron-double-up" />
-            Show less</button>
-          <% else %>
-            <button type="button" phx-click="all-notifications" class="underline text-xs hover:text-blue-500 hover:cursor-pointer">
-            <.icon name="hero-chevron-double-down" />
-            View all notifications</button>
           <% end %>
+
         </div>
-      </div>
-    </div>
-    <% end %>
-    """
+      <% end %>
+      """
+
   end
 
   def modal_delete(assigns) do
@@ -789,8 +1020,8 @@ defmodule HelpdeskPtikWeb.Layouts do
                 <.icon name="hero-trash" class="text-red-500 size-13" />
               </div>
 
-              <p class="font-bold text-lg">Delete Alert!</p>
-              <p class="text-sm text-center">Are you sure you want to delete this notification?, This action cannot be undone.</p>
+              <p class="font-bold text-lg">Peringatan Hapus!</p>
+              <p class="text-sm text-center">Apakah Anda yakin ingin menghapus notifikasi ini? Tindakan ini tidak dapat dibatalkan.</p>
               <div class="w-full gap-2 flex justify-center">
                 <button type="button" phx-click="cancel" class="flex-1 bg-gray-100 rounded-sm shadow-md p-2 hover:bg-gray-200">Cancel</button>
                 <button type="button" phx-click="delete_notification" class="flex-1 bg-red-400 rounded-sm shadow-md p-2 hover:bg-red-500">Yes</button>
@@ -998,6 +1229,8 @@ defmodule HelpdeskPtikWeb.Layouts do
                     ><%= @edit_ticket_data.description %></textarea>
             </div>
 
+            <input type="text" value={@edit_ticket_data.id} name="ticket_id" class="hidden">
+
             <div class="flex items-center justify-end gap-2 mt-2">
               <button type="button" phx-click="close-modal-edit-ticket" class="text-sm bg-gray-200 text-gray-900 rounded-md shadow-sm px-5 py-2
               border border-gray-400 hover:bg-gray-300 transition">
@@ -1017,95 +1250,149 @@ defmodule HelpdeskPtikWeb.Layouts do
 
   def modal_archive_ticket(assigns) do
     ~H"""
-      <%= if(@show_modal_archive) do %>
-        <div class="fixed inset-0 z-50 flex items-center justify-center bg-gray-950/40 backdrop-blur-[2px] p-10">
-          <div
-            class="relative w-full max-w-sm rounded-lg bg-white p-6 shadow-2xl
-                  dark:bg-gray-900"
-          >
-            <div class="w-full flex justify-center">
-              <div class="w-fit bg-amber-200 rounded-full p-3 shadow border-3 border-gray-900 dark:border-white
-              dark:text-gray-900">
-                <.icon name="hero-archive-box-arrow-down" class="size-13"/>
-              </div>
-            </div>
-            <div class="flex w-full items-center mt-4">
-              <span class="font-semibold text-lg">
-                Are you sure want to archive #<%= @archive_ticket_data.ticket_number %> tickets?
-              </span>
-            </div>
-            <div>
-              <span class="dark:text-white text-xs">Archive test run are removed from your active view, button
-              can always be reviewed and all data is stored.</span>
-            </div>
-            <div class="flex items-center justify-end gap-2 mt-4">
-              <button type="button" phx-click="close-modal-archive" class="flex-1 text-sm bg-gray-200 text-gray-900 rounded-md shadow-sm px-5 py-2
-              border border-gray-400 hover:bg-gray-300 hover:cursor-pointer transition">
-                Cancel
-              </button>
-              <button type="button" phx-click="archive-ticket-submit" phx-value-id={@archive_ticket_data.id}
-                class="flex-1 gap-1 text-sm bg-blue-400 text-white rounded-md shadow-sm px-5 py-2
-                border border-sky-400 hover:bg-blue-500 hover:cursor-pointer transition">
-                Archive
-              </button>
-            </div>
-            <button
-                type="button"
-                phx-click="close-modal-archive"
-                class="absolute shrink-0 rounded-md p-1 top-6 right-5 hover:bg-gray-100
-                      dark:hover:bg-gray-800 hover:cursor-pointer"
-              >
-                <.icon name="hero-x-mark" class="size-6 text-2xl" />
-            </button>
+    <div
+      :if={@show_modal_archive && @archive_ticket_data}
+      class="fixed inset-0 z-50 flex items-center justify-center
+            bg-gray-950/40 backdrop-blur-[2px] p-4"
+    >
+      <div class="relative w-full max-w-sm rounded-xl bg-white p-6 shadow-2xl
+        dark:bg-gray-900">
+
+        <div class="flex justify-center">
+          <div class="rounded-full bg-amber-100 p-3 border border-amber-300
+                      dark:bg-amber-950 dark:border-amber-800">
+            <.icon name="hero-archive-box-arrow-down"
+              class="size-10 text-amber-600"/>
           </div>
         </div>
-      <% end %>
+
+        <div class="mt-4 text-center">
+          <h3 class="text-lg font-semibold text-gray-900 dark:text-white">
+            Arsipkan tiket?
+          </h3>
+
+          <p class="mt-2 text-sm text-gray-600 dark:text-gray-400">
+            Apakah kamu yakin ingin mengarsipkan tiket
+            <span class="font-semibold text-gray-900 dark:text-white">
+              #<%= @archive_ticket_data.ticket_number %>
+            </span>?
+          </p>
+
+          <p class="mt-2 text-xs leading-relaxed text-gray-500 dark:text-gray-400">
+            Tiket akan dipindahkan dari daftar aktivitas dan tidak lagi
+            ditampilkan pada daftar tiket aktif. Data tiket tetap tersimpan
+            dan dapat diakses melalui arsip.
+          </p>
+        </div>
+
+        <div class="mt-6 flex gap-2">
+          <button
+            type="button"
+            phx-click="close-modal-archive"
+            class="flex-1 rounded-lg border border-gray-300 bg-gray-100
+                  px-4 py-2 text-sm font-medium text-gray-700
+                  hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-200
+                  dark:border-gray-700"
+          >
+            Batal
+          </button>
+
+          <button
+            type="button"
+            phx-click="archive-ticket-submit"
+            phx-value-id={@archive_ticket_data.id}
+            class="flex-1 rounded-lg bg-blue-500 px-4 py-2 text-sm
+                  font-medium text-white hover:bg-blue-600"
+          >
+            Arsipkan
+          </button>
+        </div>
+
+        <button
+          type="button"
+          phx-click="close-modal-archive"
+          class="absolute right-4 top-4 rounded-md p-1
+                text-gray-400 hover:bg-gray-100 hover:text-gray-700
+                dark:hover:bg-gray-800"
+        >
+          <.icon name="hero-x-mark" class="size-5"/>
+        </button>
+      </div>
+    </div>
     """
   end
 
   def modal_restore_ticket(assigns) do
     ~H"""
       <%= if(@show_modal_restore) do %>
-        <div class="fixed inset-0 z-50 flex items-center justify-center bg-gray-950/40 backdrop-blur-[2px] p-10">
+        <div class="fixed inset-0 z-50 flex items-center justify-center
+            bg-gray-950/40 backdrop-blur-[2px] p-4">
           <div
             class="relative w-full max-w-sm rounded-lg bg-white p-6 shadow-2xl
                   dark:bg-gray-900"
           >
-            <div class="w-full flex justify-center">
-              <div class="w-fit bg-amber-200 rounded-full p-3 shadow border-3 border-gray-900 dark:border-white
-              dark:text-gray-900">
-                <.icon name="hero-arrow-path-rounded-square" class="size-13"/>
+            <div class="flex justify-center">
+              <div class="rounded-full bg-amber-100 p-3 border border-amber-300
+                          dark:bg-amber-950 dark:border-amber-800">
+                <.icon name="hero-archive-box-arrow-down"
+                  class="size-10 text-amber-600"/>
               </div>
             </div>
-            <div class="flex w-full items-center mt-4">
-              <span class="font-semibold text-lg">
-                Are you sure want to restore #<%= @ticket_data.ticket_number %> tickets?
-              </span>
+
+            <div class="mt-4 text-center">
+              <h3 class="text-lg font-semibold text-gray-900 dark:text-white">
+                Kembalikan tiket ke daftar aktif?
+              </h3>
+
+              <p class="mt-2 text-sm text-gray-600 dark:text-gray-400">
+                Apakah kamu yakin ingin mengarsipkan tiket
+                <span class="font-semibold text-gray-900 dark:text-white">
+                  #<%= @ticket_data.ticket_number %>
+                </span>?
+              </p>
+
+              <p class="mt-2 text-xs leading-relaxed text-gray-500 dark:text-gray-400">
+                Tiket akan dipindahkan dari daftar arsip dan kembali ditampilkan
+                pada daftar tiket aktif. Data tiket tetap tersimpan dan dapat
+                diakses melalui daftar tiket aktif.
+              </p>
             </div>
-            <div>
-              <span class="dark:text-white text-xs">The restored ticket will return to the ticket list, and you can archive it again.
-              </span>
-            </div>
-            <div class="flex items-center justify-end gap-2 mt-4">
-              <button type="button" phx-click="close-modal-archive" class="flex-1 text-sm bg-gray-200 text-gray-900 rounded-md shadow-sm px-5 py-2
-              border border-gray-400 hover:bg-gray-300 hover:cursor-pointer transition">
-                Cancel
+
+            <div class="mt-6 flex gap-2">
+              <button
+                type="button"
+                phx-click="close-modal-restore"
+                class="flex-1 rounded-lg border border-gray-300 bg-gray-100
+                      px-4 py-2 text-sm font-medium text-gray-700
+                      hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-200
+                      dark:border-gray-700"
+              >
+                Batal
               </button>
-              <button type="button" phx-click="restore-ticket-submit"
-                class="flex-1 gap-1 text-sm bg-blue-400 text-white rounded-md shadow-sm px-5 py-2
-                border border-sky-400 hover:bg-blue-500 hover:cursor-pointer transition">
-                Restore
+
+              <button
+                type="button"
+                phx-click="restore-ticket-submit"
+                phx-value-id={@ticket_data.id}
+                class="flex-1 rounded-lg bg-blue-500 px-4 py-2 text-sm
+                      font-medium text-white hover:bg-blue-600"
+              >
+                Kembalikan
               </button>
             </div>
+
             <button
                 type="button"
-                phx-click="close-modal-archive"
-                class="absolute shrink-0 rounded-md p-1 top-6 right-5 hover:bg-gray-100
-                      dark:hover:bg-gray-800 hover:cursor-pointer"
+                phx-click="close-modal-restore"
+                class="absolute right-4 top-4 rounded-md p-1
+                      text-gray-400 hover:bg-gray-100 hover:text-gray-700
+                      dark:hover:bg-gray-800"
               >
-                <.icon name="hero-x-mark" class="size-6 text-2xl" />
-            </button>
+                <.icon name="hero-x-mark" class="size-5"/>
+              </button>
           </div>
+
+
         </div>
       <% end %>
     """
@@ -2729,8 +3016,12 @@ def show_photo_attachment(assigns) do
 
                 <div class="flex-1 min-w-0 flex flex-col gap-3">
                   <div class="flex items-start gap-2 min-w-0">
-                    <.icon name="hero-clock"
-                      class="size-4 shrink-0 text-blue-500 mt-0.5"/>
+                    <iconify-icon
+                      icon="andrsrxn:clock"
+                      width="20"
+                      height="20"
+                      class="text-blue-500 mt-0.5"
+                    ></iconify-icon>
 
                     <span class="text-xs sm:text-sm text-gray-700
                                 dark:text-gray-200 wrap-break-word">
@@ -2742,8 +3033,12 @@ def show_photo_attachment(assigns) do
                   </div>
 
                   <div class="flex items-start gap-2 min-w-0">
-                    <.icon name="hero-map-pin"
-                      class="size-4 shrink-0 text-blue-500 mt-0.5"/>
+                    <iconify-icon
+                      icon="andrsrxn:map-pin"
+                      width="20"
+                      height="20"
+                      class="text-blue-500 mt-0.5"
+                    ></iconify-icon>
 
                     <span class="text-xs sm:text-sm text-gray-700
                       dark:text-gray-200 wrap-break-word">
@@ -2752,6 +3047,38 @@ def show_photo_attachment(assigns) do
                       <%= String.upcase(@current_ticket_session.location) %>
                     </span>
                   </div>
+
+                  <%= if @current_ticket_session.method == "remote" do %>
+                    <%= if @current_ticket_session.meeting_url != nil do %>
+                      <div class="flex items-start gap-2 min-w-0">
+                        <iconify-icon
+                          icon="heroicons:link-16-solid"
+                          width="20"
+                          height="20"
+                          class="text-blue-500 mt-0.5"
+                        ></iconify-icon>
+
+                        <span class="text-xs sm:text-sm text-gray-700
+                          dark:text-gray-200 wrap-break-word">
+                          <%= @current_ticket_session.meeting_url %>
+                        </span>
+                      </div>
+                    <% else %>
+                      <div class="flex items-start gap-2 min-w-0">
+                        <iconify-icon
+                          icon="heroicons:link-16-solid"
+                          width="20"
+                          height="20"
+                          class="text-blue-500 mt-0.5"
+                        ></iconify-icon>
+
+                        <span class="text-xs sm:text-sm text-gray-700
+                          dark:text-gray-200 wrap-break-word">
+                          Meeting URL tidak tersedia
+                        </span>
+                      </div>
+                    <% end %>
+                  <% end %>
                 </div>
               </div>
             </div>
@@ -3594,8 +3921,8 @@ def modal_reject_mentoring(assigns) do
       <%= if @show_modal_all_ticket do %>
 
       <div class="fixed inset-0 z-50 flex items-center justify-center
-                  bg-gray-950/40 backdrop-blur-[2px]
-                  p-3 sm:p-5 lg:p-8">
+        bg-gray-950/40 backdrop-blur-[2px]
+        p-3 sm:p-5 lg:p-8">
 
         <div class="relative flex w-full max-w-2xl flex-col
                     min-h-[calc(100dvh-9rem)] sm:min-h-[85vh]
@@ -3646,23 +3973,23 @@ def modal_reject_mentoring(assigns) do
                   phx-value-id={ticket.id}
                 >
 
-                  <div class="size-11 shrink-0 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
+                  <div class={["size-11 shrink-0 rounded-xl flex items-center justify-center", Style.color_category_ticket(ticket.category_name)]}>
 
                     <%= case ticket.category_name do %>
                       <% "Hardware" -> %>
-                        <iconify-icon icon="tabler:device-desktop" class="text-xl"></iconify-icon>
+                        <iconify-icon icon="tabler:device-3d-camera" class="text-xl"></iconify-icon>
 
                       <% "Software" -> %>
-                        <.icon name="hero-computer-desktop" class="size-5"/>
+                        <.icon name="hero-code-bracket-square" class="size-5"/>
 
                       <% "Network" -> %>
-                        <iconify-icon icon="tabler:wifi" class="text-xl"></iconify-icon>
+                        <iconify-icon icon="tabler:network" class="text-xl"></iconify-icon>
 
                       <% "SIAKAD" -> %>
                         <.icon name="hero-document-chart-bar" class="size-5"/>
 
                       <% _ -> %>
-                        <.icon name="hero-user-circle" class="size-5"/>
+                        <iconify-icon icon="tabler:user-screen" class="size-5"></iconify-icon>
                     <% end %>
 
                   </div>
@@ -3768,15 +4095,15 @@ def modal_reject_mentoring(assigns) do
               <p class="text-xs sm:text-sm text-gray-500 dark:text-gray-400 whitespace-nowrap">
                 Showing
                 <span class="font-semibold text-gray-800 dark:text-white">
-                  <%= if @count_activity == 0 do %>
+                  <%= if @count_ticket == 0 do %>
                     0
                   <% else %>
-                    <%= (@page - 1) * @per_page + 1 %>-<%= min(@per_page * @page, @count_activity) %>
+                    <%= (@page - 1) * @per_page + 1 %>-<%= min(@per_page * @page, @count_ticket) %>
                   <% end %>
                 </span>
                 of
                 <span class="font-semibold text-gray-800 dark:text-white">
-                  <%= @count_activity %>
+                  <%= @count_ticket %>
                 </span>
                 aktivitas
               </p>

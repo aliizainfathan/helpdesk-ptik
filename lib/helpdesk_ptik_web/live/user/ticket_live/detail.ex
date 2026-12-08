@@ -104,6 +104,7 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Detail do
               |> assign(:all_history_ticket, [])
               |> assign(:show_modal_reject_mentoring, false)
               |> assign(:selected_rating, 0)
+              |> assign(:show_profile, false)
               |> assign(:ticket_feedback, Helpdesk.get_feedback(id))
               |> allow_upload(:attachments,
                 accept: ~w(.jpg .jpeg .png .pdf .doc .docx .xls .xlsx),
@@ -191,6 +192,8 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Detail do
             case Helpdesk.insert_attachment(ticket_id, %{filename: entry.client_name, object_key: object_key,
               mine_type: entry.client_type, size: entry.client_size}) do
               {:ok, attachment} ->
+                updated_ticket = Helpdesk.get_ticket_for_user(ticket_id, socket.assigns.current_user.id)
+                Phoenix.PubSub.broadcast(HelpdeskPtik.PubSub, "ticket:#{ticket_id}", {:update_ticket, updated_ticket})
                 data_log_ticket = %{
                   action: "technician",
                   title: "Mengupload Lampiran",
@@ -264,10 +267,12 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Detail do
         case Helpdesk.edit_ticket(ticket.id, params) do
           {:ok, updated_ticket} ->
 
+            # Pub update_to_technician
+            Phoenix.PubSub.broadcast(HelpdeskPtik.PubSub, "ticket:#{ticket.id}", {:update_ticket, updated_ticket})
             notif_data = %{
               type: "Update Tiket",
               ticket_id: updated_ticket.id,
-              message: "Informasi tiket #{updated_ticket.ticket_number} berhasil diperbarui."
+              message: "Informasi tiket #{updated_ticket.ticket_number} berhasil diperbarui oleh user."
             }
 
             case Helpdesk.insert_notifications(notif_data, user_id) do
@@ -376,7 +381,7 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Detail do
     Helpdesk.read_notification(id)
     {:noreply,
       socket
-        |> push_navigate(to: ~p"/technician/tickets/#{ticket_id}")
+        |> push_navigate(to: ~p"/tickets/#{ticket_id}")
     }
   end
 
@@ -878,6 +883,11 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Detail do
   end
 
   @impl true
+  def handle_event("open-profile", _, socket) do
+    {:noreply, update(socket, :show_profile, &(!&1))}
+  end
+
+  @impl true
   def handle_info({:new_message, message}, socket) do
     message = Repo.preload(message, :user)
     {:noreply, update(socket, :messages, fn messages ->
@@ -919,6 +929,13 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Detail do
   end
 
   @impl true
+  def handle_info({:update_ticket, updated_ticket}, socket) do
+    {:noreply, socket
+      |> assign(:ticket, Helpdesk.get_ticket_for_user(updated_ticket.id, socket.assigns.current_user.id))
+    }
+  end
+
+  @impl true
   def handle_params(_params, uri, socket) do
     {:noreply,
       socket
@@ -944,7 +961,8 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Detail do
 
           <div class="relative z-30 shrink-0">
             <Layouts.navbar
-              title="Detail Ticket"
+              title="Detail Tiket"
+              description="Detail informasi ticket dan riwayat penanganan"
               current_user={@current_user}
               notifications={@notifications}
               show_notifications={@show_notifications}
@@ -952,6 +970,7 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Detail do
               all_notifications_user={@all_notifications_user}
               sidebar_collapsed={@sidebar_collapsed}
               mobile_sidebar_open={@mobile_sidebar_open}
+              show_profile={@show_profile}
             />
           </div>
 
@@ -1010,8 +1029,8 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Detail do
                                   <% end %>
                                 </span>
                                 <span class={["flex items-center gap-1 rounded-full px-2.5 py-1
-                                    text-xs", Style.color_category_ticket(@ticket.name)]}>
-                                  <%= case @ticket.name do %>
+                                    text-xs", Style.color_category_ticket(@ticket.category_name)]}>
+                                  <%= case @ticket.category_name do %>
                                       <% "Hardware" -> %>
                                         <iconify-icon icon="tabler:device-3d-camera"></iconify-icon>
 
@@ -1028,7 +1047,7 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Detail do
                                         <iconify-icon icon="tabler:user-screen"></iconify-icon>
                                     <% end %>
 
-                                  <%= @ticket.name %>
+                                  <%= @ticket.category_name %>
                                 </span>
                                 <span class="flex items-center gap-1 rounded-full px-2.5 py-1 bg-gray-300 dark:bg-gray-800
                                       text-xs">
@@ -1104,7 +1123,7 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Detail do
                           <div class="flex flex-col gap-1">
                             <span class="font-semibold">Dibuat</span>
                             <% {tanggal, jam} = HelperTask.convert_utc_datetime(@ticket.inserted_at) %>
-                            <span><%= tanggal %>, <%= jam %></span>
+                            <span><%= tanggal %>, <%= jam %>WIB</span>
                           </div>
                         </div>
 
@@ -1113,7 +1132,7 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Detail do
                           <div class="flex flex-col gap-1">
                             <span class="font-semibold">Diubah pada</span>
                             <% {tanggal, jam} = HelperTask.convert_utc_datetime(@ticket.updated_at) %>
-                            <span><%= tanggal %>, <%= jam %></span>
+                            <span><%= tanggal %>, <%= jam %>WIB</span>
                           </div>
                         </div>
 
@@ -1349,195 +1368,302 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Detail do
 
                       <%= if @mentoring_tab_focus do %>
                         <div class="w-full min-w-0 h-120 sm:h-140 overflow-y-auto overscroll-contain rounded-md bg-white px-3 py-3 flex flex-col gap-3 dark:bg-gray-950">
-                          <div class="w-auto flex gap-2">
-                          <div class="p-1 w-fit h-fit rounded-lg bg-blue-400 text-white dark:bg-blue-500">
-                              <.icon name="hero-calendar-days-solid" class="size-6" />
-                          </div>
-                          <div class="flex flex-col leading-4">
-                            <%= if (@session_form_mode == :create) do %>
-                              <span class="text-sm font-semibold">Ajukan Jadwal Pendampingan</span>
-                              <span class="text-xs">Atur sesi pendampingan untuk penyelesaian masalah ticket ini.</span>
-                            <% else %>
-                              <span class="text-xs font-semibold">Edit Jadwal Pendampingan</span>
-                              <span class="text-xs">Sesuaikan sesi pendampingan untuk penyelesaian masalah ticket ini.</span>
-                            <% end %>
-                          </div>
-                        </div>
-                        <div class="border border-gray-200 px-3 py-1 flex dark:bg-gray-950 dark:border-blue-900 rounded-md">
-                          <div class="w-full px-1 py-2">
-                            <form phx-submit="mentoring-form" class="flex flex-col gap-1">
-                              <div class="flex flex-col gap-1">
-                                <div class="text-xs font-semibold">
+
+                        <div class="w-full min-w-0 rounded-xl border border-gray-200 bg-white p-4 sm:p-5
+                          dark:bg-gray-950 dark:border-gray-800">
+
+                          <form phx-submit="mentoring-form" class="flex flex-col gap-5">
+
+                            <div class="flex items-start gap-3">
+                              <div class="flex size-10 shrink-0 items-center justify-center rounded-xl
+                                bg-blue-50 text-blue-600 dark:bg-blue-950 dark:text-blue-400">
+                                <.icon name="hero-calendar-days" class="size-5"/>
+                              </div>
+                              <div class="min-w-0 flex-1">
+                                <h3 class="text-sm font-semibold text-gray-900 dark:text-gray-100">
+                                  Ajukan Jadwal Pendampingan
+                                </h3>
+                                <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                                  Atur jadwal dan detail pelaksanaan sesi pendampingan pengguna.
+                                </p>
+                              </div>
+                              <span class="shrink-0 rounded-md bg-blue-50 px-2 py-1 text-[10px]
+                                  font-semibold text-blue-600 dark:bg-blue-950 dark:text-blue-400">
+                                <%= if @session_form_mode == :create, do: "JADWAL BARU", else: "EDIT JADWAL" %>
+                              </span>
+                            </div>
+
+                            <div class="h-px w-full bg-gray-100 dark:bg-gray-800"></div>
+
+                            <div class="flex flex-col gap-2">
+                              <div class="flex items-center justify-between">
+                                <label class="text-xs font-semibold text-gray-800 dark:text-gray-200">
                                   Jenis Pendampingan <span class="text-red-500">*</span>
-                                </div>
-                                <div class="flex flex-col sm:flex-row gap-2">
-                                  <div class="flex-1 flex gap-2 items-center justify-start border rounded-lg px-2 py-2 transition-colors cursor-pointer border-gray-200 dark:border-blue-900 bg-white dark:bg-gray-950 has-checked:border-blue-500 has-checked:ring-2 has-checked:ring-blue-400 dark:has-checked:border-blue-500">
-                                    <input type="radio" id="mentoring-type-onsite" name="mentoring-type" value="onsite" class="accent-blue-500" required="required" checked={@session_form["method"] == "onsite"}>
-                                    <label for="mentoring-type-onsite" class="cursor-pointer w-full">
-                                      <div class="flex gap-1 items-start justify-center">
-                                        <.icon name="hero-building-office" class="size-5 text-blue-500 shrink-0"/>
-                                        <div class="flex flex-col justify-between">
-                                          <span class="text-xs font-semibold">Onsite</span>
-                                          <span class="text-xs text-gray-500 dark:text-gray-400">Pendampingan langsung di lokasi UPT TIK</span>
-                                        </div>
-                                      </div>
-                                    </label>
-                                  </div>
-
-                                  <div class="flex-1 flex gap-2 items-center justify-start border rounded-lg px-2 py-2 transition-colors cursor-pointer border-gray-200 dark:border-blue-900 bg-white dark:bg-gray-950 has-checked:border-blue-500 has-checked:ring-2 has-checked:ring-blue-400 dark:has-checked:border-blue-500">
-                                    <input type="radio" id="mentoring-type-remote" name="mentoring-type" value="remote" class="accent-blue-500" required="required" checked={@session_form["method"] == "remote"}>
-                                    <label for="mentoring-type-remote" class="cursor-pointer w-full">
-                                      <div class="flex gap-1 items-start justify-center">
-                                        <.icon name="hero-computer-desktop" class="size-5 text-blue-500 shrink-0"/>
-                                        <div class="flex flex-col justify-between">
-                                          <span class="text-xs font-semibold">Remote</span>
-                                          <span class="text-xs text-gray-500 dark:text-gray-400">Pendampingan jarak jauh melalui chat.</span>
-                                        </div>
-                                      </div>
-                                    </label>
-                                  </div>
-                                </div>
+                                </label>
+                                <span class="text-[10px] text-gray-400">Pilih metode</span>
                               </div>
 
-                              <div class="flex flex-col gap-1">
-                                <div class="text-xs font-semibold">
-                                  Tanggal <span class="text-red-500">*</span>
-                                </div>
+                              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
 
-                                <div class="flex flex-col sm:flex-row gap-2">
-                                  <div class="flex-1 relative min-w-0">
-                                    <div class="w-full border border-gray-200 rounded-sm text-xs px-2 py-1
-                                      focus-within:border-blue-500 focus-within:ring-2
-                                      focus-within:ring-blue-500/20
-                                      dark:border-blue-900">
-                                      <input
-                                        type="date"
-                                        name="date-mentoring"
-                                        required
-                                        class="w-full bg-transparent outline-none focus:outline-none"
-                                        value={@session_form["scheduled_at"]}
-                                      />
+                                <label class={"group flex cursor-pointer items-start gap-3 rounded-xl border p-3 transition-all
+                                  #{if @session_form["method"] == "onsite", do: "border-blue-500 bg-blue-50/60 ring-1 ring-blue-500/20 dark:bg-blue-950/30", else: "border-gray-200 hover:border-blue-300 dark:border-gray-800 dark:hover:border-blue-800"}"}>
+                                  <input
+                                    type="radio"
+                                    name="mentoring-type"
+                                    value="onsite"
+                                    required
+                                    checked={@session_form["method"] == "onsite"}
+                                    class="mt-1 size-4 shrink-0 accent-blue-600"
+                                  />
+                                  <div class="flex min-w-0 flex-1 items-start gap-3">
+                                    <div class="flex size-9 shrink-0 items-center justify-center rounded-lg
+                                                bg-white text-blue-600 shadow-sm dark:bg-gray-900 dark:text-blue-400">
+                                      <.icon name="hero-building-office" class="size-5"/>
+                                    </div>
+                                    <div class="min-w-0">
+                                      <p class="text-xs font-semibold text-gray-800 dark:text-gray-100">Onsite</p>
+                                      <p class="mt-1 text-[11px] leading-relaxed text-gray-500 dark:text-gray-400">
+                                        Pendampingan secara langsung di lokasi UPT TIK.
+                                      </p>
                                     </div>
                                   </div>
+                                </label>
 
-                                  <div class="flex-1 relative min-w-0">
-                                    <div class="w-full border border-gray-200 rounded-sm text-xs ps-5 py-1
-                                      flex items-center
-                                      focus-within:border-blue-500 focus-within:ring-2
-                                      focus-within:ring-blue-500/20
-                                      dark:border-blue-900">
-
-                                      <input
-                                        type="text"
-                                        name="time-start-mentoring"
-                                        placeholder="Jam Mulai"
-                                        required
-                                        class="w-full bg-transparent outline-none focus:outline-none ps-1"
-                                        value={if @session_form["started_at"], do: HelperTask.convert_time_to_format_wib(@session_form["started_at"]), else: ""}
-                                      />
-                                      <.icon name="hero-clock" class="absolute size-4 left-1" />
+                                <label class={"group flex cursor-pointer items-start gap-3 rounded-xl border p-3 transition-all
+                                  #{if @session_form["method"] == "remote", do: "border-blue-500 bg-blue-50/60 ring-1 ring-blue-500/20 dark:bg-blue-950/30", else: "border-gray-200 hover:border-blue-300 dark:border-gray-800 dark:hover:border-blue-800"}"}>
+                                  <input
+                                    type="radio"
+                                    name="mentoring-type"
+                                    value="remote"
+                                    required
+                                    checked={@session_form["method"] == "remote"}
+                                    class="mt-1 size-4 shrink-0 accent-blue-600"
+                                  />
+                                  <div class="flex min-w-0 flex-1 items-start gap-3">
+                                    <div class="flex size-9 shrink-0 items-center justify-center rounded-lg
+                                      bg-white text-blue-600 shadow-sm dark:bg-gray-900 dark:text-blue-400">
+                                      <.icon name="hero-computer-desktop" class="size-5"/>
+                                    </div>
+                                    <div class="min-w-0">
+                                      <p class="text-xs font-semibold text-gray-800 dark:text-gray-100">Remote</p>
+                                      <p class="mt-1 text-[11px] leading-relaxed text-gray-500 dark:text-gray-400">
+                                        Pendampingan jarak jauh melalui platform komunikasi.
+                                      </p>
                                     </div>
                                   </div>
+                                </label>
 
-                                  <div class="flex-1 relative min-w-0">
-                                    <div class="w-full border border-gray-200 rounded-sm text-xs ps-5 py-1
-                                                flex items-center
-                                                focus-within:border-blue-500 focus-within:ring-2
-                                                focus-within:ring-blue-500/20
-                                                dark:border-blue-900">
-                                       <input
-                                        type="text"
-                                        name="time-end-mentoring"
-                                        placeholder="Jam Selesai"
-                                        required
-                                        class="w-full bg-transparent outline-none focus:outline-none ps-1"
-                                        value={if @session_form["ended_at"], do: HelperTask.convert_time_to_format_wib(@session_form["ended_at"]), else: ""}
-                                      />
-                                      <.icon name="hero-clock" class="absolute size-4 left-1" />
-                                    </div>
-                                  </div>
-                                </div>
+                              </div>
+                            </div>
+
+                            <!-- Waktu Pendampingan -->
+                            <div class="flex flex-col gap-3">
+                              <div class="flex items-center gap-2">
+                                <.icon name="hero-clock" class="size-4 text-blue-500"/>
+                                <h4 class="text-xs font-semibold text-gray-800 dark:text-gray-200">
+                                  Waktu Pendampingan
+                                </h4>
                               </div>
 
-                              <div class="w-full min-w-0">
-                                <div class="flex flex-col gap-1 text-xs">
-                                  <span class="font-semibold">Lokasi <span class="text-red-500">*</span></span>
-                                  <div class="relative flex items-center">
-                                    <input type="text" id="location-mentoring" name="location-mentoring" value={@session_form["location"]}
-                                      class="w-full rounded-md border border-gray-200 dark:border-blue-900 outline-none ps-6
-                                            focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500/20 py-1">
-                                    <.icon name="hero-map-pin" class="absolute size-4 left-1" />
-                                  </div>
-                                  <span class="text-gray-400">Contoh: Ruang Teknisi, lantai 2.</span>
+                              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+
+                                <div class="flex flex-col gap-1.5 sm:col-span-1">
+                                  <label class="text-[11px] font-medium text-gray-600 dark:text-gray-400">
+                                    Tanggal <span class="text-red-500">*</span>
+                                  </label>
+                                  <input
+                                    type="date"
+                                    name="date-mentoring"
+                                    required
+                                    value={@session_form["scheduled_at"]}
+                                    class="h-10 w-full min-w-0 rounded-lg border border-gray-200 bg-white px-3
+                                          text-xs text-gray-700 outline-none transition
+                                          focus:border-blue-500 focus:ring-2 focus:ring-blue-500/10
+                                          dark:border-gray-800 dark:bg-gray-900 dark:text-gray-200"
+                                  />
                                 </div>
+
+                                <div class="flex flex-col gap-1.5">
+                                  <label class="text-[11px] font-medium text-gray-600 dark:text-gray-400">
+                                    Jam Mulai <span class="text-red-500">*</span>
+                                  </label>
+                                  <div class="relative">
+                                    <input
+                                      type="text"
+                                      name="time-start-mentoring"
+                                      placeholder="08.00"
+                                      required
+                                      value={if @session_form["started_at"], do: HelperTask.convert_time_to_format_wib(@session_form["started_at"]), else: ""}
+                                      class="h-10 w-full rounded-lg border border-gray-200 bg-white pl-9 pr-3
+                                            text-xs text-gray-700 outline-none transition
+                                            focus:border-blue-500 focus:ring-2 focus:ring-blue-500/10
+                                            dark:border-gray-800 dark:bg-gray-900 dark:text-gray-200"
+                                    />
+                                    <.icon name="hero-clock" class="absolute left-3 top-3 size-4 text-gray-400"/>
+                                  </div>
+                                </div>
+
+                                <div class="flex flex-col gap-1.5">
+                                  <label class="text-[11px] font-medium text-gray-600 dark:text-gray-400">
+                                    Jam Selesai <span class="text-red-500">*</span>
+                                  </label>
+                                  <div class="relative">
+                                    <input
+                                      type="text"
+                                      name="time-end-mentoring"
+                                      placeholder="09.00"
+                                      required
+                                      value={if @session_form["ended_at"], do: HelperTask.convert_time_to_format_wib(@session_form["ended_at"]), else: ""}
+                                      class="h-10 w-full rounded-lg border border-gray-200 bg-white pl-9 pr-3
+                                            text-xs text-gray-700 outline-none transition
+                                            focus:border-blue-500 focus:ring-2 focus:ring-blue-500/10
+                                            dark:border-gray-800 dark:bg-gray-900 dark:text-gray-200"
+                                    />
+                                    <.icon name="hero-clock" class="absolute left-3 top-3 size-4 text-gray-400"/>
+                                  </div>
+                                </div>
+
+                              </div>
+                              <p class="text-[10px] text-gray-400">
+                                Pastikan waktu mulai dan selesai sesuai dengan kesepakatan pengguna. Zona waktu WIB (UTC+7).
+                              </p>
+                            </div>
+
+                            <div class="h-px w-full bg-gray-100 dark:bg-gray-800"></div>
+
+                            <div class="flex flex-col gap-3">
+                              <div class="flex items-center gap-2">
+                                <.icon name="hero-map-pin" class="size-4 text-blue-500"/>
+                                <h4 class="text-xs font-semibold text-gray-800 dark:text-gray-200">
+                                  Detail Pelaksanaan
+                                </h4>
                               </div>
 
-                              <div class="flex w-full sm:flex-row gap-2">
-                                <div class="flex-1 flex flex-col gap-1">
-                                  <div class="flex gap-1 items-center text-xs">
-                                    <iconify-icon
-                                        icon="coolicons:target-arrow-fill-sharp"
-                                        width="15"
-                                        height="15"
-                                        class="size-5 text-gray-600 dark:text-gray-300"
-                                      ></iconify-icon>
-                                    <span class="font-semibold">Tujuan Pendampingan <span class="text-red-500">*</span></span>
-                                  </div>
-                                  <textarea name="goals-mentoring" id="goals-mentoring" rows="3"
-                                    class="w-full resize-none border border-gray-200 rounded-md outline-none text-xs px-2 py-1 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500/20 dark:border-blue-900"
-                                    placeholder="Contoh: Verifikasi akun dan konfigurasi ulang akses layanan." required="required"><%= @session_form["goals"] %></textarea>
-                                </div>
-                              </div>
+                              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
 
-                              <div class="w-full min-w-0">
-                                <div class="flex flex-col gap-1 text-xs">
-                                  <div>
-                                    <span class="font-semibold">Teknisi Pendamping <span class="text-red-500">*</span></span>
+                                <div class="flex flex-col gap-1.5">
+                                  <label class="text-[11px] font-medium text-gray-600 dark:text-gray-400">
+                                    Lokasi Pendampingan <span class="text-red-500">*</span>
+                                  </label>
+                                  <div class="relative">
+                                    <.icon name="hero-map-pin" class="absolute left-3 top-3 size-4 text-gray-400"/>
+                                    <input
+                                      type="text"
+                                      id="location-mentoring"
+                                      name="location-mentoring"
+                                      value={@session_form["location"]}
+                                      required
+                                      placeholder="Contoh: Ruang Teknisi, lantai 2"
+                                      class="h-10 w-full rounded-lg border border-gray-200 bg-white pl-9 pr-3
+                                            text-xs outline-none transition
+                                            focus:border-blue-500 focus:ring-2 focus:ring-blue-500/10
+                                            dark:border-gray-800 dark:bg-gray-900 dark:text-gray-200"
+                                    />
                                   </div>
-                                  <div class="relative flex items-center">
-                                    <div class="w-full border border-gray-200 rounded-sm text-xs ps-5 py-1
-                                                flex items-center
-                                                focus-within:border-blue-500 focus-within:ring-2
-                                                focus-within:ring-blue-500/20
-                                                dark:border-blue-900">
-                                        <select
-                                          name="technician-mentor"
-                                          required
-                                          class="w-full min-w-0 truncate bg-transparent outline-none
-                                                focus:outline-none"
+                                  <span class="text-[10px] text-gray-400">
+                                    Masukkan lokasi atau informasi tempat pertemuan.
+                                  </span>
+                                </div>
+
+                                <div class="flex flex-col gap-1.5">
+                                  <label class="text-[11px] font-medium text-gray-600 dark:text-gray-400">
+                                    Teknisi Pendamping <span class="text-red-500">*</span>
+                                  </label>
+                                  <div class="relative">
+                                    <.icon name="hero-user" class="absolute left-3 top-3 size-4 text-gray-400"/>
+                                    <select
+                                      name="technician-mentor"
+                                      required
+                                      class="h-10 w-full appearance-none rounded-lg border border-gray-200
+                                            bg-white pl-9 pr-8 text-xs outline-none transition
+                                            focus:border-blue-500 focus:ring-2 focus:ring-blue-500/10
+                                            dark:border-gray-800 dark:bg-gray-900 dark:text-gray-200"
+                                    >
+                                      <option value="" disabled selected={is_nil(@session_form["technician_id"])}>
+                                        Pilih teknisi pendamping
+                                      </option>
+                                      <%= for technician <- @technician do %>
+                                        <option
+                                          value={technician.id}
+                                          selected={to_string(technician.id) == to_string(@session_form["technician_id"])}
                                         >
-                                          <option value="" selected disabled>Teknisi Pendamping</option>
-                                          <%= for technician <- @technician do %>
-                                            <option value={technician.id} selected><%= technician.name %></option>
-                                          <% end %>
-                                        </select>
-                                      <.icon name="hero-user" class="absolute size-4 left-1" />
-                                    </div>
+                                          <%= technician.name %>
+                                        </option>
+                                      <% end %>
+                                    </select>
+                                    <.icon name="hero-chevron-down" class="pointer-events-none absolute right-3 top-3 size-4 text-gray-400"/>
                                   </div>
+                                  <span class="text-[10px] text-gray-400">
+                                    Teknisi yang bertanggung jawab atas sesi ini.
+                                  </span>
                                 </div>
+
+                              </div>
+                            </div>
+
+                            <div class="flex flex-col gap-3">
+                              <div class="flex items-center gap-2">
+                                <.icon name="hero-document-text" class="size-4 text-blue-500"/>
+                                <h4 class="text-xs font-semibold text-gray-800 dark:text-gray-200">
+                                  Informasi Pendampingan
+                                </h4>
                               </div>
 
-                              <div class="w-full mt-1 flex gap-1">
-                                <%= if (@session_form_mode == :create) do %>
-                                  <button type="submit" disabled={@ticket.status == "done"} class="flex items-center justify-center gap-1
-                                  bg-blue-500 text-white text-xs rounded-md px-3 py-2 hover:bg-blue-600 disabled:cursor-not-allowed disabled:opacity-50">
-                                    <.icon name="hero-calendar-days" class="size-4" />
-                                    <span>Ajukan Jadwal</span>
-                                  </button>
-                                <% else %>
-                                  <button type="submit" disabled={@ticket.status} class="flex items-center justify-center gap-1
-                                    bg-blue-500 text-white text-xs rounded-md px-3 py-2 hover:bg-blue-600">
-                                      <.icon name="hero-calendar-days" class="size-4" disabled:cursor-not-allowed disabled:opacity-50 />
-                                      <span>Edit Jadwal</span>
-                                  </button>
-                                <% end %>
-                                <button type="reset" phx-click="cancel-edit-session" class="flex items-center justify-center
-                                  bg-gray-400 text-white text-xs rounded-md px-3 py-2 hover:bg-gray-500">
+                              <div class="flex flex-col gap-1.5">
+                                <label class="text-[11px] font-medium text-gray-600 dark:text-gray-400">
+                                  Tujuan Pendampingan <span class="text-red-500">*</span>
+                                </label>
+                                <textarea
+                                  name="goals-mentoring"
+                                  id="goals-mentoring"
+                                  rows="3"
+                                  required
+                                  placeholder="Jelaskan tujuan atau permasalahan yang akan diselesaikan dalam sesi pendampingan..."
+                                  class="w-full resize-none rounded-lg border border-gray-200 bg-white px-3 py-2
+                                        text-xs leading-relaxed outline-none transition
+                                        focus:border-blue-500 focus:ring-2 focus:ring-blue-500/10
+                                        dark:border-gray-800 dark:bg-gray-900 dark:text-gray-200"
+                                ><%= @session_form["goals"] %></textarea>
+                                <span class="text-[10px] text-gray-400">
+                                  Informasi ini membantu teknisi mempersiapkan sesi pendampingan.
+                                </span>
+                              </div>
+                            </div>
+
+                            <div class="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between
+                                gap-3 border-t border-gray-100 pt-4 dark:border-gray-800">
+
+                              <p class="text-[10px] text-gray-400">
+                                <span class="text-red-500">*</span> Wajib diisi
+                              </p>
+
+                              <div class="flex items-center gap-2">
+                                <button
+                                  type="reset"
+                                  phx-click="cancel-edit-session"
+                                  class="flex flex-1 sm:flex-none items-center justify-center gap-2 rounded-lg
+                                        border border-gray-200 bg-white px-4 py-2.5 text-xs font-medium
+                                        text-gray-600 transition hover:bg-gray-50
+                                        dark:border-gray-800 dark:bg-gray-900 dark:text-gray-300 dark:hover:bg-gray-800"
+                                >
                                   Batal
                                 </button>
+
+                                <button
+                                  type="submit"
+                                  disabled={@ticket.status == "done"}
+                                  class="flex flex-1 sm:flex-none items-center justify-center gap-2 rounded-lg
+                                        bg-blue-600 px-4 py-2.5 text-xs font-semibold text-white
+                                        shadow-sm shadow-blue-500/20 transition hover:bg-blue-700
+                                        disabled:cursor-not-allowed disabled:opacity-50"
+                                >
+                                  <.icon name="hero-calendar-days" class="size-4"/>
+                                  <%= if @session_form_mode == :create, do: "Buat Jadwal", else: "Simpan Perubahan" %>
+                                </button>
                               </div>
-                            </form>
-                          </div>
+                            </div>
+
+                          </form>
                         </div>
 
                         <%= if(@current_ticket_session && @current_ticket_session.status == "requested") do %>
@@ -1582,7 +1708,16 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Detail do
 
                                     <span class={["shrink-0 rounded-full px-2.5 py-0.5
                                       text-[10px]", Style.color_status_monitoring(@current_ticket_session.status)]}>
-                                      <%= String.capitalize(@current_ticket_session.status) %>
+                                       <%= case @current_ticket_session.status do %>
+                                          <% "requested" -> %>
+                                            Menunggu Konfirmasi
+                                          <% "scheduled" -> %>
+                                            Terjadwal
+                                          <% "resolved" -> %>
+                                              Selesai
+                                          <% _ -> %>
+                                            Belum Terjadwal
+                                        <% end %>
                                     </span>
 
                                   </div>
@@ -1647,7 +1782,16 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Detail do
                                 "shrink-0 rounded-full px-2.5 py-1 text-[10px] font-semibold",
                                 Style.color_status_monitoring(@current_ticket_session.status)
                               ]}>
-                                <%= String.capitalize(@current_ticket_session.status || "") %>
+                                <%= case @current_ticket_session.status do %>
+                                  <% "requested" -> %>
+                                    Menunggu Konfirmasi
+                                  <% "scheduled" -> %>
+                                    Terjadwal
+                                  <% "resolved" -> %>
+                                      Selesai
+                                  <% _ -> %>
+                                    Belum Terjadwal
+                                <% end %>
                               </span>
                             </div>
 
@@ -1676,10 +1820,17 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Detail do
                                 </div>
 
                                 <div class="flex min-w-0 items-start gap-2 sm:border-l sm:border-blue-200 sm:pl-3">
-                                  <.icon
-                                    name="hero-video-camera"
-                                    class="mt-0.5 size-5 shrink-0 text-blue-600"
-                                  />
+                                 <%= if @current_ticket_session.method == "onsite" do %>
+                                    <.icon
+                                      name="hero-map-pin"
+                                      class="mt-0.5 size-5 shrink-0 text-blue-600"
+                                    />
+                                  <% else %>
+                                    <.icon
+                                     name="hero-video-camera"
+                                      class="mt-0.5 size-5 shrink-0 text-blue-600" />
+
+                                  <% end %>
 
                                   <div class="flex min-w-0 flex-col text-xs leading-5">
                                     <span class="font-semibold">
@@ -1940,7 +2091,16 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Detail do
                                         "shrink-0 rounded-full px-2 py-1 text-[10px] font-semibold",
                                         Style.color_status_monitoring(session.status)
                                       ]}>
-                                        <%= String.capitalize(session.status || "Unknown") %>
+                                         <%= case session.status do %>
+                                            <% "requested" -> %>
+                                              Menunggu Konfirmasi
+                                            <% "scheduled" -> %>
+                                              Terjadwal
+                                            <% "resolved" -> %>
+                                                Selesai
+                                            <% _ -> %>
+                                              Belum Terjadwal
+                                          <% end %>
                                       </span>
                                     </div>
 
@@ -2239,7 +2399,16 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Detail do
                             <%= if is_nil(status) do %>
                               Belum terdaftar
                             <% else %>
-                              <%= String.capitalize(status) %>
+                               <%= case status do %>
+                                  <% "requested" -> %>
+                                    Menunggu Konfirmasi
+                                  <% "scheduled" -> %>
+                                    Terjadwal
+                                  <% "resolved" -> %>
+                                      Selesai
+                                  <% _ -> %>
+                                    Belum Terjadwal
+                                <% end %>
                             <% end %>
                           </div>
                         </div>
@@ -2316,57 +2485,66 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Detail do
                       </div>
                       <% end %>
                     </div>
-                  <div class="w-auto border border-gray-200 bg-white rounded-xl dark:bg-gray-950 dark:border-blue-900
-                    flex flex-col overflow-hidden h-auto mb-2">
-                    <div class="w-full min-w-0 px-3 py-2 flex gap-2 font-semibold items-center justify-between border-b border-gray-200 dark:border-blue-900">
-                      <div class="flex gap-1">
-                        <.icon name="hero-clipboard-document-list-solid" class="6" />
-                        <span class="text-gray-800 dark:text-gray-200 text-sm">Log Aktivitas Tiket</span>
-                      </div>
-                      <button type="button" phx-click="view-all-log-ticket" class="text-blue-600 hover:text-blue-500 dark:text-blue-400 dark:hover:text-blue-300 text-right cursor-pointer
-                        text-xs hover:underline">
-                        Lihat Semua
-                      </button>
-                    </div>
-
-                    <div class="px-4 py-3 text-xs text-gray-600 dark:text-gray-400">
-                      <%= for({history, index} <- Enum.with_index(@history_ticket)) do %>
-                      <div class="w-full min-w-0 flex justify-between pb-6 last:pb-0">
-                        <div class="relative flex gap-3">
-                          <div class="relative flex flex-col items-center shrink-0">
-                            <div class={["relative z-10 flex items-center justify-center size-9 rounded-full p-2 shadow-sm", Style.color_log_ticket(history.label)]}>
-                              <.icon name={Style.icon_log_ticket(history.label)} class="size-5" />
-                            </div>
-
-                            <%= if index < length(@history_ticket) - 1 do %>
-                              <div class="absolute top-9 -bottom-6 w-0.5 bg-gray-200 dark:bg-gray-700"></div>
-                            <% end %>
+                    <div class="w-auto border border-gray-200 bg-white rounded-xl dark:bg-gray-950 dark:border-blue-900
+                        flex flex-col overflow-hidden h-auto mb-2">
+                        <div class="w-full min-w-0 px-3 py-2 flex gap-2 font-semibold items-center justify-between border-b border-gray-200 dark:border-blue-900">
+                          <div class="flex gap-1">
+                            <.icon name="hero-clipboard-document-list-solid" class="6" />
+                            <span class="text-gray-800 dark:text-gray-200 text-sm">Log Aktivitas Tiket</span>
                           </div>
-
-                          <div class="flex flex-col min-w-0 flex-1">
-                            <p class="text-xs font-semibold text-gray-800 dark:text-gray-200 leading-relaxed">
-                              <%= String.capitalize(history.title) %>
-                            </p>
-                            <span class="text-[11px] text-gray-400"><%= history.description %></span>
-                            <% {tanggal, jam} = HelperTask.convert_utc_datetime(history.inserted_at) %>
-                            <div class="flex gap-1 items-center">
-                              <.icon name="hero-calendar-days" class="size-3" />
-                              <span class="text-[11px] text-gray-400 mt-0.5"><%= tanggal %>, <%= jam %> WIB</span>
-                            </div>
-                          </div>
+                          <button type="button" phx-click="view-all-log-ticket" class="text-blue-600 hover:text-blue-500 dark:text-blue-400 dark:hover:text-blue-300 text-right cursor-pointer
+                            text-xs hover:underline">
+                            Lihat Semua
+                          </button>
                         </div>
 
-                        <div class="flex items-start p-1 text-[11px]">
-                          <span class={["rounded-full w-fit h-fit px-2 py-1", Style.color_log_ticket(history.label)]}>
-                          <%= String.capitalize(history.label) %></span>
-                        </div>
+                      <div class="px-4 py-3 text-xs text-gray-600 dark:text-gray-400">
+                        <%= for({history, index} <- Enum.with_index(@history_ticket)) do %>
+                          <div class="w-full min-w-0 flex items-start gap-2 pb-6 last:pb-0">
+                            <div class="relative flex gap-3 flex-1 min-w-0">
+                              <div class="relative flex flex-col items-center shrink-0">
+                                <div class={["relative z-10 flex items-center justify-center size-9 rounded-full p-2 shadow-sm", Style.color_log_ticket(history.label)]}>
+                                  <.icon name={Style.icon_log_ticket(history.label)} class="size-5" />
+                                </div>
+
+                                <%= if index < length(@history_ticket) - 1 do %>
+                                  <div class="absolute top-9 -bottom-6 w-0.5 bg-gray-200 dark:bg-gray-700"></div>
+                                <% end %>
+                              </div>
+
+                              <div class="flex flex-col min-w-0 flex-1">
+                                <p class="text-xs font-semibold text-gray-800 dark:text-gray-200 leading-relaxed">
+                                  <%= if(history.title == nil, do: "Tidak Ada Judul", else: history.title)%>
+                                </p>
+                                <span class="text-[11px] text-gray-400"><%= history.description %></span>
+                                <% {tanggal, jam} = HelperTask.convert_utc_datetime(history.inserted_at) %>
+                                <div class="flex gap-1 items-center">
+                                  <.icon name="hero-calendar-days" class="size-3" />
+                                  <span class="text-[11px] text-gray-400 mt-0.5"><%= tanggal %>, <%= jam %> WIB</span>
+                                </div>
+                              </div>
+                            </div>
+
+                            <div class="flex items-start justify-end shrink-0 pt-0.5">
+                              <span class={[
+                                "rounded-full w-fit h-fit px-2.5 py-1",
+                                "text-[10px] sm:text-[11px] font-medium",
+                                "whitespace-nowrap shrink-0",
+                                Style.color_log_ticket(history.label)
+                              ]}>
+                                <%= if(history.label == nil,
+                                  do: "Tidak memiliki label",
+                                  else: String.capitalize(history.label)
+                                ) %>
+                              </span>
+                            </div>
+                          </div>
+                        <% end %>
                       </div>
-                      <% end %>
                     </div>
-                  </div>
 
                   <%= if @ticket.status == "done" do %>
-                    <%= if @ticket_feedback == [] do %>
+                    <%= if is_nil(@ticket_feedback) do %>
                       <div class="w-auto border border-gray-200 bg-white rounded-xl dark:bg-gray-950 dark:border-blue-900
                         flex flex-col overflow-hidden h-auto mb-2">
                         <div class="w-full min-w-0 px-3 py-2 flex gap-2 items-center justify-between border-b border-gray-200 dark:border-blue-900">
@@ -2572,15 +2750,27 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Detail do
                                 </span>
                               </div>
                               <div class="w-full min-w-0 flex flex-col gap-2">
-                                <label class="font-semibold text-sm text-gray-800 dark:text-white">
+                                <span class="font-semibold text-sm text-gray-800 dark:text-white">
                                   Komentar
-                                </label>
+                                </span>
+                                <div class="rounded-lg border border-gray-200
+                                 bg-white dark:bg-gray-900 dark:border-gray-800 p-3">
+                                  <%= if is_binary(@ticket_feedback.comment) and
+                                      String.trim(@ticket_feedback.comment) != "" do %>
 
-                                <p class="w-full min-w-0 resize-none rounded-lg border
-                                  border-gray-200 bg-gray-50 px-3 py-2.5 text-xs text-gray-700 outline-none
-                                  transition dark:border-gray-700 dark:bg-gray-800 dark:text-white dark:focus:ring-blue-900">
-                                  <%= String.capitalize(@ticket_feedback.comment) %>
-                                </p>
+                                    <p class="text-xs leading-relaxed text-gray-700
+                                      dark:text-gray-300 wrap-break-word whitespace-pre-line">
+                                      <%= String.trim(@ticket_feedback.comment) %>
+                                    </p>
+
+                                  <% else %>
+
+                                    <p class="text-xs italic text-gray-400">
+                                      Pengguna tidak memberikan komentar tambahan.
+                                    </p>
+
+                                  <% end %>
+                                </div>
                               </div>
                             </div>
                         </div>

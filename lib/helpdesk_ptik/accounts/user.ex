@@ -2,6 +2,8 @@ defmodule HelpdeskPtik.Accounts.User do
   use Ecto.Schema
   import Ecto.Changeset
 
+  alias HelpdeskPtik.Helpdesk.StaffProfile
+  alias HelpdeskPtik.Helpdesk.StudentProfile
   schema "users" do
     field :email, :string
     field :name, :string
@@ -14,6 +16,8 @@ defmodule HelpdeskPtik.Accounts.User do
 
     timestamps(type: :utc_datetime)
     has_many :user, HelpdeskPtik.Helpdesk.Ticket
+    has_one :student_profile, StudentProfile
+    has_one :staff_profile, StaffProfile
   end
 
   @doc """

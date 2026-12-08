@@ -71,6 +71,7 @@ defmodule HelpdeskPtikWeb.Live.Admin.Registration do
       |> assign(:count_pages, count_pages)
       |> assign(:count_registrations, count_registrations)
       |> assign(:count_status_pending, count_status_pending)
+      |> assign(:show_profile, false)
     }
   end
 
@@ -166,6 +167,11 @@ defmodule HelpdeskPtikWeb.Live.Admin.Registration do
   end
 
   @impl true
+  def handle_event("open-profile", _, socket) do
+    {:noreply, update(socket, :show_profile, &(!&1))}
+  end
+
+  @impl true
   def handle_info({:registration_request, req}, socket) do
     {:noreply,
       socket
@@ -192,8 +198,9 @@ defmodule HelpdeskPtikWeb.Live.Admin.Registration do
 
       <div class="flex min-w-0 flex-1 flex-col">
 
-        <Layouts.navbar title="Registrasi Pengguna" current_user={@current_user} notifications={@notifications}
-        show_notifications={@show_notifications} show_all_notifications={@show_all_notifications} />
+        <Layouts.navbar title="Registrasi Pengguna"
+        description="Kelola permintaan registrasi pengguna" current_user={@current_user} notifications={@notifications}
+        show_notifications={@show_notifications} show_all_notifications={@show_all_notifications} show_profile={@show_profile} />
 
         <main class="flex-1 overflow-y-hidden p-6">
           <div class="bg-white rounded-md dark:bg-gray-900">

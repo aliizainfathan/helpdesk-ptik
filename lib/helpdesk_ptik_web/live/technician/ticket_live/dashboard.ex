@@ -65,6 +65,7 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Dashboard do
                     |> assign(:notifications, all_notifications_user)
                     |> assign(:show_notifications, false)
                     |> assign(:show_all_notifications, false)
+                    |> assign(:show_profile, false)
                     |> assign(:average_rating, average_rating)
                     |> assign(:total_feedbacks, length(technician_ratings))
                     |> assign(:rating_progress_offset, HelperTask.calculate_rating_offset(average_rating))
@@ -245,11 +246,12 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Dashboard do
   def handle_event("open-modal-feedback", _params, socket) do
     case Helpdesk.get_comment_technician(socket.assigns.current_user.id) do
       comment ->
-        {comment, count_comment, count_pages} =
+        {paginated_comment, count_comment, count_pages} =
           HelperTask.pagination(comment, socket.assigns.page, socket.assigns.per_page)
         {:noreply,
           socket
-            |> assign(:technician_comment, comment)
+            |> assign(:technician_comment, paginated_comment)
+            |> assign(:all_technician_comment, comment)
             |> assign(:show_modal_feedback, true)
             |> assign(:count_pages, count_pages)
             |> assign(:count_comment, count_comment)
@@ -265,7 +267,9 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Dashboard do
       socket
         |> assign(:show_modal_feedback, false)
         |> assign(:technician_comment,
-           Helpdesk.get_comment_technician_limit(socket.assigns.current_user.id))
+           Helpdesk.get_comment_technician_limit(socket.assigns.current_user.id)
+           )
+        |> assign(:all_technician_comment, nil)
     }
   end
 
@@ -274,7 +278,7 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Dashboard do
     page = String.to_integer(page)
 
     {comment, count_comment, count_pages} =
-      HelperTask.pagination(socket.assigns.technician_comment, page, socket.assigns.per_page)
+      HelperTask.pagination(socket.assigns.all_technician_comment, page, socket.assigns.per_page)
 
     {:noreply,
       socket
@@ -284,6 +288,11 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Dashboard do
         |> assign(:count_comment, count_comment)
         |> assign(:count_pages, count_pages)
     }
+  end
+
+  @impl true
+  def handle_event("open-profile", _, socket) do
+    {:noreply, update(socket, :show_profile, &(!&1))}
   end
 
 
@@ -360,12 +369,14 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Dashboard do
 
           <Layouts.navbar
             title="Dashboard"
+            description="Pantau laporan dan layanan bantuan anda di sini."
             current_user={@current_user}
             notifications={@notifications}
             show_notifications={@show_notifications}
             show_all_notifications={@show_all_notifications}
             sidebar_collapsed={@sidebar_collapsed}
             mobile_sidebar_open={@mobile_sidebar_open}
+            show_profile={@show_profile}
           />
 
           <main class="flex-1 min-w-0 w-full overflow-x-hidden">
@@ -433,7 +444,7 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Dashboard do
             </section>
 
             <section class="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-4 py-3 px-6">
-              <div class="relative overflow-hidden flex items-start w-full min-w-0 rounded-xl shadow p-3 gap-2">
+              <div class="relative overflow-hidden flex items-start w-full min-w-0 rounded-xl shadow p-3 gap-2 dark:border dark:border-gray-700">
                 <div class="absolute -right-8 -bottom-12 w-40 h-32 pointer-events-none">
 
                   <div class="absolute right-0 bottom-0 w-36 h-28
@@ -461,7 +472,7 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Dashboard do
                   <span class="text-lg font-bold"><%= @count_ticket_done %></span>
                 </div>
               </div>
-              <div class="relative overflow-hidden flex items-start w-full min-w-0 rounded-lg shadow p-3 gap-2">
+              <div class="relative overflow-hidden flex items-start w-full min-w-0 rounded-lg shadow p-3 gap-2 dark:border dark:border-gray-700">
                 <div class="absolute -right-8 -bottom-12 w-40 h-32 pointer-events-none">
 
                   <div class="absolute right-0 bottom-0 w-36 h-28
@@ -490,7 +501,7 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Dashboard do
                 </div>
               </div>
 
-              <div class="relative overflow-hidden flex items-start w-full min-w-0 rounded-lg shadow p-3 gap-2">
+              <div class="relative overflow-hidden flex items-start w-full min-w-0 rounded-lg shadow p-3 gap-2 dark:border dark:border-gray-700">
                 <div class="absolute -right-8 -bottom-12 w-40 h-32 pointer-events-none">
 
                   <div class="absolute right-0 bottom-0 w-36 h-28
@@ -519,7 +530,7 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Dashboard do
                 </div>
               </div>
 
-              <div class="relative overflow-hidden flex items-start w-full min-w-0 rounded-lg shadow p-3 gap-2">
+              <div class="relative overflow-hidden flex items-start w-full min-w-0 rounded-lg shadow p-3 gap-2 dark:border dark:border-gray-700">
                 <div class="absolute -right-8 -bottom-12 w-40 h-32 pointer-events-none">
 
                   <div class="absolute right-0 bottom-0 w-36 h-28
@@ -551,7 +562,8 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Dashboard do
             </section>
 
             <section class="grid grid-cols-1 sm:grid-cols-1 lg:grid-cols-3 py-2 px-6 gap-4">
-              <div class="col-span-1 sm:col-span-1 lg:col-span-2 w-full min-w-0 px-4 py-3 bg-white shadow rounded-xl">
+              <div class="col-span-1 sm:col-span-1 lg:col-span-2 w-full min-w-0 px-4 py-3 bg-white shadow rounded-xl
+                dark:bg-gray-800">
                 <div class="flex flex-col lg:flex-row lg:justify-between gap-4">
                   <div class="flex items-center gap-3">
                     <div class="w-10 h-10 rounded-xl bg-blue-50 flex items-center justify-center dark:bg-blue-950">
@@ -678,7 +690,7 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Dashboard do
               </div>
 
               <div class="bg-white rounded-2xl border border-slate-100
-                  shadow-sm p-3 sm:p-4">
+                  shadow-sm p-3 sm:p-4 dark:bg-gray-800 dark:border-gray-700">
                 <div class="flex items-center gap-3 mb-7">
                   <div class="flex items-center justify-center
                               w-10 h-10 rounded-xl bg-amber-50">
@@ -687,7 +699,7 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Dashboard do
                   </div>
 
                   <div>
-                    <h3 class="text-lg font-bold text-slate-900">
+                    <h3 class="text-lg font-bold text-slate-900 dark:text-white">
                       Distribusi Rating
                     </h3>
                     <p class="text-xs text-slate-500">
@@ -701,7 +713,7 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Dashboard do
                   <%= for item <- @rating_distribution do %>
                     <div class="flex items-center gap-3 sm:gap-4">
                       <div class="w-19 shrink-0">
-                        <span class="text-sm font-medium text-slate-700">
+                        <span class="text-sm font-medium text-slate-700 dark:text-white">
                           {item.rating} Bintang
                         </span>
                       </div>
@@ -730,15 +742,14 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Dashboard do
 
                 </div>
 
-                <%!-- Footer --%>
                 <div class="mt-6 pt-4 border-t border-slate-100
-                            flex items-center justify-between">
+                            flex items-center justify-between dark:border-gray-700">
 
-                  <span class="text-xs text-slate-500">
+                  <span class="text-xs text-slate-500 dark:text-white">
                     Total ulasan
                   </span>
 
-                  <span class="text-sm font-semibold text-slate-700">
+                  <span class="text-sm font-semibold text-slate-700 dark:text-white">
                     {Enum.reduce(@rating_distribution, 0, fn item, acc ->
                       acc + item.count
                     end)} ulasan
@@ -750,8 +761,10 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Dashboard do
             </section>
 
             <section class="grid grid-cols-1 sm:grid-cols-1 lg:grid-cols-3 py-2 px-6 gap-4">
-              <div class="col-span-1 sm:col-span-1 lg:col-span-2 w-full min-w-0 px-4 py-3 bg-white shadow rounded-xl flex flex-col gap-2">
-                <div class="flex justify-between min-w-0 w-full items-center border-b border-gray-200 pb-2 flex-col sm:flex-col lg:flex-row gap-2">
+              <div class="col-span-1 sm:col-span-1 lg:col-span-2 w-full min-w-0 px-4 py-3 bg-white shadow rounded-xl flex flex-col gap-2
+                dark:bg-gray-800">
+                <div class="flex justify-between min-w-0 w-full items-center border-b border-gray-200 pb-2 flex-col sm:flex-col lg:flex-row gap-2
+                 dark:border-gray-700">
                   <div class="flex gap-2 w-full items-start sm:items-start lg:items-center">
                     <div class="rounded-xl bg-blue-50 p-1">
                       <.icon name="hero-chat-bubble-oval-left-ellipsis-solid"
@@ -822,14 +835,14 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Dashboard do
                 <% end %>
               </div>
               </div>
-              <div class="bg-white border border-gray-100 rounded-2xl shadow-sm p-5">
+              <div class="bg-white border border-gray-100 rounded-2xl shadow-sm p-5 dark:text-white dark:border-gray-700 dark:bg-gray-800">
                 <div class="flex items-center justify-between mb-5">
                   <div class="flex flex-col gap-1">
-                    <h3 class="text-sm font-bold text-gray-800">
+                    <h3 class="text-sm font-bold text-gray-800 dark:text-white">
                       Aktivitas Terbaru
                     </h3>
                     <p class="text-xs text-gray-400">
-                      Pantau perkembangan aktivitas penanganan ticket
+                      Pantau perkembangan aktivitas penanganan tiket
                     </p>
                   </div>
 
@@ -876,7 +889,7 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Dashboard do
                           </div>
                           <% {tanggal, jam} = HelperTask.convert_utc_datetime(activity.inserted_at) %>
                           <div class="flex flex-col min-w-18.5 text-right">
-                            <span class="text-[10px] font-medium text-gray-600">
+                            <span class="text-[10px] font-medium text-gray-600 dark:text-white">
                               <%= tanggal %>
                             </span>
                             <span class="text-[10px] text-gray-400">

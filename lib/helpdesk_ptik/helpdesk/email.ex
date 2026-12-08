@@ -221,7 +221,7 @@ defmodule HelpdeskPtik.Helpdesk.Email do
           -------------
           Nomor Ticket : #{ticket.ticket_number}
           Judul        : #{ticket.title}
-          Kategori     : #{Helpdesk.get_category_ticket(ticket.c_id).name}
+          Kategori     : #{ticket.category_name}
           Prioritas    : #{ticket.priority}
           Status       : #{ticket.status}
 

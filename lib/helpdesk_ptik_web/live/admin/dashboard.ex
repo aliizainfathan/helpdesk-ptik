@@ -33,7 +33,13 @@ defmodule HelpdeskPtikWeb.Live.Admin.Dashboard do
         |> assign(:show_modal_edit, false)
         |> assign(:delete_notification_id, nil)
         |> assign(:edit_ticket_data, nil)
+        |> assign(:show_profile, false)
     }
+  end
+
+  @impl true
+  def handle_event("open-profile", _, socket) do
+    {:noreply, update(socket, :show_profile, &(!&1))}
   end
 
   @impl true
@@ -53,8 +59,11 @@ defmodule HelpdeskPtikWeb.Live.Admin.Dashboard do
 
       <div class="flex min-w-0 flex-1 flex-col">
 
-        <Layouts.navbar title="Dashboard" current_user={@current_user} notifications={@notifications}
-        show_notifications={@show_notifications} show_all_notifications={@show_all_notifications} />
+        <Layouts.navbar title="Dashboard"
+         description="Kelola layanan Helpdesk dan akun pengguna UPT TIK"
+         current_user={@current_user} notifications={@notifications}
+        show_notifications={@show_notifications} show_all_notifications={@show_all_notifications}
+         show_profile={@show_profile}/>
 
         <main class="flex-1 overflow-y-auto p-6 h-screen flex flex-col">
 
@@ -68,7 +77,7 @@ defmodule HelpdeskPtikWeb.Live.Admin.Dashboard do
 
               <div class="relative z-10 max-w-[60%]">
                 <span class="block text-xl font-semibold">
-                  Selamat Datang, Admin PTIK 👋
+                  Selamat Datang, Admin HELPDESK👋
                 </span>
 
                 <span class="mt-2 block text-sm">

@@ -39,6 +39,7 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.CreateNewTicket do
       |> assign(:delete_notification_id, nil)
       |> assign(:sidebar_collapsed, false)
       |> assign(:mobile_sidebar_open, false)
+      |> assign(:show_profile, false)
       |> allow_upload(:attachments,
         accept: ~w(.jpg .jpeg .png .pdf .doc .docx),
         max_entries: 5,
@@ -156,6 +157,14 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.CreateNewTicket do
                     end
                   )
 
+                new_ticket = Helpdesk.list_ticket_technician(ticket.id)
+
+                Phoenix.PubSub.broadcast(
+                  HelpdeskPtik.PubSub,
+                  "technician:#{technician_id}",
+                  {:ticket_created, new_ticket}
+                )
+
                 Mailer.deliver(Email.ticket_created(ticket))
 
                 notif_data = %{
@@ -181,15 +190,6 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.CreateNewTicket do
                       label: "GAGAL MENYIMPAN NOTIFIKASI"
                     )
                 end
-
-
-                new_ticket = Helpdesk.list_ticket_technician(ticket.id)
-
-                Phoenix.PubSub.broadcast(
-                  HelpdeskPtik.PubSub,
-                  "technician:#{technician_id}",
-                  {:ticket_created, new_ticket}
-                )
 
                 {:noreply,
                 socket
@@ -293,6 +293,11 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.CreateNewTicket do
   end
 
   @impl true
+  def handle_event("open-profile", _, socket) do
+    {:noreply, update(socket, :show_profile, &(!&1))}
+  end
+
+  @impl true
   def handle_info({:notifications, notifications}, socket) do
     {:noreply,
       socket
@@ -321,9 +326,12 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.CreateNewTicket do
             @sidebar_collapsed && "lg:ml-16",
             !@sidebar_collapsed && "lg:ml-60"
           ]}>
-            <Layouts.navbar title="Create New Ticket" current_user={@current_user} notifications={@notifications}
+            <Layouts.navbar title="Buat Tiket Baru"
+            description="Buat ticket bantuan baru untuk melaporkan masalah."
+            current_user={@current_user} notifications={@notifications}
             show_notifications={@show_notifications} show_all_notifications={@show_all_notifications} all_notifications_user={@all_notifications_user}
-            sidebar_collapsed={@sidebar_collapsed} mobile_sidebar_open={@mobile_sidebar_open} />
+            sidebar_collapsed={@sidebar_collapsed} mobile_sidebar_open={@mobile_sidebar_open}
+            show_profile={@show_profile} />
 
            <main class="flex-1 min-w-0 w-full overflow-x-hidden p-4">
 

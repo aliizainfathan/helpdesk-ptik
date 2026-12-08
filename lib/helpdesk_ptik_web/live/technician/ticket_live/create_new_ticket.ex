@@ -43,6 +43,7 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.CreateNewTicket do
       |> assign(:search_results, [])
       |> assign(:selected_user, nil)
       |> assign(:user_search_error, nil)
+      |> assign(:show_profile, false)
       |> allow_upload(:attachments,
         accept: ~w(.jpg .jpeg .png .pdf .doc .docx),
         max_entries: 5,
@@ -366,6 +367,11 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.CreateNewTicket do
   end
 
   @impl true
+  def handle_event("open-profile", _, socket) do
+    {:noreply, update(socket, :show_profile, &(!&1))}
+  end
+
+  @impl true
   def handle_info({:notifications, notifications}, socket) do
     {:noreply,
       socket
@@ -394,9 +400,11 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.CreateNewTicket do
             @sidebar_collapsed && "lg:ml-16",
             !@sidebar_collapsed && "lg:ml-60"
           ]}>
-            <Layouts.navbar title="Create New Ticket" current_user={@current_user} notifications={@notifications}
+            <Layouts.navbar title="Buat Tiket Baru"
+            description="Buat ticket bantuan baru untuk pengguna."
+            current_user={@current_user} notifications={@notifications}
             show_notifications={@show_notifications} show_all_notifications={@show_all_notifications} all_notifications_user={@all_notifications_user}
-            sidebar_collapsed={@sidebar_collapsed} mobile_sidebar_open={@mobile_sidebar_open} />
+            sidebar_collapsed={@sidebar_collapsed} mobile_sidebar_open={@mobile_sidebar_open} show_profile={@show_profile} />
 
            <main class="flex-1 min-w-0 w-full overflow-x-hidden p-4">
 

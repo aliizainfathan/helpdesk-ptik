@@ -13,10 +13,12 @@ defmodule HelpdeskPtik.Helpdesk.Ticket do
     field :technician_id, :id
     field :read_at, :utc_datetime
     field :archive_at, :utc_datetime
+    field :user_archive_at, :utc_datetime
     field :resolution_summary, :string
     field :resolved_at, :utc_datetime
     field :first_response_at, :utc_datetime
     field :pin_condition, :boolean
+    field :user_pin_condition, :boolean
 
     has_many :ticket_messages, HelpdeskPtik.Helpdesk.TicketMessage
     has_many :ticket_attachments, HelpdeskPtik.Helpdesk.TicketAttachment
@@ -29,8 +31,8 @@ defmodule HelpdeskPtik.Helpdesk.Ticket do
   @doc false
   def changeset(ticket, attrs) do
     ticket
-    |> cast(attrs, [:ticket_number, :title, :description, :status, :priority, :pin_condition,
-      :category_id, :user_id, :technician_id, :read_at, :archive_at, :resolution_summary, :resolved_at,
+    |> cast(attrs, [:ticket_number, :title, :description, :status, :priority, :pin_condition, :user_pin_condition,
+      :category_id, :user_id, :technician_id, :read_at, :archive_at, :user_archive_at, :resolution_summary, :resolved_at,
       :first_response_at])
     |> validate_required([:ticket_number, :title, :description, :status, :priority, :category_id, :user_id, :technician_id])
     |> validate_inclusion(:status, ["open", "on_progress", "done"])
