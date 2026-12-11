@@ -29,11 +29,11 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Profile do
             }
           true ->
             all_notifications_user = Helpdesk.get_all_notification_by_user(current_user.id)
-
+            IO.inspect(Helpdesk.get_user_with_profiles(current_user.id), label: "DATA TEKNISI USER")
             case current_user.role do
               "technician" ->
                 {:ok, socket
-                  |> assign(:current_user, current_user)
+                  |> assign(:current_user, Helpdesk.get_user_with_profiles(current_user.id))
                   |> assign(:sidebar_collapsed, false)
                   |> assign(:mobile_sidebar_open, false)
                   |> assign(:notifications, all_notifications_user)
@@ -41,6 +41,9 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Profile do
                   |> assign(:show_all_notifications, false)
                   |> assign(:division_technician, Helpdesk.get_category_technician(current_user.id))
                   |> assign(:show_profile, false)
+                  |> assign(:mobile_sidebar_open, false)
+                  |> assign(:show_modal_edit_profile, false)
+                  |> assign(:profile_form, to_form(%{}, as: :profile))
 
                 }
               _ ->
@@ -53,7 +56,18 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Profile do
 
     end
 
-    @impl true
+  @impl true
+  def handle_event("toggle-mobile-sidebar", _params, socket) do
+  {:noreply,
+   update(socket, :mobile_sidebar_open, &(!&1))}
+  end
+
+  @impl true
+  def handle_event("close-mobile-sidebar", _params, socket) do
+    {:noreply, assign(socket, :mobile_sidebar_open, false)}
+  end
+
+  @impl true
   def handle_event("notification-button", _, socket) do
     {:noreply,
       socket
@@ -138,6 +152,73 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Profile do
   end
 
   @impl true
+  def handle_event("show_modal_edit_profile", _params, socket) do
+    user = socket.assigns.current_user
+    staff = user.staff_profile
+
+    profile_data = %{
+      "name" => user.name || "",
+      "email" => user.email || "",
+      "nip" => (staff && staff.nip) || "",
+      "nidn" => (staff && staff.nidn) || "",
+      "position" => (staff && staff.position) || "",
+      "department" => (staff && staff.department) || "",
+      "phone" => (staff && staff.phone) || ""
+    }
+
+    {:noreply,
+    socket
+    |> assign(:show_modal_edit_profile, true)
+    |> assign(:profile_form, to_form(profile_data, as: :profile))}
+  end
+
+  @impl true
+  def handle_event("update-profile", %{"profile" => params}, socket) do
+    user = socket.assigns.current_user
+
+    case Helpdesk.update_user_profile(user, params) do
+      {:ok, updated_user} ->
+        {:noreply,
+        socket
+        |> assign(:current_user, updated_user)
+        |> assign(:show_modal_edit_profile, false)
+        |> put_flash(:info, "Profil teknisi berhasil diperbarui.")}
+
+      {:error, %Ecto.Changeset{} = changeset} ->
+        {:noreply,
+        socket
+        |> assign(:profile_form, to_form(changeset, as: :profile))
+        |> put_flash(:error, "Periksa kembali informasi profil kamu.")}
+
+      {:error, :profile_not_found} ->
+        {:noreply,
+        socket
+        |> put_flash(:error, "Profil staf belum tersedia.")}
+
+      _ ->
+        {:noreply,
+        put_flash(socket, :error, "Gagal memperbarui profil teknisi.")}
+    end
+  end
+
+  @impl true
+  def handle_event("close_modal_edit_profile", _params, socket) do
+    {:noreply,
+    socket
+    |> assign(:show_modal_edit_profile, false)}
+  end
+
+  @impl true
+  def handle_info({:notifications, notifications}, socket) do
+    {:noreply,
+      socket
+      |> update(:notifications, fn notifications_info ->
+        [notifications | notifications_info]
+      end)
+  }
+  end
+
+  @impl true
   def handle_params(_params, uri, socket) do
     {:noreply,
       socket
@@ -175,21 +256,18 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Profile do
             mobile_sidebar_open={@mobile_sidebar_open}
             show_profile={@show_profile}
           />
-
           <main class="flex-1 min-w-0 w-full overflow-x-hidden mb-4">
             <div class="w-full min-w-0 space-y-5 px-4 mt-3">
 
               <% current_user = @current_user %>
 
-              <div class="flex items-center justify-between">
-                <div>
-                  <h1 class="text-lg font-semibold text-gray-900 dark:text-gray-100">
-                    Profil Pengguna
-                  </h1>
-                  <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
-                    Kelola informasi dan identitas akun Anda
-                  </p>
-                </div>
+              <div>
+                <h1 class="text-lg font-semibold text-gray-900 dark:text-gray-100">
+                  Profil Teknisi
+                </h1>
+                <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                  Kelola informasi akun, divisi, dan keahlian teknisi
+                </p>
               </div>
 
               <div class="relative overflow-hidden rounded-xl border border-gray-200
@@ -217,13 +295,9 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Profile do
                       <span class="inline-flex items-center gap-1.5 rounded-md
                         bg-blue-50 px-2.5 py-1 text-xs font-medium text-blue-700
                         dark:bg-blue-950 dark:text-blue-300">
-                        <.icon name="hero-check-circle-solid" class="size-3.5"/>
-                        <%= case @current_user.role do %>
-                          <% "admin" -> %> Admin
-                          <% "user" -> %> User
-                          <% "technician" -> %> Teknisi
-                          <% _ -> %> Tidak Diketahui
-                        <% end %>
+
+                        <.icon name="hero-wrench-screwdriver" class="size-3.5"/>
+                        Teknisi
                       </span>
                     </div>
 
@@ -238,14 +312,14 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Profile do
                       <span class="hidden text-gray-300 sm:block">|</span>
 
                       <div class="flex items-center gap-2">
-                        <.icon name="hero-identification" class="size-4 text-gray-400"/>
-                        <p>
+                        <.icon name="hero-briefcase" class="size-4 text-gray-400"/>
+                        <span>
                           <%= if @division_technician == [] do %>
-                            Belum diisi
+                            Belum memiliki divisi
                           <% else %>
                             {Enum.map_join(@division_technician, ", ", & &1.category_name)}
                           <% end %>
-                        </p>
+                        </span>
                       </div>
                     </div>
                   </div>
@@ -283,12 +357,12 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Profile do
                       Informasi Akun
                     </h3>
                     <p class="text-[11px] text-gray-500 dark:text-gray-400">
-                      Informasi dasar akun pengguna
+                      Informasi dasar akun teknisi
                     </p>
                   </div>
                 </div>
 
-                <div class="grid grid-cols-1 gap-x-8 gap-y-4 p-4 sm:grid-cols-2">
+                <div class="grid grid-cols-1 gap-x-8 gap-y-5 p-4 sm:grid-cols-2">
 
                   <div>
                     <p class="text-xs text-gray-500 dark:text-gray-400">
@@ -303,22 +377,17 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Profile do
                     <p class="text-xs text-gray-500 dark:text-gray-400">
                       Email
                     </p>
-                    <p class="mt-1 break-all text-sm font-medium text-gray-800
-                      dark:text-gray-200">
+                    <p class="mt-1 break-all text-sm font-medium text-gray-800 dark:text-gray-200">
                       {current_user.email}
                     </p>
                   </div>
 
                   <div>
                     <p class="text-xs text-gray-500 dark:text-gray-400">
-                      Divisi Teknis
+                      NIP
                     </p>
                     <p class="mt-1 text-sm font-medium text-gray-800 dark:text-gray-200">
-                      <%= if @division_technician == [] do %>
-                        Belum diisi
-                      <% else %>
-                        {Enum.map_join(@division_technician, ", ", & &1.category_name)}
-                      <% end %>
+                      {Map.get(current_user.staff_profile, :nip) || "Belum diisi"}
                     </p>
                   </div>
 
@@ -326,14 +395,8 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Profile do
                     <p class="text-xs text-gray-500 dark:text-gray-400">
                       Role Pengguna
                     </p>
-                    <p class="mt-1 text-sm font-medium capitalize text-gray-800
-                      dark:text-gray-200">
-                      <%= case @current_user.role do %>
-                        <% "admin" -> %> Admin
-                        <% "user" -> %> User
-                        <% "technician" -> %> Teknisi
-                        <% _ -> %> Tidak Diketahui
-                      <% end %>
+                    <p class="mt-1 text-sm font-medium text-gray-800 dark:text-gray-200">
+                      Teknisi
                     </p>
                   </div>
 
@@ -356,7 +419,7 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Profile do
                       Tanggal Bergabung
                     </p>
                     <p class="mt-1 text-sm font-medium text-gray-800 dark:text-gray-200">
-                      {if Map.get(current_user, :inserted_at),
+                      {if current_user.inserted_at,
                         do: Calendar.strftime(current_user.inserted_at, "%d %B %Y"),
                         else: "—"}
                     </p>
@@ -373,7 +436,7 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Profile do
 
                   <div class="flex size-8 items-center justify-center rounded-lg
                     bg-blue-50 text-blue-600 dark:bg-blue-950 dark:text-blue-400">
-                    <.icon name="hero-information-circle" class="size-4"/>
+                    <.icon name="hero-wrench-screwdriver" class="size-4"/>
                   </div>
 
                   <div>
@@ -381,42 +444,115 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Profile do
                       Informasi Tambahan
                     </h3>
                     <p class="text-[11px] text-gray-500 dark:text-gray-400">
-                      Informasi akademik dan kontak pengguna
+                      Divisi dan kompetensi teknis yang dimiliki
                     </p>
                   </div>
                 </div>
 
-                <div class="grid grid-cols-1 gap-x-8 gap-y-4 p-4">
-
+                <div class="grid grid-cols-1 gap-5 p-4 sm:grid-cols-2">
                   <div>
-                    <p class="text-xs text-gray-500 dark:text-gray-400">
-                      Keahlian
+                    <p class="text-xs font-medium text-gray-500 dark:text-gray-400">
+                      Divisi Teknis
                     </p>
-                    <p class="mt-1 text-sm font-medium text-gray-800 dark:text-gray-200">
-                      <%= if @division_technician == [] do %>
-                        Belum diisi
-                      <% else %>
-                        {Enum.map_join(@division_technician, ", ", & &1.description)}
-                      <% end %>
-                    </p>
+
+                    <%= if @division_technician == [] do %>
+                      <p class="mt-2 text-sm text-gray-500 dark:text-gray-400">
+                        Belum ada divisi teknis yang terdaftar.
+                      </p>
+                    <% else %>
+                      <div class="mt-2 flex flex-wrap gap-2">
+                        <%= for division <- @division_technician do %>
+                          <span class="inline-flex items-center gap-1.5 rounded-md
+                            bg-blue-50 px-2.5 py-1.5 text-xs font-medium text-blue-700
+                            dark:bg-blue-950 dark:text-blue-300">
+                            <.icon name="hero-briefcase" class="size-3.5"/>
+                            {division.category_name}
+                          </span>
+                        <% end %>
+                      </div>
+                    <% end %>
                   </div>
 
                   <div>
-                    <p class="text-xs text-gray-500 dark:text-gray-400">
+                    <p class="text-xs font-medium text-gray-500 dark:text-gray-400">
+                      Keahlian Teknisi
+                    </p>
+
+                    <%= if @division_technician == [] do %>
+                      <p class="mt-2 text-sm text-gray-500 dark:text-gray-400">
+                        Belum ada keahlian yang terdaftar.
+                      </p>
+                    <% else %>
+                      <div class="mt-2 flex flex-wrap gap-2">
+                        <%= for division <- @division_technician do %>
+                          <span class="inline-flex items-center gap-1.5 rounded-md
+                            border border-gray-200 px-2.5 py-1.5 text-xs
+                            font-medium text-gray-700 dark:border-gray-700
+                            dark:text-gray-300">
+                            <.icon name="hero-check-badge"
+                              class="size-3.5 text-green-600 dark:text-green-400"/>
+                            {division.description}
+                          </span>
+                        <% end %>
+                      </div>
+                    <% end %>
+                  </div>
+
+                  <div>
+                    <p class="text-xs font-medium text-gray-500 dark:text-gray-400">
+                      Departemen
+                    </p>
+                    <div class="mt-1 flex items-center gap-2">
+                      <.icon name="hero-building-office-2"
+                        class="size-4 text-gray-400"/>
+                      <p class="text-sm font-medium text-gray-800 dark:text-gray-200">
+                        {Map.get(current_user.staff_profile, :department) || "Belum diisi"}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div>
+                    <p class="text-xs font-medium text-gray-500 dark:text-gray-400">
+                      Jabatan
+                    </p>
+                    <div class="mt-1 flex items-center gap-2">
+                      <.icon name="hero-identification"
+                        class="size-4 text-gray-400"/>
+                      <p class="text-sm font-medium text-gray-800 dark:text-gray-200">
+                        {Map.get(current_user.staff_profile, :position) || "Belum diisi"}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div>
+                    <p class="text-xs font-medium text-gray-500 dark:text-gray-400">
                       Nomor HP
                     </p>
-                    <p class="mt-1 text-sm font-medium text-gray-800 dark:text-gray-200">
-                      {Map.get(current_user, :phone) || "Belum diisi"}
-                    </p>
+                    <div class="mt-1 flex items-center gap-2">
+                      <.icon name="hero-phone"
+                        class="size-4 text-gray-400"/>
+                      <p class="text-sm font-medium text-gray-800 dark:text-gray-200">
+                        {Map.get(current_user.staff_profile, :phone) || "Belum diisi"}
+                      </p>
+                    </div>
                   </div>
 
                 </div>
               </div>
+
             </div>
           </main>
+
         </div>
       </div>
 
+
+      <Layouts.modal_edit_profile_technician
+        current_user={@current_user}
+        show_modal_edit_profile={@show_modal_edit_profile}
+        profile_form={@profile_form}
+      />
+    <Layouts.flash_group flash={@flash} />
     """
   end
 end

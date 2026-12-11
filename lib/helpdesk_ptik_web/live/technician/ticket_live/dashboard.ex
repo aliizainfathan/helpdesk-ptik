@@ -26,7 +26,6 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Dashboard do
               |> Phoenix.LiveView.redirect(to: ~p"/users/log-in")
             }
           true ->
-
             case current_user.role do
               "technician" ->
 

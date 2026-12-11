@@ -29,6 +29,7 @@ defmodule HelpdeskPtik.EmailVerificationCodes do
       :last_sent
     ])
     |> validate_required([
+      :registration_request_id,
       :email,
       :code_hash,
       :expired_at,

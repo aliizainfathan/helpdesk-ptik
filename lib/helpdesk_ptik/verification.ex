@@ -28,7 +28,7 @@ defmodule HelpdeskPtik.Verification do
 
   def create_verification(email) do
     verification = Helpdesk.get_email_verification_otp(email)
-
+    req = Helpdesk.get_request_registration(email)
     case verification do
       nil ->
         otp = generate_otp()
@@ -41,7 +41,8 @@ defmodule HelpdeskPtik.Verification do
           code_hash: code_hash,
           expired_at: expired_at,
           attempts: 0,
-          last_sent: time_now
+          last_sent: time_now,
+          registration_request_id: req.id
         }
 
         case Helpdesk.insert_email_verification_codes(
@@ -109,7 +110,6 @@ defmodule HelpdeskPtik.Verification do
         expired_at = DateTime.add(time_now, @otp_expiration_minutes * 60, :second)
 
         attrs = %{
-          registration_request_id: verification.id,
           email: verification.email,
           code_hash: code_hash,
           expired_at: expired_at,

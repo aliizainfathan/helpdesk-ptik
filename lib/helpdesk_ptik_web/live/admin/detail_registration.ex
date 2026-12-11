@@ -52,8 +52,10 @@ defmodule HelpdeskPtikWeb.Live.Admin.DetailRegistration do
       |> assign(:show_photo, false)
       |> assign(:show_modal_edit, false)
       |> assign(:delete_notification_id, nil)
-      |> assign(:edit_ticket_data, nil)
       |> assign(:show_profile, false)
+      |> assign(:sidebar_collapsed, false)
+      |> assign(:mobile_sidebar_open, false)
+      |> assign(:show_modal_delete, false)
     }
 
   end
@@ -96,7 +98,7 @@ defmodule HelpdeskPtikWeb.Live.Admin.DetailRegistration do
     id_request = String.to_integer(id)
     req = Helpdesk.get_registration_request_by_id(id_request)
 
-    case Helpdesk.update_registration_request(req, %{reject_reason: nil,status: "approved"}) do
+    case Helpdesk.update_registration_request(req, %{reject_reason: nil, status: "approved"}) do
       {:ok, req} ->
         update_registration = Helpdesk.get_registration_request_by_id(req.id)
 
@@ -177,6 +179,33 @@ defmodule HelpdeskPtikWeb.Live.Admin.DetailRegistration do
     {:noreply, update(socket, :show_profile, &(!&1))}
   end
 
+   @impl true
+  def handle_event("toggle-sidebar", _params, socket) do
+    {:noreply,
+      update(socket, :sidebar_collapsed, fn collapsed ->
+        not collapsed
+      end)}
+  end
+
+  def handle_event("toggle-mobile-sidebar", _params, socket) do
+  {:noreply,
+   update(socket, :mobile_sidebar_open, &(!&1))}
+  end
+
+  def handle_event("close-mobile-sidebar", _params, socket) do
+    {:noreply, assign(socket, :mobile_sidebar_open, false)}
+  end
+
+  @impl true
+  def handle_info({:notifications, notifications}, socket) do
+    {:noreply,
+      socket
+      |> update(:notifications, fn notifications_info ->
+        [notifications | notifications_info]
+      end)
+  }
+  end
+
   @impl true
   def handle_params(_params, uri, socket) do
     IO.inspect(URI.parse(uri).path, label: "nama pathnya======")
@@ -188,26 +217,40 @@ defmodule HelpdeskPtikWeb.Live.Admin.DetailRegistration do
   @impl true
   def render(assigns) do
     ~H"""
-    <div class="flex h-screen overflow-hidden bg-gray-50 text-gray-900 dark:bg-gray-900 dark:text-white font-poppins">
+    <div class="flex min-h-screen bg-gray-50 text-gray-900 dark:bg-gray-900 dark:text-white font-poppins">
 
-      <Layouts.sidebar_admin current_user={@current_user} current_path={@current_path} />
+      <Layouts.sidebar_admin current_user={@current_user} current_path={@current_path} sidebar_collapsed={@sidebar_collapsed}
+          mobile_sidebar_open={@mobile_sidebar_open}/>
 
-      <div class="flex min-w-0 flex-1 flex-col">
+        <div class={[
+          "flex min-h-screen min-w-0 flex-1 flex-col",
+          "transition-[margin] duration-300 ease-in-out",
+          @sidebar_collapsed && "lg:ml-16",
+          !@sidebar_collapsed && "lg:ml-60"
+        ]}>
 
         <Layouts.navbar title="Registrasi Pengguna"
         description="Kelola permintaan registrasi pengguna" current_user={@current_user} notifications={@notifications}
         show_notifications={@show_notifications} show_all_notifications={@show_all_notifications}
-          show_profile={@show_profile} />
+          show_profile={@show_profile} sidebar_collapsed={@sidebar_collapsed}
+          mobile_sidebar_open={@mobile_sidebar_open}/>
 
-        <main class="max-h-screen overflow-y-hidden p-6">
-          <.link navigate={~p"/admin/registration"}
-            class="w-full flex items-center justify-start gap-1 text-xs
-              text-blue-400">
-            <.icon name="hero-arrow-left" />
-            <span>Kembali ke Daftar Registrasi</span>
-          </.link>
+        <main class="flex-1 min-w-0 w-full overflow-x-hidden px-4 py-2">
+          <div class="mb-2 mt-2 flex flex-wrap items-center justify-between gap-3 px-2">
+            <div>
+              <div class="mb-2 flex items-center gap-2 text-xs text-gray-500 dark:text-gray-400">
+                <.link navigate={~p"/admin/registration"} class="hover:text-blue-600">
+                  Kembali ke daftar registrasi
+                </.link>
+                <.icon name="hero-chevron-right" class="size-3"/>
+                <span class="text-gray-800 dark:text-gray-200">
+                  Detail Registrasi Pengguna
+                </span>
+              </div>
+            </div>
 
-          <div class="w-full px-5 py-4 bg-white mt-5 rounded-md shadow-xs dark:bg-gray-800">
+          </div>
+          <div class="w-full px-5 py-4 bg-white rounded-md shadow-xs dark:bg-gray-800">
             <div class="flex items-start justify-between">
               <span class="font-semibold">Detail Registrasi</span>
 
@@ -382,6 +425,7 @@ defmodule HelpdeskPtikWeb.Live.Admin.DetailRegistration do
     <Layouts.flash_group flash={@flash} />
     <Layouts.modal_reject_registration show_modal_reject_registration={@show_modal_reject_registration} />
     <Layouts.modal_accept_registration show_modal_accept_registration={@show_modal_accept_registration} req_registration={@req_registration} />
+     <Layouts.modal_delete show_modal_delete={@show_modal_delete} />
     """
   end
 

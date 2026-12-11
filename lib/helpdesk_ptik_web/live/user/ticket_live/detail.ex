@@ -151,7 +151,7 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Detail do
             ticket_id: ticket_id,
             message: "Pesan baru dari pengguna #{socket.assigns.current_user.name}"}
 
-          case Helpdesk.insert_notifications(notif_data, socket.assigns.ticket.user_id) do
+          case Helpdesk.insert_notifications(notif_data, socket.assigns.ticket.technician_id) do
             {:ok, notif_ticket} ->
               # pubsub realtime message notifications
               Phoenix.PubSub.broadcast(HelpdeskPtik.PubSub, HelperTask.notifications_technician(socket.assigns.ticket.user_id),
@@ -275,7 +275,7 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Detail do
               message: "Informasi tiket #{updated_ticket.ticket_number} berhasil diperbarui oleh user."
             }
 
-            case Helpdesk.insert_notifications(notif_data, user_id) do
+            case Helpdesk.insert_notifications(notif_data, params["technician_id"]) do
               {:ok, notif_ticket} ->
                 Phoenix.PubSub.broadcast(
                   HelpdeskPtik.PubSub,
@@ -579,7 +579,7 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Detail do
                         ticket_id: socket.assigns.ticket.id,
                         message: "Pengajuan pendampingan oleh pengguna pada tiket - #{socket.assigns.ticket.ticket_number}"}
 
-                      case Helpdesk.insert_notifications(notif_data, socket.assigns.ticket.user_id) do
+                      case Helpdesk.insert_notifications(notif_data, socket.assigns.ticket.technician_id) do
                         {:ok, notif_ticket} ->
                           # pubsub realtime message notifications
                           Phoenix.PubSub.broadcast(HelpdeskPtik.PubSub, HelperTask.notifications_technician(socket.assigns.ticket.technician_id),
@@ -721,7 +721,7 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Detail do
           ticket_id: socket.assigns.ticket.id,
           message: "Pengajuan pendampingan oleh pengguna pada tiket - #{socket.assigns.ticket.ticket_number} telah disetujui."}
 
-        case Helpdesk.insert_notifications(notif_data, socket.assigns.ticket.user_id) do
+        case Helpdesk.insert_notifications(notif_data, socket.assigns.ticket.technician_id) do
           {:ok, notif_ticket} ->
             # pubsub realtime message notifications
             Phoenix.PubSub.broadcast(HelpdeskPtik.PubSub, HelperTask.notifications_technician(socket.assigns.ticket.technician_id),
@@ -872,6 +872,20 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Detail do
           "technician:#{socket.assigns.ticket.technician_id}",
           {:feedback, feedback}
         )
+
+        notif_data = %{type: "Ulasan",
+          ticket_id: socket.assigns.ticket.id,
+          message: "Ulasan pelayanan pengguna pada tiket - #{socket.assigns.ticket.ticket_number}"}
+
+        case Helpdesk.insert_notifications(notif_data, socket.assigns.ticket.technician_id) do
+          {:ok, notif_ticket} ->
+            # pubsub realtime message notifications
+            Phoenix.PubSub.broadcast(HelpdeskPtik.PubSub, HelperTask.notifications_technician(socket.assigns.ticket.technician_id),
+            {:notifications, notif_ticket})
+
+          {:error, _changeset} -> {:noreply, socket}
+        end
+
         {:noreply,
           socket
             |> put_flash(:info, "Ulasan Berhsil Terkirim!")
@@ -1651,7 +1665,7 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Detail do
 
                                 <button
                                   type="submit"
-                                  disabled={@ticket.status == "done"}
+                                  disabled={@ticket.status in ["open", "done"]}
                                   class="flex flex-1 sm:flex-none items-center justify-center gap-2 rounded-lg
                                         bg-blue-600 px-4 py-2.5 text-xs font-semibold text-white
                                         shadow-sm shadow-blue-500/20 transition hover:bg-blue-700

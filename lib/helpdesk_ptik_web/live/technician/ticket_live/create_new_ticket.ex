@@ -9,6 +9,7 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.CreateNewTicket do
   alias HelpdeskPtik.Mailer
   alias HelpdeskPtik.Helpdesk.Email
 
+
     @impl true
     def mount(_params, session, socket) do
       current_user =
@@ -18,38 +19,52 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.CreateNewTicket do
             nil -> nil
           end
         end
+      cond do
+        is_nil(current_user) ->
+          {:ok, socket
+            |> Phoenix.LiveView.put_flash(
+              :error,
+              "Silakan login terlebih dahulu."
+            )
+            |> Phoenix.LiveView.redirect(to: ~p"/users/log-in")
+          }
+        true ->
 
-      notification_user = Helpdesk.get_notifications_by_user(current_user.id)
-      all_notifications_user = Helpdesk.get_all_notification_by_user(current_user.id)
+          case current_user.role do
+            "technician" ->
+            notification_user = Helpdesk.get_notifications_by_user(current_user.id)
+            all_notifications_user = Helpdesk.get_all_notification_by_user(current_user.id)
 
-       # subscribe pubsub notifications
-      if connected?(socket) do
-          Phoenix.PubSub.subscribe(HelpdeskPtik.PubSub, "notifications:technician:#{current_user.id}")
+            # subscribe pubsub notifications
+            if connected?(socket) do
+                Phoenix.PubSub.subscribe(HelpdeskPtik.PubSub, "notifications:technician:#{current_user.id}")
+            end
+
+            {:ok,
+            socket
+            |> assign(:current_user, current_user)
+            |> assign(:form_params, %{})
+            |> assign(:notifications, notification_user)
+            |> assign(:all_notifications_user, all_notifications_user)
+            |> assign(:show_notifications, false)
+            |> assign(:show_all_notifications, false)
+            |> assign(:show_modal_delete, false)
+            |> assign(:delete_notification_id, nil)
+            |> assign(:sidebar_collapsed, false)
+            |> assign(:mobile_sidebar_open, false)
+            |> assign(:search_user, "")
+            |> assign(:search_results, [])
+            |> assign(:selected_user, nil)
+            |> assign(:user_search_error, nil)
+            |> assign(:show_profile, false)
+            |> allow_upload(:attachments,
+              accept: ~w(.jpg .jpeg .png .pdf .doc .docx),
+              max_entries: 5,
+              max_file_size: 10_000_000,
+              auto_upload: true
+          )}
+        end
       end
-
-      {:ok,
-      socket
-      |> assign(:current_user, current_user)
-      |> assign(:form_params, %{})
-      |> assign(:notifications, notification_user)
-      |> assign(:all_notifications_user, all_notifications_user)
-      |> assign(:show_notifications, false)
-      |> assign(:show_all_notifications, false)
-      |> assign(:show_modal_delete, false)
-      |> assign(:delete_notification_id, nil)
-      |> assign(:sidebar_collapsed, false)
-      |> assign(:mobile_sidebar_open, false)
-      |> assign(:search_user, "")
-      |> assign(:search_results, [])
-      |> assign(:selected_user, nil)
-      |> assign(:user_search_error, nil)
-      |> assign(:show_profile, false)
-      |> allow_upload(:attachments,
-        accept: ~w(.jpg .jpeg .png .pdf .doc .docx),
-        max_entries: 5,
-        max_file_size: 10_000_000,
-        auto_upload: true
-     )}
     end
 
   @impl true
@@ -175,6 +190,8 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.CreateNewTicket do
 
             ticket_params =
               params
+              |> Map.put("title", String.trim(params["title"]))
+              |> Map.put("description", String.trim(params["description"]))
               |> Map.put("user_id", user_id)
               |> Map.put("technician_id", technician_id)
 

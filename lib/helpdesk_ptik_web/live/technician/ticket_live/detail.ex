@@ -178,21 +178,21 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Detail do
           %{
             type: "Update Tiket",
             ticket_id: ticket_id,
-            message: "Status tiket berhasil diubah #{old_status} ke #{status}."
+            message: "Status tiket #{socket.assigns.ticket.ticket_number} berhasil diubah #{old_status} ke #{status}."
           }
 
         "on_progress" ->
           %{
             type: "Update Tiket",
             ticket_id: ticket_id,
-            message: "Status tiket berhasil diubah #{old_status} ke #{status}."
+            message: "Status tiket #{socket.assigns.ticket.ticket_number} berhasil diubah #{old_status} ke #{status}."
           }
 
         _ ->
           %{
             type: "Update Tiket",
             ticket_id: ticket_id,
-            message: "Status tiket berhasil diubah #{old_status} ke #{status}."
+            message: "Status tiket #{socket.assigns.ticket.ticket_number} berhasil diubah #{old_status} ke #{status}."
           }
       end
 
@@ -226,6 +226,7 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Detail do
         socket
         |> assign(:ticket, updated_ticket)
         |> assign(:history_ticket, activities)
+        |> assign(:show_technician_actions_ticket, false)
         |> put_flash(:info, "Status ticket berhasil diubah!")}
 
       {:error, changeset} ->
@@ -233,6 +234,7 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Detail do
 
         {:noreply,
         socket
+        |> assign(:show_technician_actions_ticket, false)
         |> put_flash(:error, "Gagal memperbarui status ticket!")}
     end
   end
@@ -838,6 +840,18 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Detail do
   def handle_event("reject-mentoring", %{"id" => id}, socket) do
     case Helpdesk.delete_ticket_session(id) do
       {:ok, _session} ->
+        notif_data = %{type: "Pengajuan Pendampingan",
+        ticket_id: socket.assigns.ticket.id,
+        message: "Pengajuan pendampingan oleh teknisi pada tiket - #{socket.assigns.ticket.ticket_number} ditolak / dibatalkan."}
+
+        case Helpdesk.insert_notifications(notif_data, socket.assigns.ticket.user_id) do
+          {:ok, notif_ticket} ->
+            # pubsub realtime message notifications
+            Phoenix.PubSub.broadcast(HelpdeskPtik.PubSub, HelperTask.notifications_user(socket.assigns.ticket.user_id),
+            {:notifications, notif_ticket})
+
+          {:error, _changeset} -> {:noreply, socket}
+        end
         {:noreply, socket
           |> assign(:ticket_sessions, Helpdesk.get_ticket_sessions_by_id(socket.assigns.ticket.id))
           |> assign(:current_ticket_session, Helpdesk.get_session_ticket_new(socket.assigns.ticket.id))
@@ -935,6 +949,19 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Detail do
           "ticket:#{socket.assigns.ticket.id}",
           {:session_mentoring,  socket.assigns.ticket.id}
         )
+
+         notif_data = %{type: "Pendampingan Telah Selesai",
+            ticket_id: socket.assigns.ticket.id,
+            message: "Pendampingan oleh teknisi pada tiket - #{socket.assigns.ticket.ticket_number} telah selesai!"}
+
+          case Helpdesk.insert_notifications(notif_data, socket.assigns.ticket.user_id) do
+            {:ok, notif_ticket} ->
+              # pubsub realtime message notifications
+              Phoenix.PubSub.broadcast(HelpdeskPtik.PubSub, HelperTask.notifications_user(socket.assigns.ticket.user_id),
+              {:notifications, notif_ticket})
+
+            {:error, _changeset} -> {:noreply, socket}
+          end
         {:noreply, socket
           |> assign(:ticket_sessions, Helpdesk.get_ticket_sessions_by_id(socket.assigns.ticket.id))
           |> assign(:current_ticket_session, Helpdesk.get_session_ticket_new(socket.assigns.ticket.id))
@@ -1217,7 +1244,7 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Detail do
               navigate={~p"/technician/tickets"}
               class="text-sm text-gray-500 hover:text-gray-700 dark:text-gray-400"
             >
-              Tickets
+              Tiket
             </.link>
 
             <.icon
@@ -1879,7 +1906,7 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Detail do
 
                                 <button
                                   type="submit"
-                                  disabled={@ticket.status == "done"}
+                                  disabled={@ticket.status in ["open", "done"]}
                                   class="flex flex-1 sm:flex-none items-center justify-center gap-2 rounded-lg
                                         bg-blue-600 px-4 py-2.5 text-xs font-semibold text-white
                                         shadow-sm shadow-blue-500/20 transition hover:bg-blue-700

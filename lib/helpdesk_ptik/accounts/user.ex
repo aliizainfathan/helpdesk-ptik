@@ -4,6 +4,7 @@ defmodule HelpdeskPtik.Accounts.User do
 
   alias HelpdeskPtik.Helpdesk.StaffProfile
   alias HelpdeskPtik.Helpdesk.StudentProfile
+  alias HelpdeskPtik.Repo
   schema "users" do
     field :email, :string
     field :name, :string
@@ -151,4 +152,13 @@ defmodule HelpdeskPtik.Accounts.User do
     Pbkdf2.no_user_verify()
     false
   end
+
+  def profile_changeset(user, attrs) do
+    user
+    |> cast(attrs, [:name])
+    |> validate_required([:name])
+    |> validate_length(:name, min: 3, max: 100)
+  end
+
+  
 end

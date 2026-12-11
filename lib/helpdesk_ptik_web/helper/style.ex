@@ -3,20 +3,22 @@ alias HelpdeskPtikWeb.Helper.HelperTask
 
   def notification_bg_color(type_notification) do
     case type_notification do
-      "new_messages" -> "bg-green-100 text-green-600 border-green-200"
-      "ticket_created" -> "bg-blue-100 text-blue-600 border-blue-200"
-      "ticket_status_updated" -> "bg-amber-400 text-amber-700 border-amber-200"
-      "ticket_status_completed" -> "bg-green-100 text-green-600 border-green-200"
+      "Pesan Baru" -> "bg-green-100 text-green-600 border-green-200"
+      "Tiket Dibuat" -> "bg-blue-100 text-blue-600 border-blue-200"
+      "Update Tiket" -> "bg-amber-400 text-amber-700 border-amber-200"
+      "Pengajuan Pendampingan" -> "bg-violet-100 text-violet-600 border-violet-200"
+      "Ulasan" -> "bg-yellow-100 text-yellow-600 border-yellow-200"
       _ -> "bg-gray-100 text-gray-600 border-gray-200"
     end
   end
 
   def icon_notification(type_notification) do
     case type_notification do
-      "new_messages" -> "hero-envelope-solid"
-      "ticket_created" -> "hero-ticket-solid"
-      "ticket_status_updated" -> "hero-arrow-path-solid"
-      "ticket_status_completed" -> "hero-check-circle-solid"
+      "Pesan Baru" -> "hero-envelope-solid"
+      "Tiket Dibuat" -> "hero-ticket-solid"
+      "Update Tiket" -> "hero-arrow-path-solid"
+      "Pengajuan Pendampingan" -> "hero-user-group-solid"
+      "Ulasan" -> "hero-star-solid"
       _ -> "hero-bell-solid"
     end
   end
@@ -36,6 +38,14 @@ alias HelpdeskPtikWeb.Helper.HelperTask
         "bg-blue-50 text-blue-600 dark:bg-blue-950/40 dark:text-blue-400 transform scale-100"
       else
         "text-gray-600 hover:bg-blue-50 hover:text-blue-600 dark:text-gray-400 dark:hover:bg-blue-950/40 dark:hover:text-blue-400"
+      end
+  end
+
+  def active_path_admin(current_path, path) do
+      if String.starts_with?(current_path, path) do
+        "bg-blue-50 text-blue-600 dark:bg-blue-950/40 dark:text-blue-400 transform scale-100"
+      else
+        "text-white hover:bg-blue-50 hover:text-blue-600 dark:text-gray-400 dark:hover:bg-blue-950/40 dark:hover:text-blue-400"
       end
   end
 
@@ -159,4 +169,28 @@ alias HelpdeskPtikWeb.Helper.HelperTask
     end
   end
 
+
+  def user_role_color("user") do
+    "bg-blue-50 text-blue-700 dark:bg-blue-950 dark:text-blue-300"
+  end
+
+  def user_role_color("technician") do
+    "bg-purple-50 text-purple-700 dark:bg-purple-950 dark:text-purple-300"
+  end
+
+  def user_role_color("admin") do
+    "bg-orange-50 text-orange-700 dark:bg-orange-950 dark:text-orange-300"
+  end
+
+  def user_role_color(_) do
+    "bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-400"
+  end
+
+  def user_status_color(true) do
+    "bg-green-50 text-green-700 dark:bg-green-950 dark:text-green-300"
+  end
+
+  def user_status_color(false) do
+    "bg-yellow-50 text-yellow-700 dark:bg-yellow-950 dark:text-yellow-300"
+  end
 end

@@ -3,6 +3,8 @@ defmodule HelpdeskPtikWeb.AuthController do
     alias HelpdeskPtikWeb.UserAuth
     alias HelpdeskPtik.Accounts.User
     alias HelpdeskPtik.Accounts
+    alias HelpdeskPtik.Helpdesk
+
     plug Ueberauth
 
     def request(conn, _params) do
@@ -35,7 +37,7 @@ defmodule HelpdeskPtikWeb.AuthController do
         conn
           |> put_flash(:error, "Email Google kamu belum terverifikasi.")
           |> redirect(to: ~p"/users/log-in")
-        hd != "student.trunojoyo.ac.id" ->
+        hd != "student.trunojoyo.ac.id" and hd != "trunojoyo.ac.id" ->
           conn
             |> put_flash(:error, "Email Google kamu tidak sesuai dengan akun Workspace.")
             |> redirect(to: ~p"/users/log-in")
@@ -54,14 +56,45 @@ defmodule HelpdeskPtikWeb.AuthController do
                 google_sub: google_sub}
               ) do
                 {:ok, user} ->
+                  case insert_profile_user_base_hd(hd, user.id) do
+                    {:ok, _profile} ->
+                      conn
+                      |> put_flash(:info, "Berhasil masuk ke akun!")
+                      |> UserAuth.log_in_user(user)
+
+                    {:error, reason} ->
+                      IO.inspect(reason, label: "GAGAL INSERT PROFILE")
+
+                      conn
+                      |> put_flash(:error, "Gagal membuat profil akun.")
+                      |> redirect(to: ~p"/users/log-in")
+                  end
+
+                {:error, changeset} ->
+                  IO.inspect(changeset, label: "GAGAL REGISTER GOOGLE")
+
                   conn
-                    |> put_flash(:info, "Berhasil masuk ke akun!")
-                    |> UserAuth.log_in_user(user)
-                    |> IO.inspect(label: "INI MERUPAKAN DATA CONN")
+                  |> put_flash(:error, "Gagal membuat akun Google.")
+                  |> redirect(to: ~p"/users/log-in")
               end
+
+
           end
     end
 
+  end
+
+  defp insert_profile_user_base_hd(hd, user_id) do
+    case hd do
+      "student.trunojoyo.ac.id" ->
+        Helpdesk.insert_student_profile(user_id)
+
+      "trunojoyo.ac.id" ->
+        Helpdesk.insert_staff_profile(user_id)
+
+      _ ->
+        {:error, :invalid_domain}
+    end
   end
 
 end

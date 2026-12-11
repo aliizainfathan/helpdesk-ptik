@@ -237,7 +237,7 @@ defmodule HelpdeskPtikWeb.UserAuth do
     else
       socket =
         socket
-        |> Phoenix.LiveView.put_flash(:error, "You must log in to access this page.")
+        |> Phoenix.LiveView.put_flash(:error, "Kamu harus login untuk mengakses halaman ini!")
         |> Phoenix.LiveView.redirect(to: ~p"/users/log-in")
 
       {:halt, socket}
@@ -252,7 +252,7 @@ defmodule HelpdeskPtikWeb.UserAuth do
     else
       socket =
         socket
-        |> Phoenix.LiveView.put_flash(:error, "You must re-authenticate to access this page.")
+        |> Phoenix.LiveView.put_flash(:error, "Kamu harus log in ulang untuk mengakses halaman ini.")
         |> Phoenix.LiveView.redirect(to: ~p"/users/log-in")
 
       {:halt, socket}
@@ -267,7 +267,7 @@ defmodule HelpdeskPtikWeb.UserAuth do
     else
       socket =
         socket
-        |> Phoenix.LiveView.put_flash(:error, "You are not authorized to access this page.")
+        |> Phoenix.LiveView.put_flash(:error, "Kamu tidak diizinkan untuk mengakses halaman ini.")
         |> Phoenix.LiveView.redirect(to: ~p"/")
 
       {:halt, socket}
@@ -282,7 +282,7 @@ defmodule HelpdeskPtikWeb.UserAuth do
     else
       socket =
         socket
-        |> Phoenix.LiveView.put_flash(:error, "You are not authorized to access this page.")
+        |> Phoenix.LiveView.put_flash(:error, "Kamu tidak diizinkan untuk mengakses halaman ini.")
         |> Phoenix.LiveView.redirect(to: ~p"/")
 
       {:halt, socket}
@@ -330,7 +330,7 @@ end
       conn
     else
       conn
-      |> put_flash(:error, "You must log in to access this page.")
+      |> put_flash(:error, "Kamu harus login untuk mengakses halaman ini.")
       |> maybe_store_return_to()
       |> redirect(to: ~p"/users/log-in")
       |> halt()
@@ -344,13 +344,13 @@ end
 
       %{user: _user} ->
         conn
-        |> put_flash(:error, "You are not authorized to access this page.")
+        |> put_flash(:error, "Kamu tidak diizinkan untuk mengakses halaman ini.")
         |> redirect(to: ~p"/")
         |> halt()
 
       _ ->
         conn
-        |> put_flash(:error, "You must log in to access this page.")
+        |> put_flash(:error, "Kamu harus login untuk mengakses halaman ini.")
         |> redirect(to: ~p"/users/log-in")
         |> halt()
     end

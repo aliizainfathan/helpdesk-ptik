@@ -290,6 +290,7 @@ defmodule HelpdeskPtik.Accounts do
     :ok
   end
 
+
   ## Token helper
 
   defp update_user_and_delete_all_tokens(changeset) do

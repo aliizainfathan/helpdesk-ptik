@@ -8,7 +8,6 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Index do
 
   # alias HelpdeskPtik.Helpdesk.Ticket
 
-
   @impl true
   def mount(_params, session, socket) do
     IO.inspect(session, label: "SESSION")
@@ -21,51 +20,64 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Index do
           end
 
         end
-
-        if connected?(socket) do
-          Phoenix.PubSub.subscribe(
-            HelpdeskPtik.PubSub,
-            "technician:#{socket.assigns.current_scope.user.id}"
+    cond do
+      is_nil(current_user) ->
+        {:ok, socket
+          |> Phoenix.LiveView.put_flash(
+            :error,
+            "Silakan login terlebih dahulu."
           )
-       end
+          |> Phoenix.LiveView.redirect(to: ~p"/users/log-in")
+        }
+      true ->
+          case current_user.role do
+                "technician" ->
 
-        # subscribe pubsub notifications
-        if connected?(socket) do
-            Phoenix.PubSub.subscribe(HelpdeskPtik.PubSub, "notifications:technician:#{current_user.id}")
-        end
+          if connected?(socket) do
+            Phoenix.PubSub.subscribe(
+              HelpdeskPtik.PubSub,
+              "technician:#{socket.assigns.current_scope.user.id}"
+            )
+          end
 
-      tickets = Helpdesk.list_ticket_technician(current_user.id)
-      all_notifications_user = Helpdesk.get_all_notification_by_user(current_user.id)
+            # subscribe pubsub notifications
+            if connected?(socket) do
+                Phoenix.PubSub.subscribe(HelpdeskPtik.PubSub, "notifications:technician:#{current_user.id}")
+            end
 
-      {:ok,
-      socket
-      |> assign(:current_user, current_user)
-      |> assign(:tickets, tickets)
-      |> assign(:notifications, all_notifications_user)
-      |> assign(:show_notifications, false)
-      |> assign(:show_all_notifications, false)
-      |> assign(:show_modal_delete, false)
-      |> assign(:show_modal_edit, false)
-      |> assign(:delete_notification_id, false)
-      |> assign(:archive_ticket_data, nil)
-      |> assign(:show_modal_archive, false)
-      |> assign(:edit_ticket_data, nil)
-      |> assign(:filtered_tickets, tickets)
-      |> assign(:open_ticket_menu, nil)
-      |> assign(:search, "")
-      |> assign(:category, "")
-      |> assign(:priority, "")
-      |> assign(:date_range, "")
-      |> assign(:sidebar_collapsed, false)
-      |> assign(:mobile_sidebar_open, false)
-      |> assign(:pin_data, nil)
-      |> assign(:show_profile, false)
-      |> allow_upload(:photo,
-       accept: ~w(.jpg .jpeg .png .webp),
-       max_entries: 1,
-       max_file_size: 10_000_000)
-      }
+          tickets = Helpdesk.list_ticket_technician(current_user.id)
+          all_notifications_user = Helpdesk.get_all_notification_by_user(current_user.id)
 
+          {:ok,
+          socket
+          |> assign(:current_user, current_user)
+          |> assign(:tickets, tickets)
+          |> assign(:notifications, all_notifications_user)
+          |> assign(:show_notifications, false)
+          |> assign(:show_all_notifications, false)
+          |> assign(:show_modal_delete, false)
+          |> assign(:show_modal_edit, false)
+          |> assign(:delete_notification_id, false)
+          |> assign(:archive_ticket_data, nil)
+          |> assign(:show_modal_archive, false)
+          |> assign(:edit_ticket_data, nil)
+          |> assign(:filtered_tickets, tickets)
+          |> assign(:open_ticket_menu, nil)
+          |> assign(:search, "")
+          |> assign(:category, "")
+          |> assign(:priority, "")
+          |> assign(:date_range, "")
+          |> assign(:sidebar_collapsed, false)
+          |> assign(:mobile_sidebar_open, false)
+          |> assign(:pin_data, nil)
+          |> assign(:show_profile, false)
+          |> allow_upload(:photo,
+          accept: ~w(.jpg .jpeg .png .webp),
+          max_entries: 1,
+          max_file_size: 10_000_000)
+          }
+      end
+    end
   end
 
   @impl true

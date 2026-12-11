@@ -27,9 +27,11 @@ defmodule HelpdeskPtik.Helpdesk.StudentProfile do
       :phone
     ])
     |> validate_required([:user_id, :nim])
-    |> validate_length(:nim, min: 8, max: 20)
-    |> unique_constraint(:user_id)
-    |> unique_constraint(:nim)
-    |> foreign_key_constraint(:user_id)
+    |> unsafe_validate_unique(:nim, HelpdeskPtik.Repo,
+      message: "NIM sudah digunakan oleh pengguna lain."
+    )
+    |> unique_constraint(:nim,
+      message: "NIM sudah digunakan oleh pengguna lain."
+    )
   end
 end

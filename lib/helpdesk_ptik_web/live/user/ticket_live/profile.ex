@@ -29,22 +29,25 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Profile do
             }
           true ->
             all_notifications_user = Helpdesk.get_all_notification_by_user(current_user.id)
-
+            IO.inspect(Helpdesk.get_user_with_profiles(current_user.id), label: "Data profile user")
             case current_user.role do
               "user" ->
                 {:ok, socket
-                  |> assign(:current_user, current_user)
+                  |> assign(:current_user, Helpdesk.get_user_with_profiles(current_user.id))
                   |> assign(:sidebar_collapsed, false)
                   |> assign(:mobile_sidebar_open, false)
                   |> assign(:notifications, all_notifications_user)
                   |> assign(:show_notifications, false)
                   |> assign(:show_all_notifications, false)
                   |> assign(:show_profile, false)
+                  |> assign(:show_modal_edit_profile, false)
+                  |> assign(:mobile_sidebar_open, false)
+                  |> assign(:profile_form, to_form(%{}, as: :profile))
 
                 }
               _ ->
                 {:ok, socket
-                  |> put_flash(:error, "Kamu tidak diizinkan untuk mwngakses ticket ini.")
+                  |> put_flash(:error, "Kamu tidak diizinkan untuk mengakses ticket ini.")
                   |> redirect(to: ~p"/users/log-in")
                 }
             end
@@ -52,7 +55,18 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Profile do
 
     end
 
-    @impl true
+  @impl true
+  def handle_event("toggle-mobile-sidebar", _params, socket) do
+  {:noreply,
+   update(socket, :mobile_sidebar_open, &(!&1))}
+  end
+
+  @impl true
+  def handle_event("close-mobile-sidebar", _params, socket) do
+    {:noreply, assign(socket, :mobile_sidebar_open, false)}
+  end
+
+  @impl true
   def handle_event("notification-button", _, socket) do
     {:noreply,
       socket
@@ -134,6 +148,73 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Profile do
   @impl true
   def handle_event("open-profile", _, socket) do
     {:noreply, update(socket, :show_profile, &(!&1))}
+  end
+
+
+  @impl true
+  def handle_event("show_modal_edit_profile", _params, socket) do
+    user = socket.assigns.current_user
+    student = user.student_profile
+
+    profile_data = %{
+      "name" => user.name || "",
+      "email" => user.email || "",
+      "nim" => (student && student.nim) || "",
+      "faculty" => (student && student.faculty) || "",
+      "study_program" => (student && student.study_program) || "",
+      "academic_year" => (student && student.academic_year) || "",
+      "phone" => (student && student.phone) || ""
+    }
+
+    {:noreply,
+    socket
+    |> assign(:show_modal_edit_profile, true)
+    |> assign(:profile_form, to_form(profile_data, as: :profile))}
+  end
+
+
+  @impl true
+  def handle_event("close_modal_edit_profile", _params, socket) do
+    {:noreply, assign(socket, :show_modal_edit_profile, false)}
+  end
+
+  @impl true
+  def handle_event("update-profile", %{"profile" => params}, socket) do
+    user = socket.assigns.current_user
+
+    case Helpdesk.update_user_profile(user, params) do
+      {:ok, updated_user} ->
+        {:noreply,
+        socket
+        |> assign(:current_user, updated_user)
+        |> assign(:show_modal_edit_profile, false)
+        |> put_flash(:info, "Profil berhasil diperbarui.")}
+
+      {:error, %Ecto.Changeset{} = changeset} ->
+        {:noreply,
+        socket
+        |> assign(:profile_form, to_form(changeset, as: :profile))
+        |> put_flash(:error, "Periksa kembali data profil kamu.")}
+
+      {:error, :profile_not_found} ->
+        {:noreply,
+        socket
+        |> put_flash(:error, "Data profil pengguna tidak ditemukan.")}
+
+      _ ->
+        {:noreply,
+        put_flash(socket, :error, "Gagal memperbarui profil pengguna.")}
+    end
+  end
+
+  @impl true
+  def handle_info({:notifications, notifications}, socket) do
+    {:noreply,
+      socket
+      |> update(:notifications, fn notifications_info ->
+        [notifications | notifications_info]
+      end)
+  }
   end
 
   @impl true
@@ -239,7 +320,18 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Profile do
 
                       <div class="flex items-center gap-2">
                         <.icon name="hero-identification" class="size-4 text-gray-400"/>
-                        <span>{Map.get(current_user, :nim) || "Belum diisi"}</span>
+                        <span>
+                          <%= cond do %>
+                            <% current_user.student_profile -> %>
+                              {current_user.student_profile.nim || "Belum diisi"}
+
+                            <% current_user.staff_profile -> %>
+                              {current_user.staff_profile.nip || current_user.staff_profile.nidn || "Belum diisi"}
+
+                            <% true -> %>
+                              Belum diisi
+                          <% end %>
+                        </span>
                       </div>
                     </div>
                   </div>
@@ -308,7 +400,7 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Profile do
                       NIM
                     </p>
                     <p class="mt-1 text-sm font-medium text-gray-800 dark:text-gray-200">
-                      {Map.get(current_user, :nim) || "Belum diisi"}
+                      {Map.get(current_user.student_profile, :nim) || "Belum diisi"}
                     </p>
                   </div>
 
@@ -377,33 +469,78 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Profile do
                 </div>
 
                 <div class="grid grid-cols-1 gap-x-8 gap-y-4 p-4 sm:grid-cols-2">
+                  <%= if current_user.student_profile do %>
+                    <div>
+                      <p class="text-xs text-gray-500 dark:text-gray-400">Program Studi</p>
+                      <p class="mt-1 text-sm font-medium text-gray-800 dark:text-gray-200">
+                        {current_user.student_profile.study_program || "Belum diisi"}
+                      </p>
+                    </div>
 
-                  <div>
-                    <p class="text-xs text-gray-500 dark:text-gray-400">
-                      Program Studi
-                    </p>
-                    <p class="mt-1 text-sm font-medium text-gray-800 dark:text-gray-200">
-                      {Map.get(current_user, :program_studi) || "Belum diisi"}
-                    </p>
-                  </div>
+                    <div>
+                      <p class="text-xs text-gray-500 dark:text-gray-400">Fakultas</p>
+                      <p class="mt-1 text-sm font-medium text-gray-800 dark:text-gray-200">
+                        {current_user.student_profile.faculty || "Belum diisi"}
+                      </p>
+                    </div>
 
-                  <div>
-                    <p class="text-xs text-gray-500 dark:text-gray-400">
-                      Fakultas
-                    </p>
-                    <p class="mt-1 text-sm font-medium text-gray-800 dark:text-gray-200">
-                      {Map.get(current_user, :fakultas) || "Belum diisi"}
-                    </p>
-                  </div>
+                    <div>
+                      <p class="text-xs text-gray-500 dark:text-gray-400">Tahun Akademik</p>
+                      <p class="mt-1 text-sm font-medium text-gray-800 dark:text-gray-200">
+                        {current_user.student_profile.academic_year || "Belum diisi"}
+                      </p>
+                    </div>
 
-                  <div>
-                    <p class="text-xs text-gray-500 dark:text-gray-400">
-                      Nomor HP
+                    <div>
+                      <p class="text-xs text-gray-500 dark:text-gray-400">Nomor HP</p>
+                      <p class="mt-1 text-sm font-medium text-gray-800 dark:text-gray-200">
+                        {current_user.student_profile.phone || "Belum diisi"}
+                      </p>
+                    </div>
+                  <% end %>
+
+                  <%= if current_user.staff_profile do %>
+                    <div>
+                      <p class="text-xs text-gray-500 dark:text-gray-400">NIP</p>
+                      <p class="mt-1 text-sm font-medium text-gray-800 dark:text-gray-200">
+                        {current_user.staff_profile.nip || "Belum diisi"}
+                      </p>
+                    </div>
+
+                    <div>
+                      <p class="text-xs text-gray-500 dark:text-gray-400">NIDN</p>
+                      <p class="mt-1 text-sm font-medium text-gray-800 dark:text-gray-200">
+                        {current_user.staff_profile.nidn || "Belum diisi"}
+                      </p>
+                    </div>
+
+                    <div>
+                      <p class="text-xs text-gray-500 dark:text-gray-400">Jabatan</p>
+                      <p class="mt-1 text-sm font-medium text-gray-800 dark:text-gray-200">
+                        {current_user.staff_profile.position || "Belum diisi"}
+                      </p>
+                    </div>
+
+                    <div>
+                      <p class="text-xs text-gray-500 dark:text-gray-400">Departemen</p>
+                      <p class="mt-1 text-sm font-medium text-gray-800 dark:text-gray-200">
+                        {current_user.staff_profile.department || "Belum diisi"}
+                      </p>
+                    </div>
+
+                    <div>
+                      <p class="text-xs text-gray-500 dark:text-gray-400">Nomor HP</p>
+                      <p class="mt-1 text-sm font-medium text-gray-800 dark:text-gray-200">
+                        {current_user.staff_profile.phone || "Belum diisi"}
+                      </p>
+                    </div>
+                  <% end %>
+
+                  <%= if is_nil(current_user.student_profile) and is_nil(current_user.staff_profile) do %>
+                    <p class="col-span-full text-xs text-gray-500">
+                      Informasi tambahan belum tersedia.
                     </p>
-                    <p class="mt-1 text-sm font-medium text-gray-800 dark:text-gray-200">
-                      {Map.get(current_user, :phone) || "Belum diisi"}
-                    </p>
-                  </div>
+                  <% end %>
 
                 </div>
               </div>
@@ -412,6 +549,13 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Profile do
         </div>
       </div>
 
+
+     <Layouts.modal_edit_profile_user
+          current_user={@current_user}
+          show_modal_edit_profile={@show_modal_edit_profile}
+          profile_form={@profile_form}
+        />
+      <Layouts.flash_group flash={@flash} />
     """
   end
 end

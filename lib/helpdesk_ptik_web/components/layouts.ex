@@ -261,7 +261,7 @@ defmodule HelpdeskPtikWeb.Layouts do
             </.link>
             <.link
               href={~p"/tickets"}
-              title={if @sidebar_collapsed, do: "Tickets", else: nil}
+              title={if @sidebar_collapsed, do: "Tiket", else: nil}
               class={["group flex items-center gap-3 rounded-lg px-3 py-2.5
                     text-sm font-medium transition",
                     Style.active_path(@current_path, "/tickets")]}
@@ -270,11 +270,11 @@ defmodule HelpdeskPtikWeb.Layouts do
                 name="hero-ticket-solid"
                 class="size-5 group-hover:text-blue-600 dark:group-hover:text-blue-400 shrink-0"
               />
-              <span :if={!@sidebar_collapsed}>Tickets</span>
+              <span :if={!@sidebar_collapsed}>Tiket</span>
             </.link>
             <.link
               href={~p"/archive"}
-              title={if @sidebar_collapsed, do: "Archieve Tickets", else: nil}
+              title={if @sidebar_collapsed, do: "Arsip Tiket", else: nil}
               class={["group flex items-center gap-3 rounded-lg px-3 py-2.5
                     text-sm font-medium transition",
                     Style.active_path(@current_path, "/archive")]}
@@ -283,7 +283,7 @@ defmodule HelpdeskPtikWeb.Layouts do
                 name="hero-archive-box-solid"
                 class="size-5  group-hover:text-blue-600 dark:group-hover:text-blue-400 shrink-0"
               />
-              <span :if={!@sidebar_collapsed}>Archive Ticket</span>
+              <span :if={!@sidebar_collapsed}>Arsip Tiket</span>
             </.link>
 
             <p class="px-3 mt-4 mb-2 text-[11px] font-semibold uppercase tracking-wider text-gray-400">
@@ -324,7 +324,7 @@ defmodule HelpdeskPtikWeb.Layouts do
 
           <.link
               href={~p"/technician/tickets"}
-              title={if @sidebar_collapsed, do: "Tickets", else: nil}
+              title={if @sidebar_collapsed, do: "Tiket", else: nil}
               class={["group flex items-center gap-3 rounded-lg px-3 py-2.5
                     text-sm font-medium transition",
                     Style.active_path(@current_path, "/technician/tickets")]}
@@ -333,11 +333,11 @@ defmodule HelpdeskPtikWeb.Layouts do
                 name="hero-ticket-solid"
                 class="size-5 group-hover:text-blue-600 dark:group-hover:text-blue-400 shrink-0"
               />
-              <span :if={!@sidebar_collapsed}>Tickets</span>
+              <span :if={!@sidebar_collapsed}>Tiket</span>
           </.link>
           <.link
               href={~p"/technician/archive"}
-              title={if @sidebar_collapsed, do: "Archieve Tickets", else: nil}
+              title={if @sidebar_collapsed, do: "Arsip Tiket", else: nil}
               class={["group flex items-center gap-3 rounded-lg px-3 py-2.5
                     text-sm font-medium transition",
                     Style.active_path(@current_path, "/technician/archive")]}
@@ -346,7 +346,7 @@ defmodule HelpdeskPtikWeb.Layouts do
                 name="hero-archive-box-solid"
                 class="size-5 text-gray-400 group-hover:text-blue-600 dark:group-hover:text-blue-400 shrink-0"
               />
-              <span :if={!@sidebar_collapsed}>Archive Ticket</span>
+              <span :if={!@sidebar_collapsed}>Arsip Tiket</span>
           </.link>
 
           <p class="px-3 mt-4 mb-2 text-[11px] font-semibold uppercase tracking-wider text-gray-400">
@@ -390,7 +390,7 @@ defmodule HelpdeskPtikWeb.Layouts do
             />
 
             <span class="text-sm dark:text-gray-400">
-              Theme
+              Tema
             </span>
           </div>
 
@@ -452,190 +452,223 @@ defmodule HelpdeskPtikWeb.Layouts do
     """
   end
 
+
   def sidebar_admin(assigns) do
     ~H"""
     <aside
-      class="w-64 h-screen shrink-0 flex flex-col overflow-y-auto
-            border-r border-gray-200 bg-gray-900
-            dark:border-gray-800 dark:bg-gray-950"
+      class={[
+        "fixed inset-y-0 left-0 z-50 flex flex-col overflow-y-auto",
+        "border-r border-gray-200 bg-gray-900",
+        "dark:border-gray-800 dark:bg-gray-950",
+        "transition-all duration-300 ease-in-out",
+        "hidden lg:flex",
+        if(@sidebar_collapsed, do: "lg:w-16", else: "lg:w-60"),
+        "max-lg:flex max-lg:w-72",
+        if(@mobile_sidebar_open,
+          do: "max-lg:translate-x-0",
+          else: "max-lg:-translate-x-full"
+        )
+      ]}
     >
       <!-- Logo -->
-      <div class="flex h-16 items-center px-5 border-b border-gray-700 dark:border-gray-800">
-        <div class="flex items-center gap-3">
-          <div class="flex size-9 items-center justify-center rounded-lg bg-blue-600">
-            <.icon name="hero-lifebuoy" class="size-5 text-white" />
+      <div class="flex h-16 shrink-0 items-center justify-between border-b border-gray-700 px-4 dark:border-gray-800">
+        <div :if={!@sidebar_collapsed} class="flex min-w-0 items-center gap-3">
+          <div class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-blue-600">
+            <.icon name="hero-lifebuoy" class="size-5 text-white"/>
           </div>
 
-          <div>
+          <div class="min-w-0">
             <h1 class="text-lg font-bold tracking-wide text-white">
               HELPDESK
             </h1>
-            <p class="text-[10px] uppercase tracking-widest text-gray-400">
+            <p class="whitespace-nowrap text-[10px] uppercase tracking-widest text-gray-400">
               UPT TIK Admin Panel
             </p>
           </div>
         </div>
+
+        <button
+          type="button"
+          phx-click="toggle-sidebar"
+          aria-label="Toggle sidebar"
+          class={[
+            "hidden lg:flex size-9 shrink-0 items-center justify-center",
+            "rounded-lg text-white transition hover:bg-gray-800",
+            if(@sidebar_collapsed, do: "mx-auto", else: "")
+          ]}
+        >
+          <.icon
+            name={
+              if @sidebar_collapsed,
+                do: "hero-chevron-double-right",
+                else: "hero-chevron-double-left"
+            }
+            class="size-5"
+          />
+        </button>
+
+        <button
+          type="button"
+          phx-click="close-mobile-sidebar"
+          aria-label="Close sidebar"
+          class="flex lg:hidden size-9 shrink-0 items-center justify-center rounded-lg text-white hover:bg-gray-800"
+        >
+          <.icon name="hero-x-mark" class="size-5"/>
+        </button>
       </div>
 
       <!-- Navigation -->
       <nav class="flex-1 px-3 py-5">
-        <p class="px-3 mb-2 text-[11px] font-semibold uppercase tracking-wider text-gray-400">
+        <p
+          :if={!@sidebar_collapsed}
+          class="mb-2 px-3 text-[11px] font-semibold uppercase tracking-wider text-gray-400"
+        >
           Menu
         </p>
+
         <div class="space-y-1">
-         <.link
+          <.link
             href={~p"/admin/dashboard"}
-            class={["group flex items-center gap-3 rounded-lg px-3 py-2.5
-                  text-sm font-medium transition",
-                  Style.active_path(@current_path, "/admin/dashboard")]}
+            title={if @sidebar_collapsed, do: "Dashboard", else: nil}
+            class={[
+              "group flex items-center gap-3 rounded-lg px-3 py-2.5",
+              "text-sm font-medium transition",
+              if(@sidebar_collapsed, do: "justify-center", else: ""),
+              Style.active_path_admin(@current_path, "/admin/dashboard")
+            ]}
           >
-            <.icon
-              name="hero-home"
-              class="size-5 group-hover:text-blue-600 dark:group-hover:text-blue-400"
-            />
-            <span>Dashboard</span>
+            <.icon name="hero-home" class="size-5 shrink-0"/>
+            <span :if={!@sidebar_collapsed}>Dashboard</span>
           </.link>
+
           <.link
             href={~p"/admin/tickets"}
-            class={["group flex items-center gap-3 rounded-lg px-3 py-2.5
-                  text-sm font-medium transition",
-                  Style.active_path(@current_path, "/admin/tickets")]}
+            title={if @sidebar_collapsed, do: "Tiket", else: nil}
+            class={[
+              "group flex items-center gap-3 rounded-lg px-3 py-2.5",
+              "text-sm font-medium transition",
+              if(@sidebar_collapsed, do: "justify-center", else: ""),
+              Style.active_path_admin(@current_path, "/admin/tickets")
+            ]}
           >
-            <.icon
-              name="hero-ticket"
-              class="size-5 group-hover:text-blue-600 dark:group-hover:text-blue-400"
-            />
-            <span>Tickets</span>
+            <.icon name="hero-ticket" class="size-5 shrink-0"/>
+            <span :if={!@sidebar_collapsed}>Tiket</span>
           </.link>
 
-          <p class="px-3 mt-4 mb-2 text-[11px] font-semibold uppercase tracking-wider text-gray-400">
-            User Management
+           <.link
+            href={~p"/admin/category"}
+            title={if @sidebar_collapsed, do: "Kategori", else: nil}
+            class={[
+              "group flex items-center gap-3 rounded-lg px-3 py-2.5",
+              "text-sm font-medium transition",
+              if(@sidebar_collapsed, do: "justify-center", else: ""),
+              Style.active_path_admin(@current_path, "/admin/categories")
+            ]}
+          >
+            <.icon name="hero-folder" class="size-5 shrink-0"/>
+            <span :if={!@sidebar_collapsed}>Kategori</span>
+          </.link>
+
+
+          <p
+            :if={!@sidebar_collapsed}
+            class="mb-2 mt-5 px-3 text-[11px] font-semibold uppercase tracking-wider text-gray-400"
+          >
+            Managemen Pengguna
           </p>
+
           <.link
             href={~p"/admin/users"}
-            class="group flex items-center gap-3 rounded-lg px-3 py-2.5
-                  text-sm font-medium text-gray-600
-                  hover:bg-blue-50 hover:text-blue-600
-                  dark:text-gray-400 dark:hover:bg-blue-950/40 dark:hover:text-blue-400
-                  transition"
+            title={if @sidebar_collapsed, do: "Pengguna", else: nil}
+            class={[
+              "group flex items-center gap-3 rounded-lg px-3 py-2.5",
+              "text-sm font-medium transition",
+              if(@sidebar_collapsed, do: "justify-center", else: ""),
+              Style.active_path_admin(@current_path, "/admin/users")
+            ]}
           >
-            <.icon
-              name="hero-users"
-              class="size-5 text-gray-400 group-hover:text-blue-600 dark:group-hover:text-blue-400"
-            />
-            <span>Users</span>
+            <.icon name="hero-users" class="size-5 shrink-0"/>
+            <span :if={!@sidebar_collapsed}>Pengguna</span>
           </.link>
+
           <.link
             href={~p"/admin/registration"}
-             class={["group flex items-center gap-3 rounded-lg px-3 py-2.5
-                  text-sm font-medium transition",
-                  Style.active_path(@current_path, "/admin/registration")]}
+            title={if @sidebar_collapsed, do: "Registrasi", else: nil}
+            class={[
+              "group flex items-center gap-3 rounded-lg px-3 py-2.5",
+              "text-sm font-medium transition",
+              if(@sidebar_collapsed, do: "justify-center", else: ""),
+              Style.active_path_admin(@current_path, "/admin/registration")
+            ]}
           >
-            <.icon
-              name="hero-user-group"
-              class="size-5 text-gray-400 group-hover:text-blue-600 dark:group-hover:text-blue-400"
-            />
-            <span>Registrations</span>
+            <.icon name="hero-user-group" class="size-5 shrink-0"/>
+            <span :if={!@sidebar_collapsed}>Registrasi</span>
           </.link>
-
-          <p class="px-3 mt-4 mb-2 text-[11px] font-semibold uppercase tracking-wider text-gray-400">
-            System
-          </p>
-
-          <.link
-              href={~p"/admin/archive"}
-              class={["group flex items-center gap-3 rounded-lg px-3 py-2.5
-                    text-sm font-medium transition",
-                    Style.active_path(@current_path, "/admin/archive")]}
-          >
-              <.icon
-                name="hero-archive-box"
-                class="size-5 text-gray-400 group-hover:text-blue-600 dark:group-hover:text-blue-400"
-              />
-              <span>Archive Ticket</span>
-          </.link>
-
-          <.link
-            href={~p"/admin/categories"}
-            class="group flex items-center gap-3 rounded-lg px-3 py-2.5
-                  text-sm font-medium text-gray-600
-                  hover:bg-blue-50 hover:text-blue-600
-                  dark:text-gray-400 dark:hover:bg-blue-950/40 dark:hover:text-blue-400
-                  transition"
-          >
-            <.icon
-              name="hero-folder"
-              class="size-5 text-gray-400 group-hover:text-blue-600 dark:group-hover:text-blue-400"
-            />
-            <span>Categories</span>
-          </.link>
-
-
         </div>
       </nav>
 
-      <!-- Bottom -->
-      <div class="border-t border-gray-700 p-3 dark:border-gray-800">
+      <div :if={!@sidebar_collapsed} class="shrink-0 border-t border-gray-700 p-3 dark:border-gray-800">
+
         <!-- Theme -->
-        <div class="flex items-center justify-between rounded-lg px-3 py-2 mb-2 bg-gray-800">
+        <div
+          :if={!@sidebar_collapsed}
+          class="mb-2 flex items-center justify-between rounded-lg bg-gray-800 px-3 py-2"
+        >
           <div class="flex items-center gap-3">
-            <.icon
-              name="hero-sun"
-              class="size-5 text-white dark:hidden"
-            />
-
-            <.icon
-              name="hero-moon"
-              class="hidden size-5 text-white dark:block"
-            />
-
-            <span class="text-sm text-white dark:text-gray-400">
-              Theme
-            </span>
+            <.icon name="hero-sun" class="size-5 text-white dark:hidden"/>
+            <.icon name="hero-moon" class="hidden size-5 text-white dark:block"/>
+            <span class="text-sm text-white">Theme</span>
           </div>
 
-          <.theme_toggle />
+          <.theme_toggle/>
         </div>
 
-        <!-- User -->
         <div
-          class="flex items-center gap-3 rounded-lg p-3
-                bg-gray-800 dark:bg-gray-800">
-          <div
-            class="flex size-9 shrink-0 items-center justify-center
-                  rounded-full border border-blue-200 bg-blue-100 text-blue-600
-                  dark:bg-blue-900/50 dark:text-blue-400"
-          >
-            <.icon name="hero-user" class="size-5" />
+          :if={@sidebar_collapsed}
+          class="mb-2 flex justify-center rounded-lg bg-gray-800 py-2"
+        >
+          <.theme_toggle/>
+        </div>
+
+        <div class={[
+          "flex items-center gap-3 rounded-lg bg-gray-800 p-3",
+          if(@sidebar_collapsed, do: "justify-center px-1")
+        ]}>
+          <div class="flex size-9 shrink-0 items-center justify-center rounded-full border border-blue-200 bg-blue-100 text-blue-600 dark:bg-blue-900/50 dark:text-blue-400">
+            <.icon name="hero-user" class="size-5"/>
           </div>
 
-          <div class="min-w-0 flex-1">
-            <p class="truncate text-sm font-semibold text-white dark:text-white">
-             <%= String.capitalize(@current_user.name) %>
+          <div :if={!@sidebar_collapsed} class="min-w-0 flex-1">
+            <p class="truncate text-sm font-semibold text-white">
+              {if @current_user && is_binary(@current_user.name),
+                do: String.capitalize(@current_user.name),
+                else: "Administrator"}
             </p>
 
             <p class="truncate text-xs text-gray-300 dark:text-gray-400">
-              <%= String.capitalize(@current_user.role) %>
+              {if @current_user && is_binary(@current_user.role),
+                do: String.capitalize(@current_user.role),
+                else: "Admin"}
             </p>
           </div>
 
           <.link
             href={~p"/users/log-out"}
             method="delete"
-            class="flex size-8 items-center justify-center rounded-lg
-                  text-gray-400 hover:bg-red-50 hover:text-red-600
-                  dark:hover:bg-red-950/30 dark:hover:text-red-400
-                  transition"
+            class={[
+              "flex size-8 shrink-0 items-center justify-center rounded-lg",
+              "text-gray-400 transition hover:bg-red-50 hover:text-red-600",
+              "dark:hover:bg-red-950/30 dark:hover:text-red-400"
+            ]}
             title="Log out"
           >
-            <.icon name="hero-arrow-right-start-on-rectangle" class="size-5" />
+            <.icon name="hero-arrow-right-start-on-rectangle" class="size-5"/>
           </.link>
         </div>
       </div>
     </aside>
     """
   end
-
 
 
   def navbar(assigns) do
@@ -4580,5 +4613,1707 @@ def modal_reject_mentoring(assigns) do
     """
   end
 
+
+  def modal_edit_profile_user(assigns) do
+    ~H"""
+    <%= if @show_modal_edit_profile do %>
+      <div
+        id="modal-edit-profile-overlay"
+        class="fixed inset-0 z-100 flex items-center justify-center bg-gray-950/40 p-4 backdrop-blur-[2px]"
+      >
+        <div
+          id="modal-edit-profile-content"
+          phx-click-away="close_modal_edit_profile"
+          class="relative w-full max-w-lg overflow-hidden rounded-xl border border-gray-200 bg-white shadow-2xl dark:border-gray-700 dark:bg-gray-900"
+        >
+          <div class="flex items-center justify-between border-b border-gray-200 px-5 py-4 dark:border-gray-700">
+            <div class="flex items-center gap-3">
+              <div class="flex size-10 items-center justify-center rounded-lg bg-blue-50 text-blue-600 dark:bg-blue-950 dark:text-blue-400">
+                <.icon name="hero-user-circle" class="size-5"/>
+              </div>
+              <div>
+                <h2 class="text-base font-semibold text-gray-900 dark:text-white">
+                  Edit Profil
+                </h2>
+                <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                  Perbarui informasi akun dan kontak Anda.
+                </p>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              phx-click="close_modal_edit_profile"
+              class="rounded-lg p-2 text-gray-400 transition hover:bg-gray-100 hover:text-gray-700 dark:hover:bg-gray-800 dark:hover:text-white"
+            >
+              <.icon name="hero-x-mark" class="size-5"/>
+            </button>
+          </div>
+
+          <.form
+            for={@profile_form}
+            id="edit-profile-form"
+            phx-submit="update-profile"
+            class="space-y-5 p-5"
+          >
+            <div>
+              <label class="mb-1.5 block text-xs font-medium text-gray-700 dark:text-gray-300">
+                Nama Lengkap
+              </label>
+              <.input
+                field={@profile_form[:name]}
+                type="text"
+                placeholder="Masukkan nama lengkap"
+                class="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-800 shadow-sm outline-none transition placeholder:text-gray-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 dark:border-gray-700 dark:bg-gray-950 dark:text-gray-200 dark:placeholder:text-gray-500 dark:focus:border-blue-500"
+              />
+            </div>
+
+            <div>
+              <label class="mb-1.5 block text-xs font-medium text-gray-700 dark:text-gray-300">
+                Email
+              </label>
+              <.input
+                field={@profile_form[:email]}
+                type="email"
+                disabled
+                class="w-full rounded-md border border-gray-300 bg-gray-100 px-3 py-2 text-sm text-gray-500 shadow-sm outline-none dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400"
+              />
+              <p class="mt-1.5 text-[11px] text-gray-500 dark:text-gray-400">
+                Email digunakan sebagai identitas akun dan tidak dapat diubah.
+              </p>
+            </div>
+
+            <%= if @current_user.student_profile do %>
+              <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div>
+                  <label class="mb-1.5 block text-xs font-medium text-gray-700 dark:text-gray-300">
+                    NIM
+                  </label>
+                  <.input
+                    field={@profile_form[:nim]}
+                    type="text"
+                    class="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-800 shadow-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 dark:border-gray-700 dark:bg-gray-950 dark:text-gray-200 dark:focus:border-blue-500"
+                  />
+                </div>
+
+                <div>
+                  <label class="mb-1.5 block text-xs font-medium text-gray-700 dark:text-gray-300">
+                    Tahun Akademik
+                  </label>
+                  <.input
+                    field={@profile_form[:academic_year]}
+                    type="text"
+                    class="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-800 shadow-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 dark:border-gray-700 dark:bg-gray-950 dark:text-gray-200 dark:focus:border-blue-500"
+                  />
+                </div>
+
+                <div class="sm:col-span-2">
+                  <label class="mb-1.5 block text-xs font-medium text-gray-700 dark:text-gray-300">
+                    Fakultas
+                  </label>
+                  <.input
+                    field={@profile_form[:faculty]}
+                    type="text"
+                    class="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-800 shadow-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 dark:border-gray-700 dark:bg-gray-950 dark:text-gray-200 dark:focus:border-blue-500"
+                  />
+                </div>
+
+                <div class="sm:col-span-2">
+                  <label class="mb-1.5 block text-xs font-medium text-gray-700 dark:text-gray-300">
+                    Program Studi
+                  </label>
+                  <.input
+                    field={@profile_form[:study_program]}
+                    type="text"
+                    class="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-800 shadow-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 dark:border-gray-700 dark:bg-gray-950 dark:text-gray-200 dark:focus:border-blue-500"
+                  />
+                </div>
+              </div>
+            <% end %>
+
+            <div>
+              <label class="mb-1.5 block text-xs font-medium text-gray-700 dark:text-gray-300">
+                Nomor Telepon
+              </label>
+              <.input
+                field={@profile_form[:phone]}
+                type="tel"
+                placeholder="Contoh: 08xxxxxxxxxx"
+                class="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-800 shadow-sm outline-none transition placeholder:text-gray-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 dark:border-gray-700 dark:bg-gray-950 dark:text-gray-200 dark:placeholder:text-gray-500 dark:focus:border-blue-500"
+              />
+            </div>
+
+            <!-- Footer -->
+            <div class="flex items-center justify-end gap-2 border-t border-gray-100 pt-4 dark:border-gray-700">
+              <button
+                type="button"
+                phx-click="close_modal_edit_profile"
+                class="rounded-lg border border-gray-300 px-4 py-2 text-xs font-medium text-gray-600 transition hover:bg-gray-50 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-800"
+              >
+                Batal
+              </button>
+
+              <button
+                type="submit"
+                class="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-xs font-medium text-white transition hover:bg-blue-700"
+              >
+                <.icon name="hero-check" class="size-4"/>
+                Simpan Perubahan
+              </button>
+            </div>
+          </.form>
+        </div>
+      </div>
+    <% end %>
+    """
+  end
+
+
+  def modal_edit_profile_technician(assigns) do
+    ~H"""
+    <%= if @show_modal_edit_profile do %>
+      <div
+        class="fixed inset-0 z-100 flex items-center justify-center
+          bg-black/50 p-4 backdrop-blur-[2px]"
+      >
+        <div
+          class="w-full max-w-2xl overflow-hidden rounded-xl border
+            border-gray-200 bg-white shadow-2xl
+            dark:border-gray-700 dark:bg-gray-950"
+        >
+
+          <div class="flex items-center justify-between border-b
+            border-gray-100 px-5 py-4 dark:border-gray-800">
+
+            <div class="flex items-center gap-3">
+              <div class="flex size-10 items-center justify-center
+                rounded-lg bg-blue-50 text-blue-600
+                dark:bg-blue-950 dark:text-blue-400">
+                <.icon name="hero-user-circle" class="size-5"/>
+              </div>
+
+              <div>
+                <h3 class="text-sm font-semibold text-gray-900
+                  dark:text-gray-100">
+                  Edit Profil Teknisi
+                </h3>
+
+                <p class="mt-0.5 text-[11px] text-gray-500 dark:text-gray-400">
+                  Perbarui informasi akun dan identitas staf
+                </p>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              phx-click="close_modal_edit_profile"
+              class="flex size-8 items-center justify-center rounded-lg
+                text-gray-400 transition hover:bg-gray-100
+                hover:text-gray-700 dark:hover:bg-gray-800
+                dark:hover:text-gray-200"
+            >
+              <.icon name="hero-x-mark" class="size-5"/>
+            </button>
+          </div>
+
+          <.form
+            for={@profile_form}
+            id="technician-profile-form"
+            phx-submit="update-profile"
+          >
+            <div class="max-h-[70vh] space-y-5 overflow-y-auto p-5">
+              <div>
+                <div class="mb-3">
+                  <h4 class="text-xs font-semibold text-gray-800
+                    dark:text-gray-200">
+                    Informasi Akun
+                  </h4>
+
+                  <p class="mt-1 text-[11px] text-gray-500 dark:text-gray-400">
+                    Informasi dasar akun teknisi
+                  </p>
+                </div>
+
+                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+
+                  <div class="sm:col-span-2">
+                    <.input
+                      field={@profile_form[:name]}
+                      type="text"
+                      label="Nama Lengkap"
+                      placeholder="Masukkan nama lengkap"
+                      required
+                    />
+                  </div>
+
+                  <div class="sm:col-span-2">
+                    <label class="mb-1.5 block text-xs font-medium
+                      text-gray-700 dark:text-gray-300">
+                      Email
+                    </label>
+
+                    <input
+                      type="email"
+                      value={@current_user.email}
+                      readonly
+                      class="block w-full rounded-lg border border-gray-200
+                        bg-gray-100 px-3 py-2.5 text-xs text-gray-500
+                        outline-none dark:border-gray-700
+                        dark:bg-gray-900 dark:text-gray-400"
+                    />
+
+                    <p class="mt-1 text-[10px] text-gray-400">
+                      Email akun tidak dapat diubah melalui halaman profil.
+                    </p>
+                  </div>
+
+                </div>
+              </div>
+
+              <div class="border-t border-gray-100 dark:border-gray-800"></div>
+              <div>
+                <div class="mb-3">
+                  <h4 class="text-xs font-semibold text-gray-800
+                    dark:text-gray-200">
+                    Informasi Staf
+                  </h4>
+
+                  <p class="mt-1 text-[11px] text-gray-500 dark:text-gray-400">
+                    Identitas dan informasi pekerjaan teknisi
+                  </p>
+                </div>
+
+                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+
+                  <.input
+                    field={@profile_form[:nip]}
+                    type="text"
+                    label="NIP (Jika memiliki)"
+                    placeholder="Masukkan NIP"
+                  />
+
+                  <.input
+                    field={@profile_form[:position]}
+                    type="text"
+                    label="Jabatan"
+                    placeholder="Masukkan jabatan"
+                  />
+
+                  <.input
+                    field={@profile_form[:department]}
+                    type="text"
+                    label="Departemen"
+                    placeholder="Masukkan departemen"
+                  />
+
+                  <div class="sm:col-span-2">
+                    <.input
+                      field={@profile_form[:phone]}
+                      type="number"
+                      label="Nomor HP"
+                      placeholder="Contoh: 08xxxxxxxxxx"
+                    />
+                  </div>
+
+                </div>
+              </div>
+
+              <div class="rounded-lg border border-blue-100 bg-blue-50/70
+                p-3 dark:border-blue-900/50 dark:bg-blue-950/30">
+                <div class="flex items-start gap-2">
+                  <.icon name="hero-information-circle"
+                    class="mt-0.5 size-4 shrink-0 text-blue-600
+                      dark:text-blue-400"/>
+
+                  <p class="text-[11px] leading-relaxed text-blue-700
+                    dark:text-blue-300">
+                    Divisi teknis dan keahlian dikelola melalui pengaturan
+                    teknisi dan tidak diubah dari formulir profil ini.
+                  </p>
+                </div>
+              </div>
+
+            </div>
+
+            <div class="flex flex-col-reverse gap-2 border-t
+              border-gray-100 bg-gray-50/70 px-5 py-4
+              dark:border-gray-800 dark:bg-gray-900/50
+              sm:flex-row sm:justify-end">
+
+              <button
+                type="button"
+                phx-click="close_modal_edit_profile"
+                class="rounded-lg border border-gray-200 px-4 py-2.5
+                  text-xs font-medium text-gray-600 transition
+                  hover:bg-gray-100 dark:border-gray-700
+                  dark:text-gray-300 dark:hover:bg-gray-800"
+              >
+                Batal
+              </button>
+
+              <button
+                type="submit"
+                class="inline-flex items-center justify-center gap-2
+                  rounded-lg bg-blue-600 px-4 py-2.5 text-xs
+                  font-medium text-white transition
+                  hover:bg-blue-700"
+              >
+                <.icon name="hero-check" class="size-4"/>
+                Simpan Perubahan
+              </button>
+
+            </div>
+          </.form>
+        </div>
+      </div>
+    <% end %>
+    """
+  end
+
+
+  def modal_delete_ticket(assigns) do
+    ~H"""
+      <%= if @show_modal_delete_ticket do %>
+        <div
+          class="fixed inset-0 z-100 flex items-center justify-center bg-gray-950/50 px-4 py-6 backdrop-blur-[2px]"
+          phx-click="close-delete-modal"
+        >
+          <div
+            class="w-full max-w-md overflow-hidden rounded-xl border border-gray-200 bg-white shadow-2xl dark:border-gray-800 dark:bg-gray-900"
+            phx-click-away="close-delete-modal-ticket"
+            phx-click="stop-propagation"
+          >
+
+            <div class="flex items-center gap-3 border-b border-gray-100 px-5 py-4 dark:border-gray-800">
+              <div class="flex size-10 shrink-0 items-center justify-center rounded-full bg-red-50 dark:bg-red-500/10">
+                <.icon name="hero-trash-solid" class="size-5 text-red-600 dark:text-red-400" />
+              </div>
+
+              <div class="min-w-0 flex-1">
+                <h3 class="text-sm font-semibold text-gray-900 dark:text-white">
+                  Hapus Tiket
+                </h3>
+                <p class="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
+                  Konfirmasi penghapusan tiket
+                </p>
+              </div>
+
+              <button
+                type="button"
+                phx-click="close-delete-modal-ticket"
+                class="rounded-lg p-1.5 text-gray-400 transition hover:bg-gray-100 hover:text-gray-700 dark:hover:bg-gray-800"
+              >
+                <.icon name="hero-x-mark" class="size-5" />
+              </button>
+            </div>
+
+            <div class="px-5 py-5">
+
+              <p class="text-sm leading-relaxed text-gray-600 dark:text-gray-300">
+                Apakah kamu yakin ingin menghapus tiket ini? Data tiket yang dihapus
+                tidak dapat dikembalikan.
+              </p>
+
+              <div class="mt-4 rounded-lg border border-gray-200 bg-gray-50 p-3 dark:border-gray-700 dark:bg-gray-800/60">
+                <div class="flex items-start justify-between gap-3">
+                  <div class="min-w-0">
+                    <p class="text-[11px] font-medium uppercase tracking-wide text-gray-400">
+                      Nomor Tiket
+                    </p>
+                    <p class="mt-1 text-sm font-semibold text-gray-800 dark:text-gray-100">
+                      {@ticket.ticket_number}
+                    </p>
+                  </div>
+
+                  <span class="shrink-0 rounded-md bg-red-50 px-2 py-1 text-[10px] font-semibold text-red-600 dark:bg-red-500/10 dark:text-red-400">
+                    Akan Dihapus
+                  </span>
+                </div>
+
+                <div class="mt-3 border-t border-gray-200 pt-3 dark:border-gray-700">
+                  <p class="text-[11px] font-medium uppercase tracking-wide text-gray-400">
+                    Judul Tiket
+                  </p>
+                  <p class="mt-1 wrap-break-words text-sm font-medium text-gray-800 dark:text-gray-100">
+                    {@ticket.title}
+                  </p>
+                </div>
+              </div>
+
+              <div class="mt-4 flex gap-2 rounded-lg border border-red-100 bg-red-50 px-3 py-2.5 dark:border-red-500/20 dark:bg-red-500/5">
+                <.icon name="hero-exclamation-triangle" class="mt-0.5 size-4 shrink-0 text-red-500" />
+                <p class="text-xs leading-relaxed text-red-700 dark:text-red-400">
+                  Penghapusan tiket juga dapat memengaruhi riwayat aktivitas,
+                  percakapan, dan sesi pendampingan terkait.
+                </p>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-end gap-2 border-t border-gray-100 bg-gray-50 px-5 py-4 dark:border-gray-800 dark:bg-gray-950/50">
+              <button
+                type="button"
+                phx-click="close-delete-modal-ticket"
+                class="rounded-lg border border-gray-200 bg-white px-4 py-2 text-xs font-semibold text-gray-600 transition hover:bg-gray-100 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 dark:hover:bg-gray-800"
+              >
+                Batal
+              </button>
+
+              <button
+                type="button"
+                phx-click="delete-ticket"
+                class="inline-flex items-center gap-2 rounded-lg bg-red-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-red-700"
+              >
+                <.icon name="hero-trash" class="size-4" />
+                Hapus Tiket
+              </button>
+            </div>
+
+          </div>
+        </div>
+      <% end %>
+    """
+  end
+
+  def modal_delete_registration(assigns) do
+    ~H"""
+      <%= if @show_modal_delete_registration && @selected_registration do %>
+        <div
+          class="fixed inset-0 z-100 flex items-center justify-center
+                bg-gray-950/50 p-4 backdrop-blur-[2px]"
+          phx-window-keydown="close-modal-delete-registration"
+          phx-key="Escape"
+        >
+          <div
+            class="w-full max-w-md overflow-hidden rounded-xl
+                  border border-gray-200 bg-white shadow-2xl
+                  dark:border-gray-800 dark:bg-gray-900"
+          >
+            <!-- Header -->
+            <div class="flex items-start justify-between border-b
+                        border-gray-100 px-5 py-4
+                        dark:border-gray-800">
+
+              <div class="flex items-center gap-3">
+                <div class="flex size-10 items-center justify-center
+                            rounded-lg bg-red-50 text-red-600
+                            dark:bg-red-950 dark:text-red-400">
+                  <.icon name="hero-trash" class="size-5"/>
+                </div>
+
+                <div>
+                  <h3 class="text-sm font-semibold text-gray-900 dark:text-white">
+                    Hapus Registrasi
+                  </h3>
+                  <p class="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
+                    Konfirmasi penghapusan data
+                  </p>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                phx-click="close-modal-delete-registration"
+                class="rounded-md p-1.5 text-gray-400 transition
+                      hover:bg-gray-100 hover:text-gray-600
+                      dark:hover:bg-gray-800 dark:hover:text-gray-200"
+              >
+                <.icon name="hero-x-mark" class="size-5"/>
+              </button>
+            </div>
+
+            <!-- Body -->
+            <div class="px-5 py-5">
+              <p class="text-sm leading-relaxed text-gray-600 dark:text-gray-300">
+                Apakah kamu yakin ingin menghapus data registrasi berikut?
+                Data yang sudah dihapus tidak dapat dipulihkan kembali.
+              </p>
+
+              <div class="mt-4 rounded-lg border border-gray-200
+                          bg-gray-50 p-4 dark:border-gray-800
+                          dark:bg-gray-950">
+
+                <div class="space-y-3">
+                  <div>
+                    <p class="text-[11px] font-medium uppercase
+                              tracking-wide text-gray-400">
+                      Nama Pengguna
+                    </p>
+                    <p class="mt-1 text-sm font-semibold text-gray-900 dark:text-white">
+                      {@selected_registration.name}
+                    </p>
+                  </div>
+
+                  <div>
+                    <p class="text-[11px] font-medium uppercase
+                      tracking-wide text-gray-400">
+                      NIM
+                    </p>
+                    <p class="mt-1 text-sm text-gray-700 dark:text-gray-300">
+                      {@selected_registration.nim}
+                    </p>
+                  </div>
+
+                  <div>
+                    <p class="text-[11px] font-medium uppercase
+                              tracking-wide text-gray-400">
+                      Email
+                    </p>
+                    <p class="mt-1 break-all text-sm text-gray-700 dark:text-gray-300">
+                      {@selected_registration.email}
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <div class="mt-4 flex items-start gap-2 rounded-lg
+                          bg-red-50 px-3 py-2.5
+                          dark:bg-red-950/40">
+                <.icon name="hero-exclamation-triangle"
+                      class="mt-0.5 size-4 shrink-0 text-red-600
+                              dark:text-red-400"/>
+                <p class="text-xs leading-relaxed text-red-700 dark:text-red-300">
+                  Tindakan ini bersifat permanen. Pastikan data registrasi
+                  yang dipilih sudah benar.
+                </p>
+              </div>
+            </div>
+
+            <!-- Footer -->
+            <div class="flex items-center justify-end gap-2
+                        border-t border-gray-100 px-5 py-4
+                        dark:border-gray-800">
+
+              <button
+                type="button"
+                phx-click="close-modal-delete-registration"
+                class="rounded-md border border-gray-200 px-4 py-2
+                      text-xs font-medium text-gray-600
+                      transition hover:bg-gray-100
+                      dark:border-gray-700 dark:text-gray-300
+                      dark:hover:bg-gray-800"
+              >
+                Batal
+              </button>
+
+              <button
+                type="button"
+                phx-click="delete-registration"
+                class="flex items-center gap-2 rounded-md
+                      bg-red-600 px-4 py-2 text-xs font-medium
+                      text-white transition hover:bg-red-700"
+              >
+                <.icon name="hero-trash" class="size-4"/>
+                Hapus Registrasi
+              </button>
+            </div>
+          </div>
+        </div>
+      <% end %>
+
+    """
+  end
+
+  def modal_edit_user(assigns) do
+    ~H"""
+        <%= if @show_edit_user && @selected_user do %>
+          <div class="fixed inset-0 z-100 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
+
+            <div class="w-full max-w-xl overflow-hidden rounded-xl border border-gray-200 bg-white shadow-xl dark:border-gray-800 dark:bg-gray-950">
+
+              <%!-- Header --%>
+              <div class="flex items-center justify-between border-b border-gray-200 px-5 py-4 dark:border-gray-800">
+                <div>
+                  <h3 class="text-base font-semibold text-gray-900 dark:text-white">
+                    Edit Data Pengguna
+                  </h3>
+                  <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                    Perbarui informasi akun dan profil pengguna.
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  phx-click="close-user-modal"
+                  class="rounded-lg p-2 text-gray-400 transition hover:bg-gray-100 hover:text-gray-700 dark:hover:bg-gray-800 dark:hover:text-white"
+                >
+                  <.icon name="hero-x-mark" class="size-5" />
+                </button>
+              </div>
+
+              <form phx-submit="update-user">
+
+                <div class="max-h-[65vh] space-y-5 overflow-y-auto px-5 py-5">
+                  <div>
+                    <h4 class="mb-3 text-sm font-semibold text-gray-900 dark:text-white">
+                      Informasi Akun
+                    </h4>
+
+                    <div class="space-y-3">
+
+                      <div>
+                        <label class="mb-1.5 block text-xs font-medium text-gray-700 dark:text-gray-300">
+                          Nama Lengkap
+                        </label>
+                        <input
+                          type="text"
+                          name="user[name]"
+                          value={@selected_user.name}
+                          required
+                          class="w-full rounded-lg border border-gray-200 bg-white px-3 py-2.5 text-sm text-gray-900 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+                        />
+                      </div>
+
+                      <div>
+                        <label class="mb-1.5 block text-xs font-medium text-gray-700 dark:text-gray-300">
+                          Email
+                        </label>
+                        <input
+                          type="email"
+                          name="user[email]"
+                          value={@selected_user.email}
+                          required
+                          class="w-full rounded-lg border border-gray-200 bg-white px-3 py-2.5 text-sm text-gray-900 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+                        />
+                      </div>
+
+                      <div>
+                        <label class="mb-1.5 block text-xs font-medium text-gray-700 dark:text-gray-300">
+                          Role Pengguna
+                        </label>
+                        <select
+                          name="user[role]"
+                          value={@edit_role}
+                          phx-change="change-edit-role"
+                          class="w-full rounded-lg border border-gray-200 bg-white px-3 py-2.5 text-sm text-gray-900 outline-none transition focus:border-blue-500 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+                        >
+                          <option value="user">User</option>
+                          <option value="technician">Teknisi</option>
+                          <option value="admin">Admin</option>
+                        </select>
+                      </div>
+
+                    </div>
+                  </div>
+
+                  <%!-- Profil Mahasiswa --%>
+                  <%= if @selected_user.student_profile do %>
+                    <div class="border-t border-gray-200 pt-5 dark:border-gray-800">
+                      <div class="mb-3">
+                        <h4 class="text-sm font-semibold text-gray-900 dark:text-white">
+                          Profil Mahasiswa
+                        </h4>
+                        <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                          Informasi identitas akademik mahasiswa.
+                        </p>
+                      </div>
+
+                      <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+
+                        <div>
+                          <label class="mb-1.5 block text-xs font-medium text-gray-700 dark:text-gray-300">
+                            NIM
+                          </label>
+                          <input
+                            type="text"
+                            name="student_profile[nim]"
+                            value={@selected_user.student_profile.nim}
+                            class="w-full rounded-lg border border-gray-200 bg-white px-3 py-2.5 text-sm text-gray-900 outline-none focus:border-blue-500 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+                          />
+                        </div>
+
+                        <div>
+                          <label class="mb-1.5 block text-xs font-medium text-gray-700 dark:text-gray-300">
+                            Tahun Akademik
+                          </label>
+                          <input
+                            type="text"
+                            name="student_profile[academic_year]"
+                            value={@selected_user.student_profile.academic_year}
+                            class="w-full rounded-lg border border-gray-200 bg-white px-3 py-2.5 text-sm text-gray-900 outline-none focus:border-blue-500 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+                          />
+                        </div>
+
+                        <div>
+                          <label class="mb-1.5 block text-xs font-medium text-gray-700 dark:text-gray-300">
+                            Fakultas
+                          </label>
+                          <input
+                            type="text"
+                            name="student_profile[faculty]"
+                            value={@selected_user.student_profile.faculty}
+                            class="w-full rounded-lg border border-gray-200 bg-white px-3 py-2.5 text-sm text-gray-900 outline-none focus:border-blue-500 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+                          />
+                        </div>
+
+                        <div>
+                          <label class="mb-1.5 block text-xs font-medium text-gray-700 dark:text-gray-300">
+                            Program Studi
+                          </label>
+                          <input
+                            type="text"
+                            name="student_profile[study_program]"
+                            value={@selected_user.student_profile.study_program}
+                            class="w-full rounded-lg border border-gray-200 bg-white px-3 py-2.5 text-sm text-gray-900 outline-none focus:border-blue-500 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+                          />
+                        </div>
+
+                        <div class="sm:col-span-2">
+                          <label class="mb-1.5 block text-xs font-medium text-gray-700 dark:text-gray-300">
+                            Nomor Telepon
+                          </label>
+                          <input
+                            type="text"
+                            name="student_profile[phone]"
+                            value={@selected_user.student_profile.phone}
+                            class="w-full rounded-lg border border-gray-200 bg-white px-3 py-2.5 text-sm text-gray-900 outline-none focus:border-blue-500 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+                          />
+                        </div>
+
+                      </div>
+                    </div>
+                  <% end %>
+
+                  <%!-- Profile Staf --%>
+                  <%= if @selected_user.staff_profile do %>
+                    <div class="border-t border-gray-200 pt-5 dark:border-gray-800">
+                      <div class="mb-3">
+                        <h4 class="text-sm font-semibold text-gray-900 dark:text-white">
+                          Profil Dosen / Staf
+                        </h4>
+                        <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                          Informasi identitas dan kepegawaian.
+                        </p>
+                      </div>
+
+                      <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+
+                        <div>
+                          <label class="mb-1.5 block text-xs font-medium text-gray-700 dark:text-gray-300">
+                            NIP
+                          </label>
+                          <input
+                            type="text"
+                            name="staff_profile[nip]"
+                            value={@selected_user.staff_profile.nip}
+                            class="w-full rounded-lg border border-gray-200 bg-white px-3 py-2.5 text-sm text-gray-900 outline-none focus:border-blue-500 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+                          />
+                        </div>
+
+                        <div>
+                          <label class="mb-1.5 block text-xs font-medium text-gray-700 dark:text-gray-300">
+                            NIDN
+                          </label>
+                          <input
+                            type="text"
+                            name="staff_profile[nidn]"
+                            value={@selected_user.staff_profile.nidn}
+                            class="w-full rounded-lg border border-gray-200 bg-white px-3 py-2.5 text-sm text-gray-900 outline-none focus:border-blue-500 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+                          />
+                        </div>
+
+                        <div>
+                          <label class="mb-1.5 block text-xs font-medium text-gray-700 dark:text-gray-300">
+                            Jabatan
+                          </label>
+                          <input
+                            type="text"
+                            name="staff_profile[position]"
+                            value={@selected_user.staff_profile.position}
+                            class="w-full rounded-lg border border-gray-200 bg-white px-3 py-2.5 text-sm text-gray-900 outline-none focus:border-blue-500 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+                          />
+                        </div>
+
+                        <div>
+                          <label class="mb-1.5 block text-xs font-medium text-gray-700 dark:text-gray-300">
+                            Unit / Departemen
+                          </label>
+                          <input
+                            type="text"
+                            name="staff_profile[department]"
+                            value={@selected_user.staff_profile.department}
+                            class="w-full rounded-lg border border-gray-200 bg-white px-3 py-2.5 text-sm text-gray-900 outline-none focus:border-blue-500 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+                          />
+                        </div>
+
+                        <div class="sm:col-span-2">
+                          <label class="mb-1.5 block text-xs font-medium text-gray-700 dark:text-gray-300">
+                            Nomor Telepon
+                          </label>
+                          <input
+                            type="text"
+                            name="staff_profile[phone]"
+                            value={@selected_user.staff_profile.phone}
+                            class="w-full rounded-lg border border-gray-200 bg-white px-3 py-2.5 text-sm text-gray-900 outline-none focus:border-blue-500 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+                          />
+                        </div>
+
+                      </div>
+                    </div>
+                  <% end %>
+
+                </div>
+
+                <div class="flex items-center justify-end gap-2 border-t border-gray-200 bg-gray-50 px-5 py-4 dark:border-gray-800 dark:bg-gray-900/50">
+
+                  <button
+                    type="button"
+                    phx-click="close-user-modal"
+                    class="rounded-lg border border-gray-200 px-4 py-2 text-sm font-medium text-gray-700 transition hover:bg-gray-100 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800"
+                  >
+                    Batal
+                  </button>
+
+                  <button
+                    type="submit"
+                    class="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-blue-700"
+                  >
+                    <.icon name="hero-check" class="size-4" />
+                    Simpan Perubahan
+                  </button>
+
+                </div>
+
+              </form>
+            </div>
+          </div>
+        <% end %>
+
+    """
+
+  end
+
+  def modal_delete_user(assigns) do
+    ~H"""
+      <%= if @show_delete_user && @selected_user do %>
+          <div class="fixed inset-0 z-100 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
+
+            <div class="w-full max-w-md overflow-hidden rounded-xl border border-gray-200 bg-white shadow-xl dark:border-gray-800 dark:bg-gray-950">
+
+              <div class="p-6 text-center">
+
+                <div class="mx-auto mb-4 flex size-14 items-center justify-center rounded-full bg-red-100 dark:bg-red-950">
+                  <.icon name="hero-trash" class="size-7 text-red-600 dark:text-red-400"/>
+                </div>
+
+                <h3 class="text-base font-semibold text-gray-900 dark:text-white">
+                  Hapus Pengguna?
+                </h3>
+
+                <p class="mt-2 text-sm leading-relaxed text-gray-500 dark:text-gray-400">
+                  Apakah Anda yakin ingin menghapus akun
+                  <span class="font-semibold text-gray-900 dark:text-white">
+                    {@selected_user.name}
+                  </span>
+                  dari sistem?
+                </p>
+
+                <div class="mt-4 rounded-lg border border-red-100 bg-red-50 p-3 text-left dark:border-red-900/50 dark:bg-red-950/30">
+                  <div class="flex items-start gap-2">
+                    <.icon name="hero-exclamation-triangle" class="mt-0.5 size-4 shrink-0 text-red-600 dark:text-red-400"/>
+                    <p class="text-xs leading-relaxed text-red-700 dark:text-red-300">
+                      Penghapusan akun dapat memengaruhi data tiket, pesan, dan riwayat aktivitas pengguna.
+                    </p>
+                  </div>
+                </div>
+
+              </div>
+
+              <div class="flex justify-end gap-2 border-t border-gray-200 bg-gray-50 p-4 dark:border-gray-800 dark:bg-gray-900">
+
+                <button
+                  type="button"
+                  phx-click="close-user-modal"
+                  class="rounded-lg border border-gray-300 px-4 py-2 text-sm text-gray-600 hover:bg-gray-100 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800"
+                >
+                  Batal
+                </button>
+
+                <button
+                  type="button"
+                  phx-click="delete-user"
+                  phx-value-id={@selected_user.id}
+                  class="rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700"
+                >
+                  Ya, Hapus
+                </button>
+
+              </div>
+            </div>
+          </div>
+        <% end %>
+    """
+  end
+
+  def modal_create_user(assigns) do
+    ~H"""
+      <%= if @show_create_user do %>
+      <div class="fixed inset-0 z-100 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
+
+        <div class="w-full max-w-2xl overflow-hidden rounded-xl border border-gray-200 bg-white shadow-xl dark:border-gray-800 dark:bg-gray-950">
+
+          <!-- HEADER -->
+          <div class="flex items-center justify-between border-b border-gray-200 px-5 py-4 dark:border-gray-800">
+            <div>
+              <h3 class="text-base font-semibold text-gray-900 dark:text-white">
+                Tambah Pengguna
+              </h3>
+              <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                Tambahkan akun dan informasi profil pengguna baru.
+              </p>
+            </div>
+
+            <button type="button" phx-click="close-user-modal"
+              class="rounded-lg p-2 text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800">
+              <.icon name="hero-x-mark" class="size-5"/>
+            </button>
+          </div>
+
+          <form
+            id="create-user-form"
+            phx-change="change-create-user"
+            phx-submit="save-user"
+          >
+
+            <div class="max-h-[75vh] space-y-5 overflow-y-auto p-5">
+
+              <div>
+                <div class="mb-3 flex items-center gap-2">
+                  <.icon name="hero-user-circle" class="size-5 text-blue-500"/>
+                  <h4 class="text-sm font-semibold text-gray-800 dark:text-white">
+                    Informasi Akun
+                  </h4>
+                </div>
+
+                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+
+                  <div class="sm:col-span-2">
+                    <label class="mb-1.5 block text-xs font-medium text-gray-700 dark:text-gray-300">
+                      Nama Lengkap
+                    </label>
+                    <input
+                        type="text"
+                        name="user[name]"
+                        value={get_in(@create_user_form, ["user", "name"]) || ""}
+                        required
+                        placeholder="Masukkan nama lengkap"
+                        class="h-10 w-full rounded-lg border border-gray-200 bg-white px-3 text-sm outline-none focus:border-blue-500 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+                      />
+                  </div>
+
+                  <div class="sm:col-span-2">
+                    <label class="mb-1.5 block text-xs font-medium text-gray-700 dark:text-gray-300">
+                      Email
+                    </label>
+                    <input
+                      type="email"
+                      name="user[email]"
+                      value={get_in(@create_user_form, ["user", "email"]) || ""}
+                      required
+                      placeholder="nama@email.com"
+                      class="h-10 w-full rounded-lg border border-gray-200 bg-white px-3 text-sm outline-none focus:border-blue-500 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+                    />
+                  </div>
+
+                  <div>
+                    <label class="mb-1.5 block text-xs font-medium text-gray-700 dark:text-gray-300">
+                      Password
+                    </label>
+                    <input
+                      type="password"
+                      name="user[password]"
+                      value={get_in(@create_user_form, ["user", "password"]) || ""}
+                      required
+                      minlength="12"
+                      placeholder="Minimal 12 karakter"
+                      class="h-10 w-full rounded-lg border border-gray-200 bg-white px-3 text-sm outline-none focus:border-blue-500 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+                    />
+                  </div>
+
+                  <div>
+                    <label class="mb-1.5 block text-xs font-medium text-gray-700 dark:text-gray-300">
+                      Role Pengguna
+                    </label>
+                    <select
+                      name="user[role]"
+                      value={@selected_role}
+                      required
+                      class="h-10 w-full rounded-lg border border-gray-200 bg-white px-3 text-sm outline-none focus:border-blue-500 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+                    >
+                      <option value="">Pilih Role</option>
+                      <option value="user">Pengguna</option>
+                      <option value="technician">Teknisi</option>
+                      <option value="admin">Admin</option>
+                    </select>
+                  </div>
+
+                </div>
+              </div>
+
+             <%= if @selected_role == "user" && @selected_profile_type == "" do %>
+                <div class="rounded-lg border border-gray-200 p-4 dark:border-gray-700">
+
+                  <div class="mb-3 flex items-center gap-2">
+                    <.icon name="hero-identification" class="size-5 text-blue-500"/>
+                    <h4 class="text-sm font-semibold text-gray-800 dark:text-white">
+                      Jenis Profil Tambahan
+                    </h4>
+                  </div>
+
+                  <p class="mb-3 text-xs text-gray-500 dark:text-gray-400">
+                    Pilih jenis profil yang akan dihubungkan dengan akun pengguna.
+                  </p>
+
+                  <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+
+                    <label class={[
+                      "flex cursor-pointer items-center gap-3 rounded-lg border p-3 transition",
+                      if(@selected_profile_type == "student",
+                        do: "border-blue-500 bg-blue-50 dark:bg-blue-950/40",
+                        else: "border-gray-200 hover:border-blue-300 dark:border-gray-700"
+                      )
+                    ]}>
+                      <input
+                        type="radio"
+                        name="profile_type"
+                        value="student"
+                        checked={@selected_profile_type == "student"}
+                        class="size-4 accent-blue-600"
+                      />
+                      <div>
+                        <p class="text-xs font-semibold text-gray-800 dark:text-white">
+                          Mahasiswa
+                        </p>
+                        <p class="mt-1 text-[11px] text-gray-500 dark:text-gray-400">
+                          Profil akademik mahasiswa.
+                        </p>
+                      </div>
+                    </label>
+
+                    <label class={[
+                      "flex cursor-pointer items-center gap-3 rounded-lg border p-3 transition",
+                      if(@selected_profile_type == "staff",
+                        do: "border-blue-500 bg-blue-50 dark:bg-blue-950/40",
+                        else: "border-gray-200 hover:border-blue-300 dark:border-gray-700"
+                      )
+                    ]}>
+                      <input
+                        type="radio"
+                        name="profile_type"
+                        value="staff"
+                        checked={@selected_profile_type == "staff"}
+                        class="size-4 accent-blue-600"
+                      />
+                      <div>
+                        <p class="text-xs font-semibold text-gray-800 dark:text-white">
+                          Dosen / Staff
+                        </p>
+                        <p class="mt-1 text-[11px] text-gray-500 dark:text-gray-400">
+                          Profil kepegawaian.
+                        </p>
+                      </div>
+                    </label>
+
+                  </div>
+                </div>
+              <% end %>
+
+              <!-- STUDENT PROFILE -->
+              <%= if @selected_role == "user" && @selected_profile_type == "student" do %>
+                <div class="rounded-lg border border-green-200 bg-green-50/50 p-4 dark:border-green-900 dark:bg-green-950/20">
+
+                  <div class="mb-4 flex items-center gap-2">
+                    <div class="rounded-lg bg-green-100 p-2 text-green-600 dark:bg-green-950 dark:text-green-400">
+                      <.icon name="hero-academic-cap" class="size-5"/>
+                    </div>
+                    <div>
+                      <h4 class="text-sm font-semibold text-gray-800 dark:text-white">
+                        Student Profile
+                      </h4>
+                      <p class="text-[11px] text-gray-500 dark:text-gray-400">
+                        Lengkapi informasi akademik mahasiswa.
+                      </p>
+                    </div>
+                  </div>
+
+                  <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+
+                    <div>
+                      <label class="mb-1.5 block text-xs font-medium text-gray-700 dark:text-gray-300">
+                        NIM
+                      </label>
+                      <input
+                        type="text"
+                        name="student_profile[nim]"
+                        value={get_in(@create_user_form, ["student_profile", "nim"]) || ""}
+                        required
+                        placeholder="Masukkan NIM"
+                        class="h-10 w-full rounded-lg border border-gray-200 bg-white px-3 text-sm outline-none focus:border-green-500 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+                      />
+                    </div>
+
+                    <div>
+                      <label class="mb-1.5 block text-xs font-medium text-gray-700 dark:text-gray-300">
+                        Fakultas
+                      </label>
+                      <input
+                        type="text"
+                        name="student_profile[faculty]"
+                        value={get_in(@create_user_form, ["student_profile", "faculty"]) || ""}
+                        placeholder="Nama fakultas"
+                        class="h-10 w-full rounded-lg border border-gray-200 bg-white px-3 text-sm outline-none focus:border-green-500 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+                      />
+                    </div>
+
+                    <div class="sm:col-span-2">
+                      <label class="mb-1.5 block text-xs font-medium text-gray-700 dark:text-gray-300">
+                        Program Studi
+                      </label>
+                      <input
+                        type="text"
+                        name="student_profile[study_program]"
+                        value={get_in(@create_user_form, ["student_profile", "study_program"]) || ""}
+                        placeholder="Nama program studi"
+                        class="h-10 w-full rounded-lg border border-gray-200 bg-white px-3 text-sm outline-none focus:border-green-500 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+                      />
+                    </div>
+
+                    <div>
+                      <label class="mb-1.5 block text-xs font-medium text-gray-700 dark:text-gray-300">
+                        Angkatan
+                      </label>
+                      <input
+                        type="number"
+                        name="student_profile[academic_year]"
+                        value={get_in(@create_user_form, ["student_profile", "academic_year"]) || ""}
+                        placeholder="Contoh: 2024"
+                        min="1900"
+                        max="2100"
+                        class="h-10 w-full rounded-lg border border-gray-200 bg-white px-3 text-sm outline-none focus:border-green-500 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+                      />
+                    </div>
+
+                    <div>
+                      <label class="mb-1.5 block text-xs font-medium text-gray-700 dark:text-gray-300">
+                        Nomor Telepon
+                      </label>
+                      <input
+                        type="tel"
+                        name="student_profile[phone]"
+                        value={get_in(@create_user_form, ["student_profile", "phone"]) || ""}
+                        placeholder="08xxxxxxxxxx"
+                        class="h-10 w-full rounded-lg border border-gray-200 bg-white px-3 text-sm outline-none focus:border-green-500 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+                      />
+                    </div>
+
+                  </div>
+                </div>
+              <% end %>
+
+                <%= if (@selected_role in ["admin", "technician"] || (@selected_role == "user" && @selected_profile_type == "staff")) do %>
+                <div class="rounded-lg border border-blue-200 bg-blue-50/50 p-4 dark:border-blue-900 dark:bg-blue-950/20">
+                  <div class="mb-4 flex items-center gap-2">
+                    <div class="rounded-lg bg-blue-100 p-2 text-blue-600 dark:bg-blue-950 dark:text-blue-400">
+                      <.icon name="hero-briefcase" class="size-5"/>
+                    </div>
+                    <div>
+                      <h4 class="text-sm font-semibold text-gray-800 dark:text-white">
+                        Staff Profile
+                      </h4>
+                      <p class="text-[11px] text-gray-500 dark:text-gray-400">
+                        Lengkapi informasi kepegawaian.
+                      </p>
+                    </div>
+                  </div>
+
+                  <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+
+                    <div>
+                      <label class="mb-1.5 block text-xs font-medium text-gray-700 dark:text-gray-300">
+                        NIP
+                      </label>
+                      <input
+                        type="text"
+                        name="staff_profile[nip]"
+                        value={get_in(@create_user_form, ["staff_profile", "nip"]) || ""}
+                        placeholder="Masukkan NIP"
+                        class="h-10 w-full rounded-lg border border-gray-200 bg-white px-3 text-sm outline-none focus:border-blue-500 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+                      />
+                    </div>
+
+                    <div>
+                      <label class="mb-1.5 block text-xs font-medium text-gray-700 dark:text-gray-300">
+                        NIDN
+                      </label>
+                      <input
+                        type="text"
+                        name="staff_profile[nidn]"
+                        value={get_in(@create_user_form, ["staff_profile", "nidn"]) || ""}
+                        placeholder="Masukkan NIDN"
+                        class="h-10 w-full rounded-lg border border-gray-200 bg-white px-3 text-sm outline-none focus:border-blue-500 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+                      />
+                    </div>
+
+                    <div>
+                      <label class="mb-1.5 block text-xs font-medium text-gray-700 dark:text-gray-300">
+                        Jabatan
+                      </label>
+                      <input
+                        type="text"
+                        name="staff_profile[position]"
+                        value={get_in(@create_user_form, ["staff_profile", "position"]) || ""}
+                        placeholder="Contoh: Dosen"
+                        class="h-10 w-full rounded-lg border border-gray-200 bg-white px-3 text-sm outline-none focus:border-blue-500 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+                      />
+                    </div>
+
+                    <div>
+                      <label class="mb-1.5 block text-xs font-medium text-gray-700 dark:text-gray-300">
+                        Unit / Departemen
+                      </label>
+                      <input
+                        type="text"
+                        name="staff_profile[department]"
+                        value={get_in(@create_user_form, ["staff_profile", "department"]) || ""}
+                        placeholder="Nama unit atau departemen"
+                        class="h-10 w-full rounded-lg border border-gray-200 bg-white px-3 text-sm outline-none focus:border-blue-500 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+                      />
+                    </div>
+
+                    <div class="sm:col-span-2">
+                      <label class="mb-1.5 block text-xs font-medium text-gray-700 dark:text-gray-300">
+                        Nomor Telepon
+                      </label>
+                      <input
+                        type="tel"
+                        name="staff_profile[phone]"
+                        value={get_in(@create_user_form, ["staff_profile", "phone"]) || ""}
+                        placeholder="08xxxxxxxxxx"
+                        class="h-10 w-full rounded-lg border border-gray-200 bg-white px-3 text-sm outline-none focus:border-blue-500 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+                      />
+                    </div>
+
+                  </div>
+                </div>
+              <% end %>
+
+              <%= if @selected_role == "technician" do %>
+                <div class="rounded-lg border border-purple-200 bg-purple-50/50 p-4 dark:border-purple-900 dark:bg-purple-950/20">
+
+                  <div class="mb-4 flex items-center gap-2">
+                    <div class="rounded-lg bg-purple-100 p-2 text-purple-600 dark:bg-purple-950 dark:text-purple-400">
+                      <.icon name="hero-wrench-screwdriver" class="size-5"/>
+                    </div>
+
+                    <div>
+                      <h4 class="text-sm font-semibold text-gray-800 dark:text-white">
+                        Kategori Keahlian Teknisi
+                      </h4>
+                      <p class="text-[11px] text-gray-500 dark:text-gray-400">
+                        Pilih bidang yang menjadi keahlian teknisi.
+                      </p>
+                    </div>
+                  </div>
+
+                  <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <%= for category <- @categories do %>
+                      <label class="flex cursor-pointer items-center gap-3 rounded-lg border border-gray-200 bg-white p-3 transition hover:border-purple-400 dark:border-gray-700 dark:bg-gray-900">
+
+                        <input
+                          type="checkbox"
+                          name="technician_skills[]"
+                          value={category.id}
+                          checked={
+                            to_string(category.id) in
+                              (Map.get(@create_user_form || %{}, "technician_skills", []))
+                          }
+                          class="size-4 rounded border-gray-300 accent-purple-600"
+                        />
+
+                        <div class="min-w-0">
+                          <p class="text-xs font-semibold text-gray-800 dark:text-white">
+                            {category.name}
+                          </p>
+                          <p class="mt-0.5 text-[10px] text-gray-500 dark:text-gray-400">
+                            Keahlian penanganan tiket
+                          </p>
+                        </div>
+
+                      </label>
+                    <% end %>
+                  </div>
+
+                  <div class="mt-3 flex items-start gap-2 rounded-lg bg-purple-100/70 p-3 dark:bg-purple-950/40">
+                    <.icon name="hero-information-circle" class="mt-0.5 size-4 shrink-0 text-purple-600 dark:text-purple-400"/>
+                    <p class="text-[11px] leading-relaxed text-purple-700 dark:text-purple-300">
+                      Pilih satu atau beberapa kategori sesuai kemampuan teknisi.
+                      Kategori ini digunakan sebagai acuan penugasan tiket.
+                    </p>
+                  </div>
+
+                </div>
+              <% end %>
+
+              <!-- INFO -->
+              <%= if @selected_role == "user" && @selected_profile_type == "" do %>
+                <div class="flex items-start gap-2 rounded-lg bg-gray-50 p-3 dark:bg-gray-900">
+                  <.icon name="hero-information-circle" class="mt-0.5 size-4 shrink-0 text-blue-500"/>
+                  <p class="text-[11px] leading-relaxed text-gray-500 dark:text-gray-400">
+                    Silakan pilih jenis profil mahasiswa atau dosen/staff untuk melengkapi informasi pengguna.
+                  </p>
+                </div>
+              <% end %>
+
+            </div>
+
+            <!-- FOOTER -->
+            <div class="flex justify-end gap-2 border-t border-gray-200 px-5 py-4 dark:border-gray-800">
+
+              <button
+                type="button"
+                phx-click="close-user-modal"
+                class="rounded-lg border border-gray-300 px-4 py-2 text-sm text-gray-600 hover:bg-gray-100 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800"
+              >
+                Batal
+              </button>
+
+              <button
+                type="submit"
+                disabled={@selected_role == "user" && @selected_profile_type == ""}
+                class={[
+                  "inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium text-white",
+                  if(@selected_role == "user" && @selected_profile_type == "",
+                    do: "cursor-not-allowed bg-gray-400",
+                    else: "bg-blue-600 hover:bg-blue-700"
+                  )
+                ]}
+              >
+                <.icon name="hero-check" class="size-4"/>
+                Simpan Pengguna
+              </button>
+
+            </div>
+
+          </form>
+        </div>
+      </div>
+    <% end %>
+    """
+  end
+
+  def modal_category(assigns) do
+    ~H"""
+      <%= if @show_category_modal do %>
+
+      <div class="fixed inset-0 z-100 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
+
+        <div class="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-xl border border-gray-200 bg-white shadow-2xl dark:border-gray-800 dark:bg-gray-950">
+
+          <div class="flex items-center justify-between border-b border-gray-200 px-5 py-4 dark:border-gray-800">
+            <div>
+              <h3 class="text-base font-semibold text-gray-900 dark:text-white">
+                {if @selected_category, do: "Edit Kategori", else: "Tambah Kategori"}
+              </h3>
+
+              <p class="mt-1 text-xs text-gray-500">
+                Kelola informasi kategori dan teknisi yang bertanggung jawab.
+              </p>
+            </div>
+
+            <button
+              type="button"
+              phx-click="close-modal-category"
+              class="rounded-lg p-2 text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800"
+            >
+              <.icon name="hero-x-mark" class="size-5"/>
+            </button>
+          </div>
+
+          <.form
+            for={@category_form}
+            id="category-form"
+            phx-submit="save-category"
+            phx-change="validate-category"
+            class="flex min-h-0 flex-1 flex-col"
+          >
+
+            <div class="flex-1 space-y-5 overflow-y-auto p-5">
+              <div class="space-y-4">
+
+                <div class="flex items-center gap-2">
+                  <.icon name="hero-tag" class="size-4 text-blue-600"/>
+
+                  <h4 class="text-sm font-semibold text-gray-900 dark:text-white">
+                    Informasi Kategori
+                  </h4>
+                </div>
+
+                <div>
+                  <label class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
+                    Nama Kategori
+                  </label>
+
+                  <.input
+                    field={@category_form[:name]}
+                    type="text"
+                    placeholder="Contoh: Hardware"
+                    required
+                  />
+                </div>
+
+                <div>
+                  <label class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
+                    Deskripsi Kategori
+                  </label>
+
+                  <.input
+                    field={@category_form[:description]}
+                    type="textarea"
+                    placeholder="Jelaskan kategori layanan..."
+                  />
+                </div>
+
+              </div>
+
+              <div class="border-t border-gray-100 dark:border-gray-800"></div>
+
+              <div class="space-y-3">
+                <div class="flex items-center justify-between gap-3">
+                  <div class="flex items-center gap-2">
+                    <.icon name="hero-users" class="size-4 text-blue-600"/>
+
+                    <h4 class="text-sm font-semibold text-gray-900 dark:text-white">
+                      Teknisi Kategori
+                    </h4>
+                  </div>
+
+                  <span class="rounded-full bg-blue-50 px-2.5 py-1 text-xs font-medium text-blue-700 dark:bg-blue-950 dark:text-blue-300">
+                    {length(@selected_technician_ids)} Teknisi Dipilih
+                  </span>
+                </div>
+
+                <p class="text-xs leading-relaxed text-gray-500 dark:text-gray-400">
+                  Pilih teknisi yang memiliki keahlian pada kategori ini.
+                  Hapus pilihan untuk menghapus penugasan teknisi.
+                </p>
+
+                <div class="overflow-hidden rounded-xl border border-gray-200 dark:border-gray-800">
+
+                  <div class="border-b border-gray-100 bg-gray-50 px-4 py-3 dark:border-gray-800 dark:bg-gray-900">
+                    <p class="text-xs font-semibold text-gray-600 dark:text-gray-300">
+                      Daftar Teknisi Tersedia
+                    </p>
+                  </div>
+
+                  <div class="max-h-64 divide-y divide-gray-100 overflow-y-auto dark:divide-gray-800">
+
+                    <%= if @available_technicians == [] do %>
+
+                      <div class="flex flex-col items-center justify-center px-4 py-8 text-center">
+                        <.icon name="hero-user-group" class="size-8 text-gray-300"/>
+
+                        <p class="mt-2 text-sm font-medium text-gray-600 dark:text-gray-300">
+                          Belum ada teknisi tersedia
+                        </p>
+
+                        <p class="mt-1 text-xs text-gray-400">
+                          Tambahkan akun teknisi terlebih dahulu.
+                        </p>
+                      </div>
+
+                    <% else %>
+
+                      <%= for technician <- @available_technicians do %>
+
+                        <div class="flex items-center justify-between gap-3 px-4 py-3 transition hover:bg-gray-50 dark:hover:bg-gray-900">
+
+                          <div class="flex min-w-0 items-center gap-3">
+
+                            <div class="flex size-9 shrink-0 items-center justify-center rounded-full bg-blue-50 text-sm font-semibold text-blue-600 dark:bg-blue-950 dark:text-blue-300">
+                              {technician.name
+                                |> to_string()
+                                |> String.first()
+                                |> case do
+                                  nil -> "?"
+                                  initial -> String.upcase(initial)
+                                end}
+                            </div>
+
+                            <div class="min-w-0">
+                              <p class="truncate text-sm font-medium text-gray-800 dark:text-gray-200">
+                                {technician.name}
+                              </p>
+
+                              <p class="truncate text-xs text-gray-500">
+                                {technician.email}
+                              </p>
+                            </div>
+
+                          </div>
+
+                          <button
+                            type="button"
+                            phx-click="toggle-category-technician"
+                            phx-value-id={technician.id}
+                            class={[
+                              "flex shrink-0 items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition",
+                              if(
+                                to_string(technician.id) in @selected_technician_ids,
+                                do: "border-blue-200 bg-blue-50 text-blue-700 dark:border-blue-900 dark:bg-blue-950 dark:text-blue-300",
+                                else: "border-gray-200 bg-white text-gray-600 hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-950 dark:text-gray-300"
+                              )
+                            ]}
+                          >
+                            <%= if to_string(technician.id) in @selected_technician_ids do %>
+                              <.icon name="hero-check-circle" class="size-4"/>
+                              Dipilih
+                            <% else %>
+                              <.icon name="hero-plus" class="size-4"/>
+                              Tambahkan
+                            <% end %>
+                          </button>
+
+                        </div>
+
+                      <% end %>
+
+                    <% end %>
+
+                  </div>
+                </div>
+
+                <div class="rounded-xl border border-blue-100 bg-blue-50/50 p-4 dark:border-blue-900/50 dark:bg-blue-950/20">
+
+                  <div class="mb-3 flex items-center justify-between">
+                    <p class="text-xs font-semibold text-gray-700 dark:text-gray-300">
+                      Teknisi yang Ditugaskan
+                    </p>
+
+                    <span class="text-xs text-gray-500">
+                      {length(@selected_technician_ids)} orang
+                    </span>
+                  </div>
+
+                  <%= if @selected_technician_ids == [] do %>
+
+                    <div class="flex items-center gap-2 py-2 text-xs text-gray-500">
+                      <.icon name="hero-information-circle" class="size-4"/>
+                      Belum ada teknisi yang ditugaskan.
+                    </div>
+
+                  <% else %>
+
+                    <div class="flex flex-wrap gap-2">
+
+                      <%= for technician <- @available_technicians,
+                        to_string(technician.id) in @selected_technician_ids do %>
+
+                        <div class="inline-flex max-w-full items-center gap-2 rounded-lg border border-blue-200 bg-white py-1.5 pl-2.5 pr-1.5 dark:border-blue-900 dark:bg-gray-900">
+
+                          <span class="max-w-40 truncate text-xs font-medium text-gray-700 dark:text-gray-200">
+                            {technician.name}
+                          </span>
+
+                          <button
+                            type="button"
+                            phx-click="toggle-category-technician"
+                            phx-value-id={technician.id}
+                            aria-label={"Hapus #{technician.name}"}
+                            class="rounded-md p-1 text-gray-400 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950"
+                          >
+                            <.icon name="hero-x-mark" class="size-3.5"/>
+                          </button>
+
+                        </div>
+
+                      <% end %>
+
+                    </div>
+
+                  <% end %>
+
+                </div>
+
+              </div>
+
+            </div>
+
+            <div class="flex shrink-0 justify-end gap-2 border-t border-gray-100 bg-white px-5 py-4 dark:border-gray-800 dark:bg-gray-950">
+
+              <button
+                type="button"
+                phx-click="close-modal-category"
+                class="rounded-lg border border-gray-200 px-4 py-2 text-sm text-gray-600 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300"
+              >
+                Batal
+              </button>
+
+              <button
+                type="submit"
+                class="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-5 py-2 text-sm font-medium text-white hover:bg-blue-700"
+              >
+                <.icon name="hero-check" class="size-4"/>
+                {if @selected_category, do: "Simpan Perubahan", else: "Simpan Kategori"}
+              </button>
+
+            </div>
+
+          </.form>
+
+        </div>
+      </div>
+
+    <% end %>
+    """
+  end
+
+  def modal_delete_category(assigns) do
+    ~H"""
+      <%= if @show_delete_modal && @selected_category do %>
+
+      <div class="fixed inset-0 z-100 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
+
+        <div class="w-full max-w-sm rounded-xl bg-white p-6 shadow-2xl dark:bg-gray-950">
+
+          <div class="mx-auto flex size-12 items-center justify-center rounded-full bg-red-50 text-red-600 dark:bg-red-950">
+            <.icon name="hero-trash" class="size-6"/>
+          </div>
+
+          <h3 class="mt-4 text-center text-base font-semibold text-gray-900 dark:text-white">
+            Hapus Kategori?
+          </h3>
+
+          <p class="mt-2 text-center text-sm leading-relaxed text-gray-500">
+            Apakah kamu yakin ingin menghapus kategori
+            <span class="font-semibold text-gray-900 dark:text-white">
+              {@selected_category.name}
+            </span>?
+          </p>
+
+          <div class="mt-6 flex gap-3">
+
+            <button
+              type="button"
+              phx-click="close-modal-category"
+              class="flex-1 rounded-lg border border-gray-200 px-4 py-2 text-sm font-medium text-gray-600 dark:border-gray-700 dark:text-gray-300"
+            >
+              Batal
+            </button>
+
+            <button
+              type="button"
+              phx-click="delete-category"
+              class="flex-1 rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700"
+            >
+              Ya, Hapus
+            </button>
+
+          </div>
+
+        </div>
+      </div>
+
+    <% end %>
+    """
+  end
 
 end

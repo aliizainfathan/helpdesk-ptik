@@ -263,4 +263,101 @@ end
   end
 
   def filter_tickets_by_tab(tickets, _), do: tickets
+
+  def user_profile_description(user) do
+    cond do
+      user.student_profile ->
+        user.student_profile.study_program || "Mahasiswa"
+
+      user.staff_profile ->
+        user.staff_profile.position || user.staff_profile.department || "Staff"
+
+      true ->
+        "-"
+    end
+  end
+
+  def user_role_label("user", _data, nil), do: "Mahasiswa"
+  def user_role_label("user", nil, _data), do: "Pegawai"
+  def user_role_label("technician", nil, nil), do: "Teknisi"
+  def user_role_label("technician", nil, _data), do: "Teknisi"
+  def user_role_label("admin", nil, nil), do: "Admin"
+  def user_role_label(_, _, _), do: "Tidak diketahui"
+
+  def user_verified?(user) do
+    not is_nil(user.confirmed_at)
+  end
+
+  def user_identifier(user) do
+    cond do
+      user.student_profile ->
+        user.student_profile.nim || "-"
+
+      user.staff_profile ->
+        user.staff_profile.nip || user.staff_profile.nidn || "-"
+
+      true ->
+        "-"
+    end
+  end
+
+  def filter_user_search(users, ""), do: users
+
+  def filter_user_search(users, search) do
+    search = String.downcase(search)
+
+    Enum.filter(users, fn user ->
+      student = user.student_profile
+      staff = user.staff_profile
+
+      searchable = [
+        user.name,
+        user.email,
+        student && student.nim,
+        staff && staff.nip,
+        staff && staff.nidn
+      ]
+
+      Enum.any?(searchable, fn value ->
+        value
+        |> to_string()
+        |> String.downcase()
+        |> String.contains?(search)
+      end)
+    end)
+  end
+
+  def filter_user_role(users, ""), do: users
+
+  def filter_user_role(users, role) do
+    Enum.filter(users, fn user ->
+      user.role == role
+    end)
+  end
+
+  def filter_user_date(users, ""), do: users
+
+  def filter_user_date(users, date_range) do
+    days = String.to_integer(date_range)
+
+    today = Date.utc_today()
+    start_date = Date.add(today, -(days - 1))
+
+    Enum.filter(users, fn user ->
+      inserted_date = user.inserted_at
+
+      inserted_date =
+        case inserted_date do
+          %DateTime{} -> DateTime.to_date(inserted_date)
+          %NaiveDateTime{} -> NaiveDateTime.to_date(inserted_date)
+          %Date{} -> inserted_date
+          _ -> nil
+        end
+
+      inserted_date &&
+        Date.compare(inserted_date, start_date) != :lt &&
+        Date.compare(inserted_date, today) != :gt
+    end)
+  end
+
 end

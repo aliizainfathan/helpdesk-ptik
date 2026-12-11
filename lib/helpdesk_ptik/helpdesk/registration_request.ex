@@ -16,7 +16,7 @@ defmodule HelpdeskPtik.RegistrationRequest do
       field :reviewed_at, :utc_datetime
       field :show_req, :boolean
 
-      has_one :email_verification_codes, HelpdeskPtik.EmailVerificationCodes
+      has_one :email_verification_code, EmailVerificationCodes
       timestamps(type: :utc_datetime)
 
   end

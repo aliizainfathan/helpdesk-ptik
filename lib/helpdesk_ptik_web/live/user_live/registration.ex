@@ -311,6 +311,7 @@ defmodule HelpdeskPtikWeb.UserLive.Registration do
     }
   end
 
+
   @impl true
   def handle_event("create-account", params, socket) do
     verification_data = socket.assigns.verification_data
@@ -331,15 +332,41 @@ defmodule HelpdeskPtikWeb.UserLive.Registration do
         |> Map.put("study_program", verification_data["study_program"])
         |> Map.put("password", Pbkdf2.hash_pwd_salt(password))
 
-      email = params["email"]
+      email =
+        params["email"]
+        |> String.trim()
+        |> String.downcase()
+
+      nim = params["nim"]
 
       existing_request = Helpdesk.get_request_registration(email)
+      existing_request_nim = Helpdesk.get_request_registration_nim(nim)
 
       verification = Helpdesk.get_email_verification_otp(email)
 
+      existing_email =
+        if existing_request_nim do
+          existing_request_nim.email
+          |> String.trim()
+          |> String.downcase()
+        end
+
       cond do
+        # NIM sudah digunakan dengan email berbeda
+        not is_nil(existing_request_nim) and
+            existing_email != email ->
+
+          {:noreply,
+          socket
+          |> put_flash(
+            :error,
+            "NIM ini sudah digunakan untuk registrasi dengan email lain.
+            Silakan gunakan email yang sebelumnya didaftarkan."
+          )}
+
         not is_nil(existing_request) and
-            not is_nil(existing_request.ktm_key) ->
+            not is_nil(existing_request.ktm_key) and
+            not is_nil(existing_request_nim) ->
 
           {:noreply,
           socket
@@ -349,9 +376,11 @@ defmodule HelpdeskPtikWeb.UserLive.Registration do
           |> assign(:status_upload_ktm, :pending)
           |> push_patch(to: ~p"/users/register?step=3")}
 
+        # Email sudah diverifikasi
         not is_nil(existing_request) and
             not is_nil(verification) and
-            not is_nil(verification.verified_at) ->
+            not is_nil(verification.verified_at) and
+            not is_nil(existing_request_nim) ->
 
           {:noreply,
           socket
@@ -362,7 +391,8 @@ defmodule HelpdeskPtikWeb.UserLive.Registration do
           |> assign(:store_account_status, :upload_ktm)
           |> push_patch(to: ~p"/users/register?step=3")}
 
-        not is_nil(existing_request) ->
+        not is_nil(existing_request) and
+            not is_nil(existing_request_nim) ->
 
           send_registration_otp(socket, params)
 
@@ -385,6 +415,7 @@ defmodule HelpdeskPtikWeb.UserLive.Registration do
       end
     end
   end
+
 
 
   @impl true

@@ -83,6 +83,10 @@ defmodule HelpdeskPtikWeb.Router do
       live "/registration", Live.Admin.Registration, :registration
       live "/registration/detail/:id", Live.Admin.DetailRegistration, :detail_registration
       live "/dashboard", Live.Admin.Dashboard, :dashboard
+      live "/tickets/:id", Live.Admin.DetailTicket, :detail_ticket
+      live "/users", Live.Admin.User, :user
+      live "/users/:id", Live.Admin.DetailUser, :detail_user
+      live "/category", Live.Admin.Category, :category
 
     end
   end

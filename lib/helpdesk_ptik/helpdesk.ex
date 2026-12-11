@@ -19,7 +19,205 @@ defmodule HelpdeskPtik.Helpdesk do
   alias HelpdeskPtik.Helpdesk.TicketAttachment
   alias HelpdeskPtik.Helpdesk.TicketSession
   alias HelpdeskPtik.Helpdesk.TicketFeedback
+  alias HelpdeskPtik.Helpdesk.StudentProfile
+  alias HelpdeskPtik.Helpdesk.StaffProfile
 
+
+  def get_user_with_profiles(user_id) do
+    User
+    |> Repo.get(user_id)
+    |> case do
+      nil ->
+        nil
+
+      user ->
+        Repo.preload(user, [:student_profile, :staff_profile])
+    end
+  end
+
+  def list_technicians do
+    Repo.all(
+      from u in User,
+        where: u.role == "technician",
+        order_by: [asc: u.name],
+        select: %{
+          id: u.id,
+          name: u.name,
+          email: u.email
+        }
+    )
+  end
+
+  def list_users_with_profiles do
+    Repo.all(
+      from u in User,
+        order_by: [desc: u.inserted_at],
+        preload: [:student_profile, :staff_profile],
+        where: u.role != "admin"
+    )
+  end
+
+  def update_user(user, attrs) do
+    user
+    |> User.profile_changeset(attrs)
+    |> Repo.update()
+  end
+
+  def update_student_profile_admin(%StudentProfile{} = student_profile, attrs) do
+    student_profile
+      |> StudentProfile.changeset(attrs)
+      |> Repo.update()
+  end
+
+   def update_staff_profile_admin(%StaffProfile{} = staff_profile, attrs) do
+    staff_profile
+      |> StaffProfile.changeset(attrs)
+      |> Repo.update()
+  end
+
+  def insert_student_profile(attrs) do
+    %StudentProfile{}
+      |> StudentProfile.changeset(attrs)
+      |> Repo.insert()
+  end
+
+  def insert_staff_profile(attrs) do
+    %StaffProfile{}
+      |> StaffProfile.changeset(attrs)
+      |> Repo.insert()
+  end
+
+  def insert_profile_user(user_id, attrs, profile) do
+    attrs = Map.put(attrs, "user_id", user_id)
+
+    if profile == "student" do
+      insert_student_profile(attrs)
+    else
+      insert_staff_profile(attrs)
+    end
+  end
+
+  def list_categories do
+    Repo.all(
+      from c in Category,
+        order_by: [asc: c.name]
+    )
+  end
+
+
+  def update_category_technicians(category_id, technician_ids) do
+    technician_ids =
+      technician_ids
+      |> Enum.map(&to_string/1)
+      |> Enum.uniq()
+      |> Enum.map(&String.to_integer/1)
+
+    Repo.transaction(fn ->
+      existing_ids =
+        Repo.all(
+          from ts in TechnicianSkill,
+            where: ts.skill_id == ^category_id,
+            select: ts.technician_id
+        )
+
+      remove_ids = existing_ids -- technician_ids
+      add_ids = technician_ids -- existing_ids
+
+      if remove_ids != [] do
+        Repo.delete_all(
+          from ts in TechnicianSkill,
+            where: ts.skill_id == ^category_id,
+            where: ts.technician_id in ^remove_ids
+        )
+      end
+
+      Enum.each(add_ids, fn technician_id ->
+        Repo.insert!(%TechnicianSkill{
+          technician_id: technician_id,
+          skill_id: category_id
+        })
+      end)
+
+      :ok
+    end)
+  end
+
+  def list_categories_with_details do
+    categories =
+      Repo.all(
+        from c in Category,
+          left_join: t in assoc(c, :tickets),
+          group_by: c.id,
+          order_by: [asc: c.name],
+          select: %{
+            category: c,
+            ticket_count: count(t.id)
+          }
+      )
+
+    Enum.map(categories, fn item ->
+      technicians =
+        Repo.all(
+          from ts in TechnicianSkill,
+            join: u in User,
+            on: u.id == ts.technician_id,
+            where: ts.skill_id == ^item.category.id,
+            where: u.role == "technician",
+            order_by: [asc: u.name],
+            select: %{
+              technician_id: u.id,
+              technician_name: u.name,
+              technician_email: u.email
+            }
+        )
+
+      Map.put(item, :technicians, technicians)
+    end)
+  end
+
+  def get_category_statistics do
+    total_technicians =
+      Repo.one(
+        from u in User,
+          where: u.role == "technician",
+          select: count(u.id)
+      )
+
+    total_tickets =
+      Repo.one(
+        from t in HelpdeskPtik.Helpdesk.Ticket,
+          select: count(t.id)
+      )
+
+    %{
+      total_technicians: total_technicians,
+      total_tickets: total_tickets
+    }
+  end
+
+
+ def insert_technician_skill(attrs) do
+  %TechnicianSkill{}
+  |> TechnicianSkill.changeset(attrs)
+  |> Repo.insert()
+  end
+
+  def insert_technician_skills(technician_id, skill_ids) do
+    Enum.reduce_while(skill_ids, {:ok, []}, fn skill_id, {:ok, acc} ->
+      attrs = %{
+        technician_id: technician_id,
+        skill_id: skill_id
+      }
+
+      case insert_technician_skill(attrs) do
+        {:ok, technician_skill} ->
+          {:cont, {:ok, [technician_skill | acc]}}
+
+        {:error, changeset} ->
+          {:halt, {:error, changeset}}
+      end
+    end)
+  end
 
   def get_category_technician(technician_id) do
     from(u in User,
@@ -72,6 +270,153 @@ defmodule HelpdeskPtik.Helpdesk do
     }
   )
   |> Repo.all()
+  end
+
+  def list_category_technician_ids(category_id) do
+    Repo.all(
+        from ts in TechnicianSkill,
+          where: ts.skill_id == ^category_id,
+          select: ts.technician_id
+      )
+      |> Enum.map(&to_string/1)
+  end
+
+  def save_category_with_technicians(category, attrs, technician_ids) do
+    with {:ok, technician_ids} <- normalize_technician_ids(technician_ids) do
+      Repo.transaction(fn ->
+        valid_ids =
+          Repo.all(
+            from u in User,
+              where:
+                u.id in ^technician_ids and
+                  u.role == "technician",
+              select: u.id
+          )
+
+        if length(valid_ids) != length(technician_ids) do
+          Repo.rollback(:invalid_technician)
+        end
+        saved_category =
+          case category do
+            nil ->
+              case %Category{}
+                  |> Category.changeset(attrs)
+                  |> Repo.insert() do
+                {:ok, result} -> result
+                {:error, changeset} -> Repo.rollback(changeset)
+              end
+
+            %Category{} = existing_category ->
+              case existing_category
+                  |> Category.changeset(attrs)
+                  |> Repo.update() do
+                {:ok, result} -> result
+                {:error, changeset} -> Repo.rollback(changeset)
+              end
+          end
+
+        existing_ids =
+          Repo.all(
+            from ts in TechnicianSkill,
+              where: ts.skill_id == ^saved_category.id,
+              select: ts.technician_id
+          )
+
+        remove_ids = Enum.reject(existing_ids, &(&1 in technician_ids))
+        add_ids = Enum.filter(technician_ids, &(&1 not in existing_ids))
+
+        if remove_ids != [] do
+          Repo.delete_all(
+            from ts in TechnicianSkill,
+              where:
+                ts.skill_id == ^saved_category.id and
+                  ts.technician_id in ^remove_ids
+          )
+        end
+
+        Enum.each(add_ids, fn technician_id ->
+          case %TechnicianSkill{}
+              |> TechnicianSkill.changeset(%{
+                technician_id: technician_id,
+                skill_id: saved_category.id
+              })
+              |> Repo.insert() do
+            {:ok, _} -> :ok
+            {:error, changeset} -> Repo.rollback(changeset)
+          end
+        end)
+
+        saved_category
+      end)
+    end
+  end
+
+  def delete_category(category) do
+    Repo.transaction(fn ->
+      Repo.delete_all(
+        from ts in TechnicianSkill,
+          where: ts.skill_id == ^category.id
+      )
+
+      Repo.delete_all(
+        from t in Ticket,
+          where: t.category_id == ^category.id
+      )
+
+      case Repo.delete(category) do
+        {:ok, _} -> :ok
+        {:error, changeset} -> Repo.rollback(changeset)
+      end
+    end)
+  end
+
+  defp normalize_technician_ids(ids) when is_list(ids) do
+    result =
+      Enum.reduce_while(ids, {:ok, []}, fn id, {:ok, acc} ->
+        case id do
+          value when is_integer(value) and value > 0 ->
+            {:cont, {:ok, [value | acc]}}
+
+          value when is_binary(value) ->
+            case Integer.parse(value) do
+              {number, ""} when number > 0 ->
+                {:cont, {:ok, [number | acc]}}
+
+              _ ->
+                {:halt, {:error, :invalid_technician_ids}}
+            end
+
+          _ ->
+            {:halt, {:error, :invalid_technician_ids}}
+        end
+      end)
+
+    case result do
+      {:ok, normalized} ->
+        {:ok, Enum.uniq(normalized)}
+
+      error ->
+        error
+    end
+  end
+
+  defp normalize_technician_ids(_), do: {:error, :invalid_technician_ids}
+
+  def get_technicians_by_category(category_id) do
+    from(ts in TechnicianSkill,
+      join: u in User,
+      on: ts.technician_id == u.id,
+      where:
+        ts.skill_id == ^category_id and
+          u.role == "technician",
+      order_by: [asc: u.name],
+      select: %{
+        technician_id: u.id,
+        technician_name: u.name,
+        technician_email: u.email
+      }
+    )
+    |> Repo.all()
   end
 
   def list_tickets_user(user_id) do
@@ -167,12 +512,14 @@ defmodule HelpdeskPtik.Helpdesk do
       status: t.status,
       priority: t.priority,
       user_id: t.user_id,
-      category_id: c.name,
+      category_name: c.name,
       created_at: t.inserted_at,
       read_at: t.read_at,
       archive_at: t.archive_at,
       pin_condition: t.pin_condition,
-      resolution_summary: t.resolution_summary
+      resolution_summary: t.resolution_summary,
+      inseted_at: t.inserted_at,
+      updated_at: t.updated_at
     })
     |> Repo.all()
   end
@@ -192,7 +539,7 @@ defmodule HelpdeskPtik.Helpdesk do
       status: t.status,
       priority: t.priority,
       user_id: t.user_id,
-      category_id: c.name,
+      category_name: c.name,
       created_at: t.inserted_at,
       read_at: t.read_at,
       archive_at: t.archive_at,
@@ -201,7 +548,9 @@ defmodule HelpdeskPtik.Helpdesk do
       resolution_summary: t.resolution_summary,
       technician_id: t.technician_id,
       technician_name: tech.name,
-      technician_role: tech.role
+      technician_role: tech.role,
+      inserted_at: t.inserted_at,
+      updated_at: t.updated_at
     })
     |> Repo.all()
   end
@@ -289,6 +638,47 @@ def get_ticket_for_technician(ticket_id, technician_id) do
     }
   )
   |> Repo.one()
+  end
+
+  def get_ticket_for_admin(ticket_id) do
+    from(t in Ticket,
+    join: c in Category,
+    on: c.id == t.category_id,
+    join: u in User,
+    on: u.id == t.user_id,
+    join: tech in User,
+    on: tech.id == t.technician_id,
+    where:
+      t.id == ^ticket_id,
+    select: %{
+      id: t.id,
+      ticket_number: t.ticket_number,
+      title: t.title,
+      description: t.description,
+      status: t.status,
+      priority: t.priority,
+      category_name: c.name,
+      role_user: u.role,
+      name_user: u.name,
+      technician_id: t.technician_id,
+      user_id: t.user_id,
+      created_at: t.inserted_at,
+      category_id: t.category_id,
+      inserted_at: t.inserted_at,
+      updated_at: t.updated_at,
+      name_technician: tech.name,
+      email_user: u.email,
+      first_response_at: t.first_response_at,
+      resolved_at: t.resolved_at,
+      resolution_summary: t.resolution_summary,
+      user_pin_condition: t.user_pin_condition
+    }
+  )
+  |> Repo.one()
+  end
+
+  def get_ticket_for_admin_by_id(id) do
+    Repo.get(Ticket, id)
   end
 
   def get_user(id) do
@@ -621,32 +1011,73 @@ end
   defp filter_date(tickets, date_range) do
     days = String.to_integer(date_range)
 
-    now = DateTime.utc_now()
+    now =
+      DateTime.utc_now()
+      |> DateTime.add(7 * 3600, :second)
+      |> DateTime.to_date()
 
     Enum.filter(tickets, fn ticket ->
       created_at =
-        DateTime.from_naive!(ticket.inserted_at, "Etc/UTC")
+        case ticket.inserted_at do
+          %DateTime{} = datetime ->
+            datetime
 
-      diff = DateTime.diff(now, created_at, :second)
+          %NaiveDateTime{} = datetime ->
+            DateTime.from_naive!(datetime, "Etc/UTC")
+        end
 
-      diff >= 0 and diff <= days * 86_400
+      created_date =
+        created_at
+        |> DateTime.add(7 * 3600, :second)
+        |> DateTime.to_date()
+
+      case days do
+        1 ->
+          Date.compare(created_date, now) == :eq
+
+        _ ->
+          diff = Date.diff(now, created_date)
+          diff >= 0 and diff < days
+      end
     end)
   end
 
-  defp filter_date_registrations(registrations, ""), do: registrations
+
+  defp filter_date_registrations(registrations, date_range) when date_range in [nil, ""], do: registrations
   defp filter_date_registrations(registrations, date_range) do
     days = String.to_integer(date_range)
-    now = DateTime.utc_now()
+
+    now =
+      DateTime.utc_now()
+      |> DateTime.add(7 * 3600, :second)
+      |> DateTime.to_date()
 
     Enum.filter(registrations, fn register ->
       created_at =
-        DateTime.from_naive!(register.inserted_at, "Etc/UTC")
+        case register.inserted_at do
+          %DateTime{} = datetime ->
+            datetime
 
-      diff = DateTime.diff(now, created_at, :second)
+          %NaiveDateTime{} = datetime ->
+            DateTime.from_naive!(datetime, "Etc/UTC")
+        end
 
-      diff <= days * 86_400
+      created_date =
+        created_at
+        |> DateTime.add(7 * 3600, :second)
+        |> DateTime.to_date()
+
+      case days do
+        1 ->
+          Date.compare(created_date, now) == :eq
+
+        _ ->
+          diff = Date.diff(now, created_date)
+          diff >= 0 and diff < days
+      end
     end)
   end
+
 
   def restore_ticket_archived(ticket_id, current_user) do
     query =
@@ -725,6 +1156,10 @@ end
 
   def get_request_registration(email) do
     Repo.get_by(RegistrationRequest, email: email)
+  end
+
+  def get_request_registration_nim(nim) do
+    Repo.get_by(RegistrationRequest, nim: nim)
   end
 
   def insert_email_verification_codes(struct_email_verif, attrs) do
@@ -1540,5 +1975,193 @@ def get_technician_rating_distribution(technician_id, period \\ 30) do
       select: tm
     )
     |> Repo.all()
+  end
+
+  def update_user_profile(user, attrs) do
+    cond do
+      user.student_profile != nil ->
+        update_student_profile(user, attrs)
+
+      user.staff_profile != nil ->
+        update_staff_profile(user, attrs)
+
+      true ->
+        {:error, :profile_not_found}
+    end
+  end
+
+  defp update_student_profile(user, attrs) do
+    user_changeset =
+      User.profile_changeset(user, %{
+        name: attrs["name"]
+      })
+
+    student_changeset =
+      StudentProfile.changeset(user.student_profile, %{
+        nim: attrs["nim"],
+        faculty: attrs["faculty"],
+        study_program: attrs["study_program"],
+        academic_year: attrs["academic_year"],
+        phone: attrs["phone"]
+      })
+
+    case Repo.update(user_changeset) do
+      {:ok, updated_user} ->
+        case Repo.update(student_changeset) do
+          {:ok, _updated_profile} ->
+            {:ok, get_user_with_profiles(updated_user.id)}
+
+          {:error, changeset} ->
+            {:error, changeset}
+        end
+
+      {:error, changeset} ->
+        {:error, changeset}
+    end
+  end
+
+  defp update_staff_profile(user, attrs) do
+    user_changeset =
+      User.profile_changeset(user, %{
+        name: attrs["name"]
+      })
+
+    staff_changeset =
+      StaffProfile.changeset(user.staff_profile, %{
+        nip: attrs["nip"],
+        nidn: attrs["nidn"],
+        position: attrs["position"],
+        department: attrs["department"],
+        phone: attrs["phone"]
+      })
+
+    case Repo.update(user_changeset) do
+      {:ok, updated_user} ->
+        case Repo.update(staff_changeset) do
+          {:ok, _updated_profile} ->
+            {:ok, get_user_with_profiles(updated_user.id)}
+
+          {:error, changeset} ->
+            {:error, changeset}
+        end
+
+      {:error, changeset} ->
+        {:error, changeset}
+    end
+  end
+
+  def delete_ticket_admin(%Ticket{} = ticket) do
+    Repo.transaction(fn ->
+      from(m in TicketMessage, where: m.ticket_id == ^ticket.id)
+      |> Repo.delete_all()
+
+      from(a in TicketAttachment, where: a.ticket_id == ^ticket.id)
+      |> Repo.delete_all()
+
+      from(n in NotificationTicket, where: n.ticket_id == ^ticket.id)
+      |> Repo.delete_all()
+
+      from(tf in TicketFeedback, where: tf.ticket_id == ^ticket.id)
+      |> Repo.delete_all()
+
+      from(th in TicketHistory, where: th.ticket_id == ^ticket.id)
+      |> Repo.delete_all()
+
+      from(ts in TicketSession, where: ts.ticket_id == ^ticket.id)
+      |> Repo.delete_all()
+
+      case Repo.delete(ticket) do
+        {:ok, deleted} -> deleted
+        {:error, changeset} -> Repo.rollback(changeset)
+      end
+    end)
+  end
+
+  def delete_registration_request(registration_id) do
+    registration = Repo.get(RegistrationRequest, registration_id)
+
+    if is_nil(registration) do
+      {:error, :not_found}
+    else
+      Repo.transaction(fn ->
+        from(e in EmailVerificationCodes,
+          where: e.registration_request_id == ^registration_id
+        )
+        |> Repo.delete_all()
+
+        case Repo.delete(registration) do
+          {:ok, deleted} -> deleted
+          {:error, changeset} -> Repo.rollback(changeset)
+        end
+      end)
+    end
+  end
+
+  def delete_user(user_id) do
+    user = Repo.get(User, user_id)
+
+    if is_nil(user) do
+      {:error, :not_found}
+    else
+      Repo.transaction(fn ->
+        ticket_ids =
+          from(t in Ticket,
+            where: t.user_id == ^user_id,
+            select: t.id
+          )
+          |> Repo.all()
+
+        if ticket_ids != [] do
+          from(nt in NotificationTicket, where: nt.ticket_id in ^ticket_ids)
+          |> Repo.delete_all()
+
+          from(tf in TicketFeedback, where: tf.ticket_id in ^ticket_ids)
+          |> Repo.delete_all()
+
+          from(th in TicketHistory, where: th.ticket_id in ^ticket_ids)
+          |> Repo.delete_all()
+
+          from(tm in TicketMessage, where: tm.ticket_id in ^ticket_ids)
+          |> Repo.delete_all()
+
+          from(ts in TicketSession, where: ts.ticket_id in ^ticket_ids)
+          |> Repo.delete_all()
+        end
+
+        from(nt in NotificationTicket, where: nt.user_id == ^user_id)
+        |> Repo.delete_all()
+
+        from(sp in StaffProfile, where: sp.user_id == ^user_id)
+        |> Repo.delete_all()
+
+        from(stp in StudentProfile, where: stp.user_id == ^user_id)
+        |> Repo.delete_all()
+
+        from(ts in TechnicianSkill, where: ts.technician_id == ^user_id)
+        |> Repo.delete_all()
+
+        from(tf in TicketFeedback, where: tf.user_id == ^user_id)
+        |> Repo.delete_all()
+
+        from(th in TicketHistory, where: th.user_id == ^user_id)
+        |> Repo.delete_all()
+
+        from(tm in TicketMessage, where: tm.user_id == ^user_id)
+        |> Repo.delete_all()
+
+        from(ts in TicketSession,
+          where: ts.created_by_id == ^user_id or ts.technician_id == ^user_id
+        )
+        |> Repo.delete_all()
+
+        from(t in Ticket, where: t.user_id == ^user_id)
+        |> Repo.delete_all()
+
+        case Repo.delete(user) do
+          {:ok, deleted} -> deleted
+          {:error, changeset} -> Repo.rollback(changeset)
+        end
+      end)
+    end
   end
 end

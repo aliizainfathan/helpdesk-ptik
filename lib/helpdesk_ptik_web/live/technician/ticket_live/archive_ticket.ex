@@ -18,53 +18,68 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.ArchiveTicket do
           end
 
         end
+       cond do
+          is_nil(current_user) ->
+            {:ok, socket
+              |> Phoenix.LiveView.put_flash(
+                :error,
+                "Silakan login terlebih dahulu."
+              )
+              |> Phoenix.LiveView.redirect(to: ~p"/users/log-in")
+            }
+          true ->
 
-        if connected?(socket) do
-          Phoenix.PubSub.subscribe(
-            HelpdeskPtik.PubSub,
-            "technician:#{socket.assigns.current_scope.user.id}"
-          )
-       end
+            case current_user.role do
+              "technician" ->
 
-        # subscribe pubsub notifications
-        if connected?(socket) do
-            Phoenix.PubSub.subscribe(HelpdeskPtik.PubSub, "notifications:technician:#{current_user.id}")
+            if connected?(socket) do
+                Phoenix.PubSub.subscribe(
+                  HelpdeskPtik.PubSub,
+                  "technician:#{socket.assigns.current_scope.user.id}"
+                )
+            end
+
+            # subscribe pubsub notifications
+            if connected?(socket) do
+                Phoenix.PubSub.subscribe(HelpdeskPtik.PubSub, "notifications:technician:#{current_user.id}")
+            end
+
+            page = 1
+            per_page = 5
+
+            all_notifications_user = Helpdesk.get_all_notification_by_user(current_user.id)
+            tickets = Helpdesk.all_ticket_archive(current_user.id)
+
+            filtered_all_tickets = tickets
+
+            {filtered_tickets, count_ticket, count_pages} =
+            HelperTask.pagination(filtered_all_tickets, page, per_page)
+
+            {:ok,
+              socket
+                |> assign(:current_user, current_user)
+                |> assign(:tickets, tickets)
+                |> assign(:filtered_tickets, filtered_tickets)
+                |> assign(:filtered_all_tickets, filtered_all_tickets)
+                |> assign(:notifications, all_notifications_user)
+                |> assign(:show_notifications, false)
+                |> assign(:show_all_notifications, false)
+                |> assign(:show_modal_restore, false)
+                |> assign(:ticket_data, nil)
+                |> assign(:search, "")
+                |> assign(:category, "")
+                |> assign(:priority, "")
+                |> assign(:date_range, "")
+                |> assign(:sidebar_collapsed, false)
+                |> assign(:page, page)
+                |> assign(:per_page, per_page)
+                |> assign(:count_pages, count_pages)
+                |> assign(:count_ticket, count_ticket)
+                |> assign(:mobile_sidebar_open, false)
+                |> assign(:show_profile, false)
+            }
         end
-
-      page = 1
-      per_page = 5
-
-      all_notifications_user = Helpdesk.get_all_notification_by_user(current_user.id)
-      tickets = Helpdesk.all_ticket_archive(current_user.id)
-
-      filtered_all_tickets = tickets
-
-      {filtered_tickets, count_ticket, count_pages} =
-      HelperTask.pagination(filtered_all_tickets, page, per_page)
-
-      {:ok,
-        socket
-          |> assign(:current_user, current_user)
-          |> assign(:tickets, tickets)
-          |> assign(:filtered_tickets, filtered_tickets)
-          |> assign(:filtered_all_tickets, filtered_all_tickets)
-          |> assign(:notifications, all_notifications_user)
-          |> assign(:show_notifications, false)
-          |> assign(:show_all_notifications, false)
-          |> assign(:show_modal_restore, false)
-          |> assign(:ticket_data, nil)
-          |> assign(:search, "")
-          |> assign(:category, "")
-          |> assign(:priority, "")
-          |> assign(:date_range, "")
-          |> assign(:sidebar_collapsed, false)
-          |> assign(:page, page)
-          |> assign(:per_page, per_page)
-          |> assign(:count_pages, count_pages)
-          |> assign(:count_ticket, count_ticket)
-          |> assign(:mobile_sidebar_open, false)
-          |> assign(:show_profile, false)
-      }
+      end
   end
 
   @impl true
@@ -326,16 +341,28 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.ArchiveTicket do
   end
 
   @impl true
+  def handle_event("open-profile", _, socket) do
+    {:noreply, update(socket, :show_profile, &(!&1))}
+  end
+
+  @impl true
+  def handle_info({:notifications, notifications}, socket) do
+    {:noreply,
+      socket
+      |> update(:notifications, fn notifications_info ->
+        [notifications | notifications_info]
+      end)
+  }
+  end
+
+  @impl true
   def handle_params(_params, uri, socket) do
     {:noreply,
       socket
         |> assign(:current_path, URI.parse(uri).path)}
   end
 
-  @impl true
-  def handle_event("open-profile", _, socket) do
-    {:noreply, update(socket, :show_profile, &(!&1))}
-  end
+
 
 
   @impl true
@@ -447,8 +474,8 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.ArchiveTicket do
                           focus:border-blue-500
                           focus:ring-2 focus:ring-blue-500/20"
                   >
-                    <option value="" selected={@category == ""}>All Categories</option>
-                    <option value="account" selected={@category == "account"}>Account</option>
+                    <option value="" selected={@category == ""}>Kategori</option>
+                    <option value="account" selected={@category == "account"}>Akun & Akses</option>
                     <option value="account" selected={@category == "siakad"}>SIAKAD</option>
                     <option value="hardware" selected={@category == "hardware"}>Hardware</option>
                     <option value="software" selected={@category == "software"}>Software</option>
@@ -480,11 +507,11 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.ArchiveTicket do
                           focus:border-blue-500
                           focus:ring-2 focus:ring-blue-500/20"
                   >
-                    <option value="" selected={@priority == ""}>All Priorities</option>
-                    <option value="low" selected={@priority == "low"}>Low</option>
-                    <option value="medium" selected={@priority == "medium"}>Medium</option>
-                    <option value="high" selected={@priority == "high"}>High</option>
-                    <option value="urgent" selected={@priority == "urgent"}>Urgent</option>
+                    <option value="" selected={@priority == ""}>Prioritas</option>
+                    <option value="low" selected={@priority == "low"}>Rendah</option>
+                    <option value="medium" selected={@priority == "medium"}>Sedan</option>
+                    <option value="high" selected={@priority == "high"}>Tinggi</option>
+                    <option value="urgent" selected={@priority == "urgent"}>Penting</option>
                   </select>
 
                   <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center">
@@ -513,10 +540,10 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.ArchiveTicket do
                           focus:border-blue-500
                           focus:ring-2 focus:ring-blue-500/20"
                   >
-                    <option value="" selected={@date_range == ""}>Date Range</option>
-                    <option value="1" selected={@date_range == "1"}>Today</option>
-                    <option value="7" selected={@date_range == "7"}>Last 7 Days</option>
-                    <option value="30" selected={@date_range == "30"}>Last 30 Days</option>
+                    <option value="" selected={@date_range == ""}>Rentang Waktu</option>
+                    <option value="1" selected={@date_range == "1"}>Hari ini</option>
+                    <option value="7" selected={@date_range == "7"}>7 Hari Terakhir</option>
+                    <option value="30" selected={@date_range == "30"}>30 Hari Terakhir</option>
                   </select>
 
 
@@ -548,17 +575,22 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.ArchiveTicket do
              </form>
            </div>
 
-            <!--- content --->
-            <div class="overflow-x-auto rounded-md bg-white p-2 dark:bg-gray-950 h-[61vh] w-full">
-              <%= if (@filtered_tickets == []) do %>
+           <!--- content --->
+            <div class="overflow-hidden rounded-md bg-white p-2 dark:bg-gray-950 h-[61vh] w-full">
+              <%= if @filtered_tickets == [] do %>
                 <div class="w-full flex items-center justify-center flex-col h-full">
                   <.icon name="hero-archive-box" class="size-25 bg-gray-200 dark:bg-gray-600"/>
-                  <p class="text-sm dark:text-gray-600 text-gray-200">There are no tickets found in archive.</p>
+                  <p class="text-sm dark:text-gray-600 text-gray-200">
+                    Tidak ada tiket yang diarsipkan.
+                  </p>
                 </div>
               <% else %>
-                <div class="w-full h-full flex flex-col justify-between">
-                  <div class="h-full w-full flex flex-col justify-between">
-                    <table class="w-full min-w-250 table-fixed lg:min-w-0">
+
+                <div class="h-full w-full min-w-0 flex flex-col justify-between">
+
+                  <div class="w-full min-w-0 flex-1 overflow-x-auto overflow-y-auto overscroll-x-contain">
+
+                    <table class="w-full min-w-250 table-fixed">
                       <colgroup>
                         <col class="w-[11%]" />
                         <col class="w-[20%]" />
@@ -647,8 +679,8 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.ArchiveTicket do
                             </td>
 
                             <td class="px-4 py-3 font-medium">
-                              <div class={["flex items-center gap-1 rounded-full px-2 py-0.5", Style.color_category_ticket(ticket.category_id)]}>
-                                <%= case ticket.category_id do %>
+                              <div class={["flex items-center gap-1 rounded-full px-2 py-0.5", Style.color_category_ticket(ticket.category_name)]}>
+                                <%= case ticket.category_name do %>
                                       <% "Hardware" -> %>
                                         <iconify-icon icon="tabler:device-3d-camera"></iconify-icon>
 
@@ -665,7 +697,7 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.ArchiveTicket do
                                         <iconify-icon icon="tabler:user-screen"></iconify-icon>
                                   <% end %>
                                 <span class="dark:text-white">
-                                  <%= ticket.category_id %>
+                                  <%= ticket.category_name %>
                                 </span>
                               </div>
                             </td>
@@ -720,80 +752,78 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.ArchiveTicket do
                         <% end %>
                       </tbody>
                     </table>
-                     <div class="flex w-full flex-col gap-3 border-t border-gray-200
-                      bg-white p-4 sm:flex-row sm:items-center
-                        sm:justify-between dark:bg-gray-950 dark:border-gray-700">
-
-                        <!-- Showing Information -->
-                        <p class="text-xs sm:text-sm text-gray-500 dark:text-gray-400 whitespace-nowrap">
-                          Showing
-                          <span class="font-semibold text-gray-800 dark:text-white">
-                            <%= if @count_ticket == 0 do %>
-                              0
-                            <% else %>
-                              <%= (@page - 1) * @per_page + 1 %>-<%= min(@per_page * @page, @count_ticket) %>
-                            <% end %>
-                          </span>
-                          of
-                          <span class="font-semibold text-gray-800 dark:text-white">
-                            <%= @count_ticket %>
-                          </span>
-                          tickets
-                        </p>
-
-                        <div class="flex items-center gap-1.5">
-
-                          <button
-                            type="button"
-                            phx-click="change-page"
-                            phx-value-page={@page - 1}
-                            disabled={@page == 1}
-                            class="flex size-8 items-center justify-center rounded-lg
-                                  border border-gray-200 text-gray-500
-                                  hover:bg-gray-100 disabled:cursor-not-allowed
-                                  disabled:opacity-40 dark:border-gray-700
-                                  dark:text-gray-400 dark:hover:bg-gray-800"
-                          >
-                            <.icon name="hero-chevron-left" class="size-4"/>
-                          </button>
-
-                          <%= for page <- HelperTask.pagination_pages(@page, @count_pages) do %>
-                            <button
-                              type="button"
-                              phx-click="change-page"
-                              phx-value-page={page}
-                              class={[
-                                "flex size-8 items-center justify-center rounded-lg",
-                                "border text-xs font-medium transition",
-                                if(page == @page,
-                                  do: "border-blue-600 bg-blue-600 text-white",
-                                  else: "border-gray-200 bg-white text-gray-600 hover:bg-gray-100 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-400 dark:hover:bg-gray-800"
-                                )
-                              ]}
-                            >
-                              <%= page %>
-                            </button>
-                          <% end %>
-
-                          <button
-                            type="button"
-                            phx-click="change-page"
-                            phx-value-page={@page + 1}
-                            disabled={@page >= @count_pages or @count_pages == 0}
-                            class="flex size-8 items-center justify-center rounded-lg
-                                  border border-gray-200 text-gray-500
-                                  hover:bg-gray-100 disabled:cursor-not-allowed
-                                  disabled:opacity-40 dark:border-gray-700
-                                  dark:text-gray-400 dark:hover:bg-gray-800"
-                          >
-                            <.icon name="hero-chevron-right" class="size-4"/>
-                          </button>
-
-                        </div>
-                      </div>
-
-                    </div>
                   </div>
+                  <div class="flex w-full flex-col gap-3 border-t border-gray-200
+                    bg-white p-4 sm:flex-row sm:items-center
+                      sm:justify-between dark:bg-gray-950 dark:border-gray-700">
+
+                      <!-- Showing Information -->
+                      <p class="text-xs sm:text-sm text-gray-500 dark:text-gray-400 whitespace-nowrap">
+                        Showing
+                        <span class="font-semibold text-gray-800 dark:text-white">
+                          <%= if @count_ticket == 0 do %>
+                            0
+                          <% else %>
+                            <%= (@page - 1) * @per_page + 1 %>-<%= min(@per_page * @page, @count_ticket) %>
+                          <% end %>
+                        </span>
+                        of
+                        <span class="font-semibold text-gray-800 dark:text-white">
+                          <%= @count_ticket %>
+                        </span>
+                        tickets
+                      </p>
+
+                      <div class="flex items-center gap-1.5">
+
+                        <button
+                          type="button"
+                          phx-click="change-page"
+                          phx-value-page={@page - 1}
+                          disabled={@page == 1}
+                          class="flex size-8 items-center justify-center rounded-lg
+                                border border-gray-200 text-gray-500
+                                hover:bg-gray-100 disabled:cursor-not-allowed
+                                disabled:opacity-40 dark:border-gray-700
+                                dark:text-gray-400 dark:hover:bg-gray-800"
+                        >
+                          <.icon name="hero-chevron-left" class="size-4"/>
+                        </button>
+
+                        <%= for page <- HelperTask.pagination_pages(@page, @count_pages) do %>
+                          <button
+                            type="button"
+                            phx-click="change-page"
+                            phx-value-page={page}
+                            class={[
+                              "flex size-8 items-center justify-center rounded-lg",
+                              "border text-xs font-medium transition",
+                              if(page == @page,
+                                do: "border-blue-600 bg-blue-600 text-white",
+                                else: "border-gray-200 bg-white text-gray-600 hover:bg-gray-100 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-400 dark:hover:bg-gray-800"
+                              )
+                            ]}
+                          >
+                            <%= page %>
+                          </button>
+                        <% end %>
+
+                        <button
+                          type="button"
+                          phx-click="change-page"
+                          phx-value-page={@page + 1}
+                          disabled={@page >= @count_pages or @count_pages == 0}
+                          class="flex size-8 items-center justify-center rounded-lg
+                                border border-gray-200 text-gray-500
+                                hover:bg-gray-100 disabled:cursor-not-allowed
+                                disabled:opacity-40 dark:border-gray-700
+                                dark:text-gray-400 dark:hover:bg-gray-800"
+                        >
+                          <.icon name="hero-chevron-right" class="size-4"/>
+                        </button>
+                      </div>
+                  </div>
+                </div>
               <% end %>
               </div>
           </main>

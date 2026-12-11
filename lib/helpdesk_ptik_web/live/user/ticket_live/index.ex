@@ -21,76 +21,94 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Index do
           end
 
         end
+        cond do
+          is_nil(current_user) ->
+            {:ok, socket
+              |> Phoenix.LiveView.put_flash(
+                :error,
+                "Silakan login terlebih dahulu."
+              )
+              |> Phoenix.LiveView.redirect(to: ~p"/users/log-in")
+            }
+          true ->
+            case current_user.role do
+              "user" ->
+                tickets = Helpdesk.list_tickets_user(current_user.id)
+                  all_notifications_user = Helpdesk.get_all_notification_by_user(current_user.id)
 
-      tickets = Helpdesk.list_tickets_user(current_user.id)
-      all_notifications_user = Helpdesk.get_all_notification_by_user(current_user.id)
+                  if connected?(socket) do
+                      Phoenix.PubSub.subscribe(
+                        HelpdeskPtik.PubSub,
+                        "notifications:user:#{current_user.id}"
+                      )
+                  end
 
-       if connected?(socket) do
-          Phoenix.PubSub.subscribe(
-            HelpdeskPtik.PubSub,
-            "notifications:user:#{current_user.id}"
-          )
-       end
+                  if connected?(socket) do
+                      Phoenix.PubSub.subscribe(
+                        HelpdeskPtik.PubSub,
+                        "user:#{socket.assigns.current_scope.user.id}"
+                      )
+                  end
 
-       if connected?(socket) do
-          Phoenix.PubSub.subscribe(
-            HelpdeskPtik.PubSub,
-            "user:#{socket.assigns.current_scope.user.id}"
-          )
-       end
+                  count_ticket_comparison =  Helpdesk.get_ticket_monthly_comparison(current_user.id, "")
+                  count_ticket_comparison_on_progress = Helpdesk.get_ticket_monthly_comparison(current_user.id, "on_progress")
+                  count_ticket_comparison_done = Helpdesk.get_ticket_monthly_comparison(current_user.id, "done")
+                  page = 1
+                  per_page = 3
 
-      count_ticket_comparison =  Helpdesk.get_ticket_monthly_comparison(current_user.id, "")
-      count_ticket_comparison_on_progress = Helpdesk.get_ticket_monthly_comparison(current_user.id, "on_progress")
-      count_ticket_comparison_done = Helpdesk.get_ticket_monthly_comparison(current_user.id, "done")
-      page = 1
-      per_page = 3
+                  filtered_ticket = tickets
+                  {filtered_tickets, count_ticket, count_pages} =
+                    HelperTask.pagination(filtered_ticket, page, per_page)
 
-      filtered_ticket = tickets
-      {filtered_tickets, count_ticket, count_pages} =
-        HelperTask.pagination(filtered_ticket, page, per_page)
-
-      {:ok,
-      socket
-      |> assign(:current_user, current_user)
-      |> assign(:tickets, tickets)
-      |> assign(:notifications, all_notifications_user)
-      |> assign(:show_notifications, false)
-      |> assign(:show_all_notifications, false)
-      |> assign(:show_modal_delete, false)
-      |> assign(:show_modal_edit, false)
-      |> assign(:delete_notification_id, nil)
-      |> assign(:edit_ticket_data, nil)
-      |> assign(:sidebar_collapsed, false)
-      |> assign(:mobile_sidebar_open, false)
-      |> assign(:all_ticket, Helpdesk.list_tickets_user(current_user.id))
-      |> assign(:count_ticket_comparison, count_ticket_comparison)
-      |> assign(:count_ticket_comparison_on_progress, count_ticket_comparison_on_progress)
-      |> assign(:count_ticket_comparison_done, count_ticket_comparison_done)
-      |> assign(:filtered_tickets, filtered_tickets)
-      |> assign(:filtered_all_tickets, tickets)
-      |> assign(:search, "")
-      |> assign(:category, "")
-      |> assign(:priority, "")
-      |> assign(:date_range, "")
-      |> assign(:all_tab, true)
-      |> assign(:active_tab, "all")
-      |> assign(:page, page)
-      |> assign(:per_page, per_page)
-      |> assign(:count_pages, count_pages)
-      |> assign(:count_ticket, count_ticket)
-      |> assign(:show_filter, false)
-      |> assign(:active_filter, nil)
-      |> assign(:selected_category, "")
-      |> assign(:selected_priority, "")
-      |> assign(:selected_date_range, "")
-      |> assign(:list_filter, [])
-      |> assign(:open_ticket_menu, nil)
-      |> assign(:show_modal_edit, false)
-      |> assign(:archive_ticket_data, nil)
-      |> assign(:show_modal_archive, false)
-      |> assign(:pin_data, nil)
-      |> assign(:show_profile, false)
-    }
+                  {:ok,
+                    socket
+                      |> assign(:current_user, current_user)
+                      |> assign(:tickets, tickets)
+                      |> assign(:notifications, all_notifications_user)
+                      |> assign(:show_notifications, false)
+                      |> assign(:show_all_notifications, false)
+                      |> assign(:show_modal_delete, false)
+                      |> assign(:show_modal_edit, false)
+                      |> assign(:delete_notification_id, nil)
+                      |> assign(:edit_ticket_data, nil)
+                      |> assign(:sidebar_collapsed, false)
+                      |> assign(:mobile_sidebar_open, false)
+                      |> assign(:all_ticket, Helpdesk.list_tickets_user(current_user.id))
+                      |> assign(:count_ticket_comparison, count_ticket_comparison)
+                      |> assign(:count_ticket_comparison_on_progress, count_ticket_comparison_on_progress)
+                      |> assign(:count_ticket_comparison_done, count_ticket_comparison_done)
+                      |> assign(:filtered_tickets, filtered_tickets)
+                      |> assign(:filtered_all_tickets, tickets)
+                      |> assign(:search, "")
+                      |> assign(:category, "")
+                      |> assign(:priority, "")
+                      |> assign(:date_range, "")
+                      |> assign(:all_tab, true)
+                      |> assign(:active_tab, "all")
+                      |> assign(:page, page)
+                      |> assign(:per_page, per_page)
+                      |> assign(:count_pages, count_pages)
+                      |> assign(:count_ticket, count_ticket)
+                      |> assign(:show_filter, false)
+                      |> assign(:active_filter, nil)
+                      |> assign(:selected_category, "")
+                      |> assign(:selected_priority, "")
+                      |> assign(:selected_date_range, "")
+                      |> assign(:list_filter, [])
+                      |> assign(:open_ticket_menu, nil)
+                      |> assign(:show_modal_edit, false)
+                      |> assign(:archive_ticket_data, nil)
+                      |> assign(:show_modal_archive, false)
+                      |> assign(:pin_data, nil)
+                      |> assign(:show_profile, false)
+                      }
+                     _ ->
+                        {:ok, socket
+                          |> put_flash(:error, "Kamu tidak diizinkan untuk mwngakses ticket ini.")
+                          |> redirect(to: ~p"/users/log-in")
+                        }
+                    end
+         end
 
   end
 
