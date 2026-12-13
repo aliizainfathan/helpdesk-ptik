@@ -3,7 +3,7 @@ defmodule HelpdeskPtik.Helpdesk.NotificationTicket do
   import Ecto.Changeset
 
   schema "notification_tickets" do
-    belongs_to :user, HelpdeskPtik.User, foreign_key: :user_id, references: :id, type: :integer
+    belongs_to :user, HelpdeskPtik.Accounts.User, foreign_key: :user_id, references: :id, type: :integer
     belongs_to :ticket, HelpdeskPtik.Helpdesk.Ticket, foreign_key: :ticket_id, references: :id, type: :integer
     field :type, :string
     field :message, :string
@@ -16,6 +16,6 @@ defmodule HelpdeskPtik.Helpdesk.NotificationTicket do
   def changeset(notification_ticket, attrs) do
     notification_ticket
     |> cast(attrs, [:user_id, :type, :message, :ticket_id, :read_at])
-    |> validate_required([:user_id, :type, :message, :ticket_id])
+    |> validate_required([:user_id, :type, :message])
   end
 end

@@ -101,6 +101,8 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Index do
                       |> assign(:show_modal_archive, false)
                       |> assign(:pin_data, nil)
                       |> assign(:show_profile, false)
+                      |> assign(:modal_cancel_ticket, false)
+                      |> assign(:cancel_ticket_data, nil)
                       }
                      _ ->
                         {:ok, socket
@@ -149,11 +151,35 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Index do
 
   @impl true
   def handle_event("read-notification", %{"id" => id, "ticket-id" => ticket_id}, socket) do
+    technician_id = socket.assigns.current_user.id
+
+    ticket = Helpdesk.get_ticket_for_user(ticket_id, technician_id)
     Helpdesk.read_notification(id)
-    {:noreply,
-      socket
-        |> push_navigate(to: ~p"/tickets/#{ticket_id}")
-    }
+
+    cond do
+      is_nil(ticket) ->
+        {:noreply,
+        socket
+        |> put_flash(:error, "Tiket tidak ditemukan atau tidak dapat diakses.")
+        |> push_navigate(to: ~p"/tickets")}
+
+      not is_nil(ticket.user_cancelled_at) ->
+        {:noreply,
+        socket
+        |> put_flash(:warning, "Tiket ini sudah dibatalkan oleh pengguna.")
+        |> push_navigate(to: ~p"/tickets")}
+
+      not is_nil(ticket.user_deleted_at) ->
+        {:noreply,
+        socket
+        |> put_flash(:warning, "Tiket ini sudah dihapus oleh pengguna.")
+        |> push_navigate(to: ~p"/tickets")}
+
+      true ->
+        {:noreply,
+        socket
+        |> push_navigate(to: ~p"/tickets/#{ticket.id}")}
+    end
   end
 
   @impl true
@@ -580,6 +606,62 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Index do
   end
 
   @impl true
+  def handle_event("show-modal-cancel", %{"id" => id}, socket) do
+    ticket = Helpdesk.get_ticket_for_user(
+      id,
+      socket.assigns.current_user.id
+    )
+
+    {:noreply,
+    socket
+    |> assign(:cancel_ticket_data, ticket)
+    |> assign(:modal_cancel_ticket, true)}
+  end
+
+  @impl true
+  def handle_event("close-modal-cancel-ticket", _, socket) do
+    {:noreply,
+      socket
+        |> assign(:cancel_ticket_data, nil)
+        |> assign(:modal_cancel_ticket, false)
+    }
+  end
+
+  @impl true
+  def handle_event("cancel-ticket-submit", %{"id" => id}, socket) do
+    ticket =
+       Helpdesk.get_ticket_for_user_record(
+          String.to_integer(id),
+          socket.assigns.current_user.id
+        )
+
+    if ticket do
+      case Helpdesk.update_ticket(ticket, %{
+            user_cancelled_at: DateTime.utc_now()
+          }) do
+        {:ok, _updated_ticket} ->
+          {:noreply,
+          socket
+          |> assign(:modal_cancel_ticket, false)
+          |> assign(:cancel_ticket_data, nil)
+          |> refresh_user_tickets()
+          |> put_flash(:info, "Tiket berhasil dibatalkan.")}
+
+        {:error, _changeset} ->
+          {:noreply,
+          socket
+          |> put_flash(:error, "Gagal membatalkan tiket. Silakan coba lagi.")}
+      end
+    else
+      {:noreply,
+      socket
+      |> assign(:modal_cancel_ticket, false)
+      |> assign(:cancel_ticket_data, nil)
+      |> put_flash(:error, "Tiket tidak ditemukan.")}
+    end
+  end
+
+  @impl true
   def handle_info({:notifications, notifications}, socket) do
     {:noreply,
       socket
@@ -665,12 +747,12 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Index do
   end
 
   defp refresh_user_tickets(socket) do
-  tickets = Helpdesk.list_tickets_user(socket.assigns.current_user.id)
+    tickets = Helpdesk.list_tickets_user(socket.assigns.current_user.id)
 
-  socket
-  |> assign(:tickets, tickets)
-  |> assign(:all_ticket, tickets)
-  |> apply_ticket_filter()
+    socket
+    |> assign(:tickets, tickets)
+    |> assign(:all_ticket, tickets)
+    |> apply_ticket_filter()
 end
 
   @impl true
@@ -1420,14 +1502,41 @@ end
                       Edit Ticket
                     </button>
 
+                    <%
+                      can_archive = to_string(ticket.status) == "done"
+                    %>
+
                     <button
                       type="button"
                       phx-click="show_modal_archive"
                       phx-value-id={ticket.id}
-                      class="flex w-full items-center gap-2 rounded-md px-3 py-1.5 text-xs
-                        hover:bg-gray-50 dark:hover:bg-gray-900 hover:cursor-pointer">
-                      <.icon name="hero-archive-box" class="size-4"/>
-                      Archive
+                      disabled={!can_archive}
+                      class={[
+                        "flex w-full items-center gap-2 rounded-md px-3 py-1.5 text-xs",
+                        if(can_archive,
+                          do: "cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-900",
+                          else: "cursor-not-allowed opacity-40"
+                        )
+                      ]}
+                    >
+                      <.icon name="hero-archive-box" class="size-4" />
+                      Arsip
+                    </button>
+
+                    <button
+                      type="button"
+                      phx-click="show-modal-cancel"
+                      phx-value-id={ticket.id}
+                      disabled={to_string(ticket.status) in ["on_progress", "done"]}
+                      class={[
+                        "flex w-full items-center gap-2 rounded-md px-3 py-1.5 text-xs",
+                        if(ticket.status == "done",
+                          do: "opacity-40 cursor-not-allowed",
+                          else: "hover:bg-gray-50 dark:hover:bg-gray-900 hover:cursor-pointer"
+                        )
+                      ]}>
+                      <iconify-icon icon="basil:cancel-outline" width="19" height="19"></iconify-icon>
+                       Batalkan
                     </button>
                   </div>
                 <% end %>
@@ -1533,6 +1642,7 @@ end
     <Layouts.modal_edit_ticket show_modal_edit={@show_modal_edit} edit_ticket_data={@edit_ticket_data}
       current_user={@current_user}/>
     <Layouts.modal_archive_ticket show_modal_archive={@show_modal_archive} archive_ticket_data={@archive_ticket_data} />
+    <Layouts.modal_cancel_ticket modal_cancel_ticket={@modal_cancel_ticket} cancel_ticket_data={@cancel_ticket_data} />
     """
   end
 end

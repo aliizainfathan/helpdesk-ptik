@@ -75,6 +75,8 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.ArchiveTicket do
                     |> assign(:count_ticket, count_ticket)
                     |> assign(:mobile_sidebar_open, false)
                     |> assign(:show_profile, false)
+                    |> assign(:show_modal_delete_ticket, false)
+                    |> assign(:delete_ticket_data, nil)
                 }
                _ ->
                 {:ok, socket
@@ -114,11 +116,35 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.ArchiveTicket do
 
   @impl true
   def handle_event("read-notification", %{"id" => id, "ticket-id" => ticket_id}, socket) do
+    technician_id = socket.assigns.current_user.id
+
+    ticket = Helpdesk.get_ticket_for_user(ticket_id, technician_id)
     Helpdesk.read_notification(id)
-    {:noreply,
-      socket
-        |> push_navigate(to: ~p"/tickets/#{ticket_id}")
-    }
+
+    cond do
+      is_nil(ticket) ->
+        {:noreply,
+        socket
+        |> put_flash(:error, "Tiket tidak ditemukan atau tidak dapat diakses.")
+        |> push_navigate(to: ~p"/tickets")}
+
+      not is_nil(ticket.user_cancelled_at) ->
+        {:noreply,
+        socket
+        |> put_flash(:warning, "Tiket ini sudah dibatalkan oleh pengguna.")
+        |> push_navigate(to: ~p"/tickets")}
+
+      not is_nil(ticket.user_deleted_at) ->
+        {:noreply,
+        socket
+        |> put_flash(:warning, "Tiket ini sudah dihapus oleh pengguna.")
+        |> push_navigate(to: ~p"/tickets")}
+
+      true ->
+        {:noreply,
+        socket
+        |> push_navigate(to: ~p"/tickets/#{ticket.id}")}
+    end
   end
 
 
@@ -349,6 +375,110 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.ArchiveTicket do
   @impl true
   def handle_event("open-profile", _, socket) do
     {:noreply, update(socket, :show_profile, &(!&1))}
+  end
+
+  @impl true
+  def handle_event("show-modal-delete-ticket", %{"id" => id}, socket) do
+    ticket = Helpdesk.get_ticket_for_user(id, socket.assigns.current_user.id)
+    if ticket do
+      {:noreply,
+      socket
+      |> assign(:show_modal_delete_ticket, true)
+      |> assign(:delete_ticket_id, ticket.id)
+      |> assign(:delete_ticket_data, ticket)}
+    else
+      {:noreply, put_flash(socket, :error, "Tiket tidak ditemukan.")}
+    end
+
+  end
+
+  @impl true
+  def handle_event("close-modal-delete-ticket", _params, socket) do
+    {:noreply,
+    socket
+    |> assign(:show_modal_delete_ticket, false)
+    |> assign(:delete_ticket_id, nil)
+    |> assign(:delete_ticket_data, nil)}
+  end
+
+
+  @impl true
+  def handle_event("delete-ticket-submit", %{"id" => id}, socket) do
+    ticket = Helpdesk.get_ticket_for_user_record(
+      id,
+      socket.assigns.current_user.id
+    )
+
+    if ticket do
+      case Helpdesk.update_ticket(ticket, %{
+        user_deleted_at: DateTime.utc_now()
+      }) do
+        {:ok, _updated_ticket} ->
+          tickets = Helpdesk.all_ticket_archive_user(
+            socket.assigns.current_user.id
+          )
+
+          filtered_all_tickets =
+            if socket.assigns.search == "" do
+              tickets
+            else
+              Helpdesk.filter_ticket(
+                tickets,
+                socket.assigns.search
+              )
+            end
+
+          filtered_all_tickets =
+            if socket.assigns.category != "" or
+              socket.assigns.priority != "" or
+              socket.assigns.date_range != "" do
+              Helpdesk.filter_ticket_dropdown(
+                filtered_all_tickets,
+                socket.assigns.category,
+                socket.assigns.priority,
+                socket.assigns.date_range
+              )
+            else
+              filtered_all_tickets
+            end
+
+          page = 1
+
+          {filtered_tickets, count_ticket, count_pages} =
+            HelperTask.pagination(
+              filtered_all_tickets,
+              page,
+              socket.assigns.per_page
+            )
+
+          {:noreply,
+            socket
+            |> assign(:tickets, tickets)
+            |> assign(:filtered_all_tickets, filtered_all_tickets)
+            |> assign(:filtered_tickets, filtered_tickets)
+            |> assign(:page, page)
+            |> assign(:count_ticket, count_ticket)
+            |> assign(:count_pages, count_pages)
+            |> assign(:show_modal_delete_ticket, false)
+            |> assign(:delete_ticket_id, nil)
+            |> assign(:delete_ticket_data, nil)
+            |> put_flash(:info, "Tiket berhasil dihapus.")
+          }
+
+        {:error, _changeset} ->
+          {:noreply,
+            put_flash(socket, :error, "Gagal menghapus tiket.")
+          }
+      end
+    else
+      {:noreply,
+        socket
+        |> assign(:show_modal_delete_ticket, false)
+        |> assign(:delete_ticket_id, nil)
+        |> assign(:delete_ticket_data, nil)
+        |> put_flash(:error, "Tiket tidak ditemukan.")
+      }
+    end
   end
 
   @impl true
@@ -739,7 +869,7 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.ArchiveTicket do
                             </td>
 
                             <td class="px-4 py-3 font-medium text-gray-500">
-                              <% {tanggal, jam} = HelperTask.convert_utc_datetime(ticket.archive_at) %>
+                              <% {tanggal, jam} = HelperTask.convert_utc_datetime(ticket.user_archive_at) %>
 
                               <div class="flex flex-col text-xs leading-tight">
                                 <span class="text-gray-700 dark:text-white"><%= tanggal %></span>
@@ -754,9 +884,16 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.ArchiveTicket do
                                   p-2 rounded-lg shadow-sm hover:bg-blue-300 hover:cursor-pointer" title="restore ticket">
                                   <.icon name="hero-arrow-uturn-left" />
                                 </button>
-                                <button type="button" class="bg-gray-100
-                                  p-2 rounded-lg hover:cursor-not-allowed" disabled title="only admin can delete ticket">
-                                  <.icon name="hero-trash" />
+                                <button
+                                  type="button"
+                                  phx-click="show-modal-delete-ticket"
+                                  phx-value-id={ticket.id}
+                                  class="rounded-lg bg-red-50 p-2 text-red-600 transition
+                                        hover:bg-red-100 dark:bg-red-950/30
+                                        dark:text-red-400 dark:hover:bg-red-950/60"
+                                  title="Hapus tiket"
+                                >
+                                  <.icon name="hero-trash" class="size-4" />
                                 </button>
                               </div>
                             </td>
@@ -827,6 +964,7 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.ArchiveTicket do
       </div>
     <Layouts.flash_group flash={@flash} />
     <Layouts.modal_restore_ticket show_modal_restore={@show_modal_restore} ticket_data={@ticket_data} />
+    <Layouts.modal_delete_ticket_for_user show_modal_delete_ticket={@show_modal_delete_ticket} delete_ticket_data={@delete_ticket_data} />
     """
   end
 end

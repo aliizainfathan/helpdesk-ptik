@@ -36,12 +36,7 @@ defmodule HelpdeskPtikWeb.Live.Admin.User do
         if connected?(socket) do
           Phoenix.PubSub.subscribe(
             HelpdeskPtik.PubSub,
-            "notifications:user:#{current_user.id}"
-          )
-
-          Phoenix.PubSub.subscribe(
-            HelpdeskPtik.PubSub,
-            "user:#{current_user.id}"
+            "notifications:admin:#{current_user.id}"
           )
         end
 
@@ -110,16 +105,15 @@ defmodule HelpdeskPtikWeb.Live.Admin.User do
   end
 
   @impl true
-  def handle_event(
-        "filter-dropdown",
-        %{"role" => role, "date_range" => date_range},
-        socket
-      ) do
+  def handle_event("filter-dropdown", params, socket) do
+    role = Map.get(params, "role", socket.assigns[:role] || "")
+    date_range = Map.get(params, "date_range", socket.assigns[:date_range] || "")
+
     {:noreply,
-     socket
-     |> assign(:role, role)
-     |> assign(:date_range, date_range)
-     |> apply_user_filter()}
+    socket
+    |> assign(:role, role)
+    |> assign(:date_range, date_range)
+    |> apply_user_filter()}
   end
 
   @impl true
@@ -178,37 +172,77 @@ defmodule HelpdeskPtikWeb.Live.Admin.User do
 
   @impl true
   def handle_event("notification-button", _, socket) do
-    {:noreply,
-     assign(socket, :show_notifications, true)}
+    {:noreply, assign(socket, :show_notifications, true)}
   end
 
   @impl true
   def handle_event("close-notifications", _, socket) do
-    {:noreply,
-     assign(socket, :show_notifications, false)}
-  end
-
-  @impl true
-  def handle_event("all-notifications", _, socket) do
-    notifications =
-      Helpdesk.get_all_notification_by_user(
-        socket.assigns.current_user.id
-      )
-
-    {:noreply,
-     socket
-     |> assign(:notifications, notifications)
-     |> assign(
-       :show_all_notifications,
-       !socket.assigns.show_all_notifications
-     )}
+    {:noreply, assign(socket, :show_notifications, false)}
   end
 
   @impl true
   def handle_event("read-notification", %{"id" => id, "ticket-id" => ticket_id}, socket) do
     Helpdesk.read_notification(id)
+
     {:noreply,
-     push_navigate(socket, to: ~p"/admin/tickets/#{ticket_id}")}
+      push_navigate(socket, to: ~p"/admin/registration/detail/#{ticket_id}")}
+  end
+
+  @impl true
+  def handle_event("all-notifications", _, socket) do
+    user_id = socket.assigns.current_user.id
+
+    if socket.assigns.show_all_notifications do
+      notifications = Helpdesk.get_notifications_by_user(user_id)
+
+      {:noreply,
+       socket
+       |> assign(:notifications, notifications)
+       |> assign(:show_all_notifications, false)}
+    else
+      notifications = Helpdesk.get_all_notification_by_user(user_id)
+
+      {:noreply,
+       socket
+       |> assign(:notifications, notifications)
+       |> assign(:show_all_notifications, true)}
+    end
+  end
+
+  @impl true
+  def handle_event("modal_delete_notification", %{"id" => id}, socket) do
+    {:noreply,
+     socket
+     |> assign(:show_modal_delete, true)
+     |> assign(:delete_notification_id, id)}
+  end
+
+  @impl true
+  def handle_event("cancel", _, socket) do
+    {:noreply,
+     socket
+     |> assign(:show_modal_delete, false)
+     |> assign(:delete_notification_id, nil)}
+  end
+
+  @impl true
+  def handle_event("delete_notification", _, socket) do
+    notification_id = String.to_integer(socket.assigns.delete_notification_id)
+
+    case Helpdesk.delete_notification(notification_id) do
+      {:ok, _notification} ->
+        {:noreply,
+         socket
+         |> update(:notifications, fn notifications ->
+           Enum.reject(notifications, &(&1.id == notification_id))
+         end)
+         |> assign(:show_modal_delete, false)
+         |> assign(:delete_notification_id, nil)
+         |> put_flash(:info, "Notifikasi berhasil dihapus.")}
+
+      {:error, _changeset} ->
+        {:noreply, put_flash(socket, :error, "Gagal menghapus notifikasi.")}
+    end
   end
 
   @impl true
@@ -710,7 +744,7 @@ defmodule HelpdeskPtikWeb.Live.Admin.User do
                   class="h-10 w-full appearance-none rounded-md border border-gray-200 bg-white px-3 pr-9 text-xs text-gray-700 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 dark:border-gray-700 dark:bg-gray-950 dark:text-white"
                 >
                   <option value="">Semua Pengguna</option>
-                  <option value="user">Mahasiswa</option>
+                  <option value="user">User</option>
                   <option value="technician">Teknisi</option>
                   <option value="admin">Admin</option>
                 </select>
@@ -763,7 +797,6 @@ defmodule HelpdeskPtikWeb.Live.Admin.User do
 
           </div>
 
-          <!-- USER TABLE -->
           <div class="flex h-140 w-full min-w-0 flex-col overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm dark:border-gray-800 dark:bg-gray-950">
 
             <div class="min-h-0 min-w-0 flex-1 overflow-x-auto overflow-y-auto overscroll-x-contain">

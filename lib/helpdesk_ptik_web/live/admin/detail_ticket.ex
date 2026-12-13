@@ -30,6 +30,13 @@ defmodule HelpdeskPtikWeb.Live.Admin.DetailTicket do
           true ->
             case current_user.role do
               "admin" ->
+
+                if connected?(socket) do
+                  Phoenix.PubSub.subscribe(
+                    HelpdeskPtik.PubSub,
+                    "notifications:admin:#{current_user.id}"
+                  )
+                end
                 all_notifications = Helpdesk.get_all_notification_by_user(current_user.id)
                  {:ok,
                     socket
@@ -70,7 +77,7 @@ defmodule HelpdeskPtikWeb.Live.Admin.DetailTicket do
     Helpdesk.read_notification(id)
 
     {:noreply,
-     push_navigate(socket, to: ~p"/admin/tickets/#{ticket_id}")}
+      push_navigate(socket, to: ~p"/admin/registration/detail/#{ticket_id}")}
   end
 
   @impl true
@@ -151,6 +158,15 @@ defmodule HelpdeskPtikWeb.Live.Admin.DetailTicket do
     {:noreply, update(socket, :show_profile, &(!&1))}
   end
 
+  @impl true
+  def handle_info({:notifications, notifications}, socket) do
+    {:noreply,
+      socket
+      |> update(:notifications, fn notifications_info ->
+        [notifications | notifications_info]
+      end)
+  }
+  end
 
   @impl true
   def render(assigns) do

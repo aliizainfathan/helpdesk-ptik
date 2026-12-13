@@ -5,7 +5,7 @@ defmodule HelpdeskPtikWeb.Live.Admin.Dashboard do
   alias HelpdeskPtikWeb.Helper.HelperTask
   alias HelpdeskPtikWeb.Helper.Style
 
-@impl true
+  @impl true
   def mount(_params, session, socket) do
     current_user =
       if user_token = session["user_token"] do
@@ -15,28 +15,56 @@ defmodule HelpdeskPtikWeb.Live.Admin.Dashboard do
         end
       end
 
-    all_notifications_user = Helpdesk.get_all_notification_by_user(current_user.id)
+      cond do
+        is_nil(current_user) ->
+          {:ok,
+          socket
+          |> put_flash(:error, "Silakan login terlebih dahulu.")
+          |> redirect(to: ~p"/users/log-in")}
 
-    {:ok,
-      socket
-        |> assign(:current_user, current_user)
-        |> assign(:count_ticket, Helpdesk.count_ticket())
-        |> assign(:count_ticket_today, Helpdesk.count_ticket_today())
-        |> assign(:count_pending_status, Helpdesk.get_count_status_registration("pending"))
-        |> assign(:count_rejected_status, Helpdesk.get_count_status_registration("rejected"))
-        |> assign(:count_user, length(Helpdesk.get_all_users()))
-        |> assign(:req_registration, Helpdesk.get_some_registration_request(5))
-        |> assign(:notifications, all_notifications_user)
-        |> assign(:show_notifications, false)
-        |> assign(:show_all_notifications, false)
-        |> assign(:show_modal_delete, false)
-        |> assign(:show_modal_edit, false)
-        |> assign(:delete_notification_id, nil)
-        |> assign(:edit_ticket_data, nil)
-        |> assign(:show_profile, false)
-        |> assign(:sidebar_collapsed, false)
-        |> assign(:mobile_sidebar_open, false)
-    }
+        current_user.role != "admin" ->
+          {:ok,
+          socket
+          |> put_flash(:error, "Anda tidak memiliki akses.")
+          |> redirect(to: ~p"/")}
+
+        true ->
+          if connected?(socket) do
+            Phoenix.PubSub.subscribe(
+              HelpdeskPtik.PubSub,
+              "notifications:admin:#{current_user.id}"
+            )
+
+          if connected?(socket) do
+            Phoenix.PubSub.subscribe(
+              HelpdeskPtik.PubSub,
+              "admin:registration_requests"
+            )
+          end
+          end
+            all_notifications_user = Helpdesk.get_all_notification_by_user(current_user.id)
+
+              {:ok,
+                socket
+                  |> assign(:current_user, current_user)
+                  |> assign(:count_ticket, Helpdesk.count_ticket())
+                  |> assign(:count_ticket_today, Helpdesk.count_ticket_today())
+                  |> assign(:count_pending_status, Helpdesk.get_count_status_registration("pending"))
+                  |> assign(:count_rejected_status, Helpdesk.get_count_status_registration("rejected"))
+                  |> assign(:count_user, length(Helpdesk.get_all_users()))
+                  |> assign(:req_registration, Helpdesk.get_some_registration_request(5))
+                  |> assign(:notifications, all_notifications_user)
+                  |> assign(:show_notifications, false)
+                  |> assign(:show_all_notifications, false)
+                  |> assign(:show_modal_delete, false)
+                  |> assign(:show_modal_edit, false)
+                  |> assign(:delete_notification_id, nil)
+                  |> assign(:edit_ticket_data, nil)
+                  |> assign(:show_profile, false)
+                  |> assign(:sidebar_collapsed, false)
+                  |> assign(:mobile_sidebar_open, false)
+              }
+        end
   end
 
   @impl true
@@ -76,7 +104,7 @@ defmodule HelpdeskPtikWeb.Live.Admin.Dashboard do
     Helpdesk.read_notification(id)
 
     {:noreply,
-     push_navigate(socket, to: ~p"/admin/tickets/#{ticket_id}")}
+      push_navigate(socket, to: ~p"/admin/registration/detail/#{ticket_id}")}
   end
 
   @impl true
@@ -147,6 +175,25 @@ defmodule HelpdeskPtikWeb.Live.Admin.Dashboard do
   end
 
   @impl true
+  def handle_info({:registration_request, data_request}, socket) do
+    new_requests =
+      if is_list(data_request) do
+        data_request
+      else
+        [data_request]
+      end
+
+    req_registration =
+      (new_requests ++ (socket.assigns.req_registration || []))
+      |> Enum.uniq_by(& &1.id)
+      |> Enum.sort_by(& &1.inserted_at, {:desc, NaiveDateTime})
+      |> Enum.take(5)
+
+    {:noreply,
+    assign(socket, :req_registration, req_registration)}
+  end
+
+  @impl true
   def handle_params(_params, uri, socket) do
     IO.inspect(URI.parse(uri).path, label: "nama pathnya======")
     {:noreply,
@@ -178,8 +225,6 @@ defmodule HelpdeskPtikWeb.Live.Admin.Dashboard do
           mobile_sidebar_open={@mobile_sidebar_open}/>
 
         <main class="flex-1 min-w-0 w-full overflow-x-hidden px-4 py-2">
-
-            <!-- Page Header -->
 
             <div class="relative isolate w-full rounded-lg bg-white border border-gray-200 px-4 py-7 overflow-hidden dark:bg-gray-950
               dark:border-gray-700">

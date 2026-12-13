@@ -3,7 +3,6 @@ defmodule HelpdeskPtik.Helpdesk do
     The Helpdesk context.
   """
   import Ecto.Query
-  alias HelpdeskPtikWeb.Live.Technician
   alias HelpdeskPtikWeb.Helper.HelperTask
   alias HelpdeskPtik.EmailVerificationCodes
   alias HelpdeskPtik.RegistrationRequest
@@ -23,6 +22,23 @@ defmodule HelpdeskPtik.Helpdesk do
   alias HelpdeskPtik.Helpdesk.StaffProfile
 
 
+  def change_user_profile(user, attrs \\ %{}) do
+    User.profile_changeset(user, attrs)
+  end
+
+  def update_user_profile_admin(user, attrs) do
+    user
+    |> User.profile_changeset(attrs)
+    |> Repo.update()
+  end
+
+  def list_users_by_role(role) do
+    Repo.all(
+      from u in User,
+        where: u.role == ^role
+    )
+  end
+
   def get_user_with_profiles(user_id) do
     User
     |> Repo.get(user_id)
@@ -33,6 +49,14 @@ defmodule HelpdeskPtik.Helpdesk do
       user ->
         Repo.preload(user, [:student_profile, :staff_profile])
     end
+  end
+
+  def get_student_profile(user_id) do
+    Repo.one(
+      from sp in StudentProfile,
+      where: sp.user_id == ^user_id,
+      select: sp
+    )
   end
 
   def list_technicians do
@@ -425,7 +449,7 @@ defmodule HelpdeskPtik.Helpdesk do
       on: c.id == t.category_id,
       join: tech in User,
       on: tech.id == t.technician_id,
-      where: t.user_id == ^user_id and is_nil(t.user_archive_at),
+      where: t.user_id == ^user_id and is_nil(t.user_archive_at) and is_nil(t.user_cancelled_at),
       order_by: [
         desc: fragment("CASE WHEN ? = true THEN 1 ELSE 0 END", t.user_pin_condition),
         asc: fragment("CASE WHEN ? IS NULL THEN 0 ELSE 1 END", t.read_at),
@@ -454,7 +478,7 @@ defmodule HelpdeskPtik.Helpdesk do
     from(t in Ticket,
     join: c in Category,
     on: c.id == t.category_id,
-    where: t.technician_id == ^technician_id and is_nil(t.archive_at),
+    where: t.technician_id == ^technician_id and is_nil(t.archive_at)  and is_nil(t.user_cancelled_at),
     order_by: [
       desc: fragment("CASE WHEN ? = true THEN 1 ELSE 0 END", t.pin_condition),
       asc: fragment("CASE WHEN ? IS NULL THEN 0 ELSE 1 END", t.read_at),
@@ -481,6 +505,7 @@ defmodule HelpdeskPtik.Helpdesk do
     from(t in Ticket,
       join: c in Category,
       on: c.id == t.category_id,
+       where: is_nil(t.archive_at)  and is_nil(t.user_cancelled_at),
       select: %{
         id: t.id,
         ticket_number: t.ticket_number,
@@ -503,7 +528,7 @@ defmodule HelpdeskPtik.Helpdesk do
    from(t in Ticket,
     join: c in Category,
     on: c.id == t.category_id,
-    where: t.technician_id == ^technician_id and not  is_nil(t.archive_at),
+    where: t.technician_id == ^technician_id and not is_nil(t.archive_at) and is_nil(t.user_deleted_at),
     select: %{
       id: t.id,
       ticket_number: t.ticket_number,
@@ -530,7 +555,7 @@ defmodule HelpdeskPtik.Helpdesk do
     on: c.id == t.category_id,
     join: tech in User,
     on: tech.id == t.technician_id,
-    where: t.user_id == ^user_id and not  is_nil(t.user_archive_at),
+    where: t.user_id == ^user_id and not is_nil(t.user_archive_at) and is_nil(t.user_deleted_at),
     select: %{
       id: t.id,
       ticket_number: t.ticket_number,
@@ -542,7 +567,7 @@ defmodule HelpdeskPtik.Helpdesk do
       category_name: c.name,
       created_at: t.inserted_at,
       read_at: t.read_at,
-      archive_at: t.archive_at,
+      user_archive_at: t.user_archive_at,
       pin_condition: t.pin_condition,
       user_pin_condition: t.user_pin_condition,
       resolution_summary: t.resolution_summary,
@@ -564,6 +589,20 @@ defmodule HelpdeskPtik.Helpdesk do
       name: u.name,
       role: u.role})
       |> Repo.one()
+  end
+
+  def get_ticket_for_user_record(ticket_id, user_id) do
+    from(t in Ticket,
+      where: t.id == ^ticket_id and t.user_id == ^user_id
+    )
+    |> Repo.one()
+  end
+
+  def get_ticket_for_technician_record(ticket_id, technician_id) do
+    from(t in Ticket,
+      where: t.id == ^ticket_id and t.technician_id == ^technician_id
+    )
+    |> Repo.one()
   end
 
 
@@ -688,7 +727,7 @@ def get_ticket_for_technician(ticket_id, technician_id) do
 
   def get_all_users() do
     from(u in User,
-      where: u.role != "technician"
+      where: u.role not in ["technician", "admin"]
     )
     |> Repo.all()
   end
@@ -823,154 +862,141 @@ def get_ticket_for_technician(ticket_id, technician_id) do
   def history_ticket(id) do
     from(th in TicketHistory,
       where: th.ticket_id == ^id,
-      order_by: [desc: th.inserted_at],
+      order_by: [desc: th.inserted_at]
     )
     |> Repo.all()
   end
 
-def get_technicians_by_category(category_id) do
-  from(ts in TechnicianSkill,
-    join: u in User,
-    on: ts.technician_id == u.id,
-    where: ts.skill_id == ^category_id,
-    where: u.role == "technician",
-    distinct: ts.technician_id,
-    select: %{
-      technician_id: ts.technician_id
-  })
-  |> Repo.all()
 
-end
-
-def list_ticket_messages(ticket_id) do
-  from(m in TicketMessage,
-    where: m.ticket_id == ^ticket_id,
-    order_by: [asc: m.inserted_at],
-    preload: [:user]
-  )
-  |> Repo.all()
-end
-
-def create_ticket_message(attrs) do
-  %TicketMessage{}
-  |> TicketMessage.changeset(attrs)
-  |> Repo.insert()
-end
-
-
-def read_ticket_status(ticket_id) do
-  ticket = Repo.get!(Ticket, ticket_id)
-
-  ticket
-    |> Ticket.changeset(%{read_at: DateTime.utc_now()})
-    |> Repo.update()
-end
-
-def add_history_ticket(ticket_id, attrs) do
-  attrs =
-    attrs
-    |> Map.put(:ticket_id, ticket_id)
-
-  %TicketHistory{}
-    |> TicketHistory.changeset(attrs)
-    |> Repo.insert()
-end
-
-def insert_notifications(attrs, user_id) do
-  attrs =
-    attrs
-      |> Map.put(:user_id, user_id)
-
-  %NotificationTicket{}
-    |> NotificationTicket.changeset(attrs)
-    |> Repo.insert()
-end
-
-def get_notifications_by_user(user_id) do
-  from(nt in NotificationTicket,
-  where: nt.user_id == ^user_id,
-  order_by: [desc: nt.inserted_at],
-  limit: 3)
-  |> Repo.all()
-end
-
-def get_all_notification_by_user(user_id) do
-  from(nt in NotificationTicket,
-  where: nt.user_id == ^user_id,
-  order_by: [desc: nt.inserted_at])
+  def list_ticket_messages(ticket_id) do
+    from(m in TicketMessage,
+      where: m.ticket_id == ^ticket_id,
+      order_by: [asc: m.inserted_at],
+      preload: [:user]
+    )
     |> Repo.all()
-end
+  end
 
-def read_notification(ticket_id) do
-  ticket = Repo.get!(NotificationTicket, ticket_id)
+  def create_ticket_message(attrs) do
+    %TicketMessage{}
+    |> TicketMessage.changeset(attrs)
+    |> Repo.insert()
+  end
 
-  if is_nil(ticket.read_at) do
+
+  def read_ticket_status(ticket_id) do
+    ticket = Repo.get!(Ticket, ticket_id)
+
     ticket
-      |> NotificationTicket.changeset(%{read_at: DateTime.utc_now()})
+      |> Ticket.changeset(%{read_at: DateTime.utc_now()})
       |> Repo.update()
-  else
-    {:ok, ticket}
   end
-end
 
-def delete_notification(id) do
-  notification = Repo.get!(NotificationTicket, id)
-  notification
-    |> Repo.delete()
-end
+  def add_history_ticket(ticket_id, attrs) do
+    attrs =
+      attrs
+      |> Map.put(:ticket_id, ticket_id)
 
-@spec get_category_ticket(any()) :: any()
-def get_category_ticket(id) do
-  Repo.get(Category, id)
-end
+    %TicketHistory{}
+      |> TicketHistory.changeset(attrs)
+      |> Repo.insert()
+  end
 
-def filter_ticket(all_ticket, search) do
-  search = String.downcase(search)
+  def insert_notifications(attrs, user_id) do
+    attrs =
+      attrs
+        |> Map.put(:user_id, user_id)
 
-  Enum.filter(all_ticket, fn ticket ->
-    String.contains?(
-      String.downcase(ticket.ticket_number), search
-    ) or
-    String.contains?(
-      String.downcase(ticket.title), search
-    ) or
-    String.contains?(
-      String.downcase(ticket.description), search
-    ) or
-    String.contains?(
-      String.downcase(get_user_ticket(ticket.id).name), search
-    )
-  end)
-end
+    %NotificationTicket{}
+      |> NotificationTicket.changeset(attrs)
+      |> Repo.insert()
+  end
 
-def filter_ticket_search_user(all_ticket, search) do
-  search = String.downcase(search)
+  def get_notifications_by_user(user_id) do
+    from(nt in NotificationTicket,
+    where: nt.user_id == ^user_id,
+    order_by: [desc: nt.inserted_at],
+    limit: 3)
+    |> Repo.all()
+  end
 
-  Enum.filter(all_ticket, fn ticket ->
-    String.contains?(
-      String.downcase(ticket.ticket_number), search
-    ) or
-    String.contains?(
-      String.downcase(ticket.title), search
-    )
-  end)
-end
+  def get_all_notification_by_user(user_id) do
+    from(nt in NotificationTicket,
+    where: nt.user_id == ^user_id,
+    order_by: [desc: nt.inserted_at])
+      |> Repo.all()
+  end
 
-def filter_registrations(all_registrations, search) do
-  search = String.downcase(search)
+  def read_notification(ticket_id) do
+    ticket = Repo.get!(NotificationTicket, ticket_id)
 
-  Enum.filter(all_registrations, fn registrations ->
-    String.contains?(
-      String.downcase(registrations.name), search
-    ) or
-    String.contains?(
-      String.downcase(registrations.nim), search
-    ) or
-    String.contains?(
-      String.downcase(registrations.email), search
-    )
-  end)
-end
+    if is_nil(ticket.read_at) do
+      ticket
+        |> NotificationTicket.changeset(%{read_at: DateTime.utc_now()})
+        |> Repo.update()
+    else
+      {:ok, ticket}
+    end
+  end
+
+  def delete_notification(id) do
+    notification = Repo.get!(NotificationTicket, id)
+    notification
+      |> Repo.delete()
+  end
+
+  @spec get_category_ticket(any()) :: any()
+  def get_category_ticket(id) do
+    Repo.get(Category, id)
+  end
+
+  def filter_ticket(all_ticket, search) do
+    search = String.downcase(search)
+
+    Enum.filter(all_ticket, fn ticket ->
+      String.contains?(
+        String.downcase(ticket.ticket_number), search
+      ) or
+      String.contains?(
+        String.downcase(ticket.title), search
+      ) or
+      String.contains?(
+        String.downcase(ticket.description), search
+      ) or
+      String.contains?(
+        String.downcase(get_user_ticket(ticket.id).name), search
+      )
+    end)
+  end
+
+  def filter_ticket_search_user(all_ticket, search) do
+    search = String.downcase(search)
+
+    Enum.filter(all_ticket, fn ticket ->
+      String.contains?(
+        String.downcase(ticket.ticket_number), search
+      ) or
+      String.contains?(
+        String.downcase(ticket.title), search
+      )
+    end)
+  end
+
+  def filter_registrations(all_registrations, search) do
+    search = String.downcase(search)
+
+    Enum.filter(all_registrations, fn registrations ->
+      String.contains?(
+        String.downcase(registrations.name), search
+      ) or
+      String.contains?(
+        String.downcase(registrations.nim), search
+      ) or
+      String.contains?(
+        String.downcase(registrations.email), search
+      )
+    end)
+  end
 
 
   def filter_registrations_dropdown(registrations, status, date_range) do

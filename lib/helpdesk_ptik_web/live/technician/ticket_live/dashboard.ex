@@ -134,11 +134,35 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Dashboard do
 
   @impl true
   def handle_event("read-notification", %{"id" => id, "ticket-id" => ticket_id}, socket) do
+    technician_id = socket.assigns.current_user.id
+
+    ticket = Helpdesk.get_ticket_for_technician(ticket_id, technician_id)
     Helpdesk.read_notification(id)
-    {:noreply,
-      socket
-        |> push_navigate(to: ~p"/technician/tickets/#{ticket_id}")
-    }
+
+    cond do
+      is_nil(ticket) ->
+        {:noreply,
+        socket
+        |> put_flash(:error, "Tiket tidak ditemukan atau tidak dapat diakses.")
+        |> push_navigate(to: ~p"/technician/tickets")}
+
+      not is_nil(ticket.user_cancelled_at) ->
+        {:noreply,
+        socket
+        |> put_flash(:warning, "Tiket ini sudah dibatalkan oleh pengguna.")
+        |> push_navigate(to: ~p"/technician/tickets")}
+
+      not is_nil(ticket.user_deleted_at) ->
+        {:noreply,
+        socket
+        |> put_flash(:warning, "Tiket ini sudah dihapus oleh pengguna.")
+        |> push_navigate(to: ~p"/technician/tickets")}
+
+      true ->
+        {:noreply,
+        socket
+        |> push_navigate(to: ~p"/technician/tickets/#{ticket.id}")}
+    end
   end
 
   @impl true
@@ -244,6 +268,9 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Dashboard do
   @impl true
   def handle_event("open-modal-feedback", _params, socket) do
     case Helpdesk.get_comment_technician(socket.assigns.current_user.id) do
+      nil ->
+        {:error, socket}
+        
       comment ->
         {paginated_comment, count_comment, count_pages} =
           HelperTask.pagination(comment, socket.assigns.page, socket.assigns.per_page)
@@ -255,8 +282,7 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Dashboard do
             |> assign(:count_pages, count_pages)
             |> assign(:count_comment, count_comment)
         }
-      _ ->
-        {:error, socket}
+
     end
   end
 

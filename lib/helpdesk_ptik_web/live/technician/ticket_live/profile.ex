@@ -3,7 +3,6 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Profile do
 
   alias HelpdeskPtik.Helpdesk
   alias HelpdeskPtikWeb.Layouts
-  alias HelpdeskPtikWeb.Helper.Style
   alias HelpdeskPtikWeb.Helper.HelperTask
   alias HelpdeskPtik.Accounts
 
@@ -84,11 +83,35 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Profile do
 
   @impl true
   def handle_event("read-notification", %{"id" => id, "ticket-id" => ticket_id}, socket) do
+    technician_id = socket.assigns.current_user.id
+
+    ticket = Helpdesk.get_ticket_for_technician(ticket_id, technician_id)
     Helpdesk.read_notification(id)
-    {:noreply,
-      socket
-        |> push_navigate(to: ~p"/tickets/#{ticket_id}")
-    }
+
+    cond do
+      is_nil(ticket) ->
+        {:noreply,
+        socket
+        |> put_flash(:error, "Tiket tidak ditemukan atau tidak dapat diakses.")
+        |> push_navigate(to: ~p"/technician/tickets")}
+
+      not is_nil(ticket.user_cancelled_at) ->
+        {:noreply,
+        socket
+        |> put_flash(:warning, "Tiket ini sudah dibatalkan oleh pengguna.")
+        |> push_navigate(to: ~p"/technician/tickets")}
+
+      not is_nil(ticket.user_deleted_at) ->
+        {:noreply,
+        socket
+        |> put_flash(:warning, "Tiket ini sudah dihapus oleh pengguna.")
+        |> push_navigate(to: ~p"/technician/tickets")}
+
+      true ->
+        {:noreply,
+        socket
+        |> push_navigate(to: ~p"/technician/tickets/#{ticket.id}")}
+    end
   end
 
   @impl true

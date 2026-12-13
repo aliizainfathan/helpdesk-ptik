@@ -55,6 +55,7 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.CreateNewTicket do
             |> assign(:search_user, "")
             |> assign(:search_results, [])
             |> assign(:selected_user, nil)
+            |> assign(:detail_selected_user, nil)
             |> assign(:user_search_error, nil)
             |> assign(:show_profile, false)
             |> allow_upload(:attachments,
@@ -104,9 +105,11 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.CreateNewTicket do
        |> put_flash(:error, "Pengguna tidak ditemukan.")}
 
       user ->
+        user_profile = Helpdesk.get_student_profile(user.id)
         {:noreply,
         socket
         |> assign(:selected_user, user)
+        |> assign(:detail_selected_user, user_profile)
         |> assign(:search_results, [])
         |> assign(:search_user, user.name)}
       end
@@ -313,13 +316,37 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.CreateNewTicket do
       }
     end
 
-    @impl true
+  @impl true
   def handle_event("read-notification", %{"id" => id, "ticket-id" => ticket_id}, socket) do
+    technician_id = socket.assigns.current_user.id
+
+    ticket = Helpdesk.get_ticket_for_technician(ticket_id, technician_id)
     Helpdesk.read_notification(id)
-    {:noreply,
-      socket
-        |> push_navigate(to: ~p"/technician/tickets/#{ticket_id}")
-    }
+
+    cond do
+      is_nil(ticket) ->
+        {:noreply,
+        socket
+        |> put_flash(:error, "Tiket tidak ditemukan atau tidak dapat diakses.")
+        |> push_navigate(to: ~p"/technician/tickets")}
+
+      not is_nil(ticket.user_cancelled_at) ->
+        {:noreply,
+        socket
+        |> put_flash(:warning, "Tiket ini sudah dibatalkan oleh pengguna.")
+        |> push_navigate(to: ~p"/technician/tickets")}
+
+      not is_nil(ticket.user_deleted_at) ->
+        {:noreply,
+        socket
+        |> put_flash(:warning, "Tiket ini sudah dihapus oleh pengguna.")
+        |> push_navigate(to: ~p"/technician/tickets")}
+
+      true ->
+        {:noreply,
+        socket
+        |> push_navigate(to: ~p"/technician/tickets/#{ticket.id}")}
+    end
   end
 
   @impl true
@@ -559,7 +586,7 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.CreateNewTicket do
 
                               <div class="flex flex-col text-xs">
                                 <span class="font-semibold"><%= @selected_user.name %></span>
-                                <span>NIM. 23041110099 - Mahasiswa Teknik Informatika</span>
+                                <span>NIM. {@detail_selected_user.nim || "-"} - Mahasiswa {@detail_selected_user.study_program || "-"}</span>
                               </div>
                             </div>
 
@@ -651,7 +678,7 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.CreateNewTicket do
                                   value="none"
                                   selected={Map.get(@form_params, "category_id", "none") == "none"}
                                 >
-                                  Select category
+                                  Pilih Kategori
                                 </option>
 
                                 <option
@@ -717,35 +744,35 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.CreateNewTicket do
                                   value="none"
                                   selected={Map.get(@form_params, "priority", "none") == "none"}
                                 >
-                                  Select priority
+                                  Pilih Prioritas
                                 </option>
 
                                 <option
                                   value="low"
                                   selected={Map.get(@form_params, "priority") == "low"}
                                 >
-                                  Low
+                                  Rendah
                                 </option>
 
                                 <option
                                   value="medium"
                                   selected={Map.get(@form_params, "priority") == "medium"}
                                 >
-                                  Medium
+                                  Sedang
                                 </option>
 
                                 <option
                                   value="high"
                                   selected={Map.get(@form_params, "priority") == "high"}
                                 >
-                                  High
+                                  Tinggi
                                 </option>
 
                                 <option
                                   value="urgent"
                                   selected={Map.get(@form_params, "priority") == "urgent"}
                                 >
-                                  Urgent
+                                  Penting
                                 </option>
                               </select>
                             </div>

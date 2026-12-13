@@ -11,6 +11,7 @@ defmodule HelpdeskPtikWeb.UserLive.Registration do
   alias HelpdeskPtik.Gallery.Minio
   alias HelpdeskPtik.Mailer
   alias HelpdeskPtik.Helpdesk.Email
+  alias HelpdeskPtikWeb.Helper.HelperTask
 
   @impl true
   def render(assigns) do
@@ -352,7 +353,6 @@ defmodule HelpdeskPtikWeb.UserLive.Registration do
         end
 
       cond do
-        # NIM sudah digunakan dengan email berbeda
         not is_nil(existing_request_nim) and
             existing_email != email ->
 
@@ -376,7 +376,6 @@ defmodule HelpdeskPtikWeb.UserLive.Registration do
           |> assign(:status_upload_ktm, :pending)
           |> push_patch(to: ~p"/users/register?step=3")}
 
-        # Email sudah diverifikasi
         not is_nil(existing_request) and
             not is_nil(verification) and
             not is_nil(verification.verified_at) and
@@ -612,9 +611,31 @@ defmodule HelpdeskPtikWeb.UserLive.Registration do
 
                 Phoenix.PubSub.broadcast(
                   HelpdeskPtik.PubSub,
-                  "admin:registration_request",
+                  "admin:registration_requests",
                   {:registration_request, data_request}
                 )
+
+                admin_users = Helpdesk.list_users_by_role("admin")
+                Enum.each(admin_users, fn admin ->
+                  notif_data = %{
+                    type: "Permintaan Register Akun",
+                    ticket_id: nil,
+                    message: "Permintaan register akun baru dengan email #{email} telah dikirim dan menunggu persetujuan admin."
+                  }
+
+                  case Helpdesk.insert_notifications(notif_data, admin.id) do
+                    {:ok, notif_admin} ->
+                      Phoenix.PubSub.broadcast(
+                        HelpdeskPtik.PubSub,
+                        HelperTask.notifications_admin(admin.id),
+                        {:notifications, notif_admin}
+                      )
+
+                    {:error, changeset} ->
+                     {:error, changeset}
+                  end
+                end)
+
 
                 {:noreply,
                 socket
@@ -741,29 +762,52 @@ defmodule HelpdeskPtikWeb.UserLive.Registration do
   end
 
   defp send_registration_otp(socket, params) do
-    case Verification.create_verification(params["email"]) do
-      {:ok, verification} ->
-        Process.send_after(self(), :countdown_resend, 1_000)
+    email =
+      params["email"]
+      |> String.trim()
+      |> String.downcase()
 
-        {:noreply,
-          socket
-          |> assign(:email_verification, verification)
-          |> assign(:registration_data, params)
-          |> assign(:registration_status, :verified)
-          |> assign(:store_account_status, :verify)
-          |> assign(:otp_error, nil)
-          |> assign(:resend_seconds, 60)
-          |> assign(:can_resend, false)
-        }
+    params = Map.put(params, "email", email)
 
-      {:error, reason} ->
+    registration_result =
+      case Helpdesk.get_request_registration(email) do
+        nil ->
+          Helpdesk.register_user(params)
+
+        registration ->
+          {:ok, registration}
+      end
+
+    case registration_result do
+      {:ok, _registration} ->
+        case Verification.create_verification(email) do
+          {:ok, verification} ->
+            Process.send_after(self(), :countdown_resend, 1_000)
+
+            {:noreply,
+            socket
+            |> assign(:email_verification, verification)
+            |> assign(:registration_data, params)
+            |> assign(:registration_status, :verified)
+            |> assign(:store_account_status, :verify)
+            |> assign(:otp_error, nil)
+            |> assign(:resend_seconds, 60)
+            |> assign(:can_resend, false)}
+
+          {:error, reason} ->
+            {:noreply,
+            socket
+            |> assign(:registration_data, params)
+            |> assign(:otp_error, inspect(reason))
+            |> put_flash(:error, inspect(reason))}
+        end
+
+      {:error, changeset} ->
         {:noreply,
-          socket
-          |> assign(:registration_data, params)
-          |> assign(:store_account_status, :create)
-          |> assign(:otp_error, reason)
-          |> put_flash(:error, reason)
-        }
+        socket
+        |> assign(:registration_data, params)
+        |> assign(:form, to_form(changeset))
+        |> put_flash(:error, "Gagal menyimpan data registrasi.")}
     end
   end
 end

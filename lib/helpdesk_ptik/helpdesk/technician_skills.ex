@@ -3,7 +3,7 @@ defmodule HelpdeskPtik.Helpdesk.TechnicianSkill do
   import Ecto.Changeset
 
   schema "technician_skills" do
-    belongs_to :technician, HelpdeskPtik.User,
+    belongs_to :technician, HelpdeskPtik.Accounts.User,
       foreign_key: :technician_id,
       references: :id,
       type: :integer

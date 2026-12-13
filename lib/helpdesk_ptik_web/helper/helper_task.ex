@@ -1,6 +1,8 @@
 defmodule HelpdeskPtikWeb.Helper.HelperTask do
 
-
+  def notifications_admin(admin_id) do
+    "notification:admin:#{admin_id}"
+  end
   def notifications_user(user_id) do
     "notifications:user:#{user_id}"
   end

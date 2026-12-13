@@ -25,21 +25,14 @@ defmodule HelpdeskPtikWeb.Live.Admin.Registration do
        if connected?(socket) do
           Phoenix.PubSub.subscribe(
             HelpdeskPtik.PubSub,
-            "notifications:user:#{current_user.id}"
-          )
-       end
-
-       if connected?(socket) do
-          Phoenix.PubSub.subscribe(
-            HelpdeskPtik.PubSub,
-            "user:#{socket.assigns.current_scope.user.id}"
+            "notifications:admin:#{current_user.id}"
           )
        end
 
        if connected?(socket) do
         Phoenix.PubSub.subscribe(
             HelpdeskPtik.PubSub,
-            "admin:registration_request"
+            "admin:registration_requests"
           )
        end
 
@@ -285,6 +278,123 @@ def handle_event("delete-registration", _, socket) do
   end
 end
 
+@impl true
+  def handle_event("notification-button", _, socket) do
+    {:noreply, assign(socket, :show_notifications, true)}
+  end
+
+  @impl true
+  def handle_event("close-notifications", _, socket) do
+    {:noreply, assign(socket, :show_notifications, false)}
+  end
+
+  @impl true
+  def handle_event("read-notification", %{"id" => id, "ticket-id" => ticket_id}, socket) do
+    Helpdesk.read_notification(id)
+
+    {:noreply,
+      push_navigate(socket, to: ~p"/admin/registration/detail/#{ticket_id}")}
+  end
+
+  @impl true
+  def handle_event("all-notifications", _, socket) do
+    user_id = socket.assigns.current_user.id
+
+    if socket.assigns.show_all_notifications do
+      notifications = Helpdesk.get_notifications_by_user(user_id)
+
+      {:noreply,
+       socket
+       |> assign(:notifications, notifications)
+       |> assign(:show_all_notifications, false)}
+    else
+      notifications = Helpdesk.get_all_notification_by_user(user_id)
+
+      {:noreply,
+       socket
+       |> assign(:notifications, notifications)
+       |> assign(:show_all_notifications, true)}
+    end
+  end
+
+  @impl true
+  def handle_event("modal_delete_notification", %{"id" => id}, socket) do
+    {:noreply,
+     socket
+     |> assign(:show_modal_delete, true)
+     |> assign(:delete_notification_id, id)}
+  end
+
+  @impl true
+  def handle_event("cancel", _, socket) do
+    {:noreply,
+     socket
+     |> assign(:show_modal_delete, false)
+     |> assign(:delete_notification_id, nil)}
+  end
+
+  @impl true
+  def handle_event("delete_notification", _, socket) do
+    notification_id = String.to_integer(socket.assigns.delete_notification_id)
+
+    case Helpdesk.delete_notification(notification_id) do
+      {:ok, _notification} ->
+        {:noreply,
+         socket
+         |> update(:notifications, fn notifications ->
+           Enum.reject(notifications, &(&1.id == notification_id))
+         end)
+         |> assign(:show_modal_delete, false)
+         |> assign(:delete_notification_id, nil)
+         |> put_flash(:info, "Notifikasi berhasil dihapus.")}
+
+      {:error, _changeset} ->
+        {:noreply, put_flash(socket, :error, "Gagal menghapus notifikasi.")}
+    end
+  end
+
+
+  @impl true
+  def handle_info({:registration_request, data_request}, socket) do
+    new_requests =
+      case data_request do
+        requests when is_list(requests) -> requests
+        request when is_struct(request, HelpdeskPtik.RegistrationRequest) -> [request]
+        _ -> []
+      end
+
+    registrations =
+      (new_requests ++ (socket.assigns.req_registration || []))
+      |> Enum.uniq_by(& &1.id)
+      |> Enum.sort_by(& &1.inserted_at, {:desc, DateTime})
+
+    filtered_registrations =
+      registrations
+      |> Helpdesk.filter_registrations(socket.assigns.search)
+      |> Helpdesk.filter_registrations_dropdown(
+        socket.assigns.category_status,
+        socket.assigns.date_range
+      )
+
+    {paginated_registrations, count_registrations, count_pages} =
+      HelperTask.pagination(
+        filtered_registrations,
+        socket.assigns.page,
+        socket.assigns.per_page
+      )
+
+    {:noreply,
+    socket
+    |> assign(:req_registration, registrations)
+    |> assign(:filtered_all_registrations, filtered_registrations)
+    |> assign(:filtered_registrations, paginated_registrations)
+    |> assign(:count_registrations, count_registrations)
+    |> assign(:count_pages, count_pages)
+    |> assign(:count_status_pending, Helpdesk.get_count_status_registration("pending"))}
+  end
+
+
+
   @impl true
   def handle_info({:notifications, notifications}, socket) do
     {:noreply,
@@ -293,16 +403,6 @@ end
         [notifications | notifications_info]
       end)
   }
-  end
-
-  @impl true
-  def handle_info({:registration_request, req}, socket) do
-    {:noreply,
-      socket
-        |> update(:filtered_registrations, fn register ->
-            [req | register]
-          end)
-    }
   end
 
   @impl true
@@ -383,7 +483,6 @@ end
               <form phx-change="filter-dropdown" class="min-w-0">
                 <div class="grid grid-cols-3 gap-2 sm:flex sm:items-center">
 
-                  <!-- STATUS -->
                   <div class="relative min-w-0">
                     <select
                       name="category_status"
@@ -403,7 +502,6 @@ end
                     </div>
                   </div>
 
-                  <!-- DATE RANGE -->
                   <div class="relative min-w-0">
                     <select
                       name="date_range"
@@ -428,7 +526,6 @@ end
                     </div>
                   </div>
 
-                  <!-- RESET -->
                   <button
                     title="Reset filter"
                     type="button"
@@ -443,7 +540,6 @@ end
               </form>
             </div>
 
-            <!-- PENDING INFORMATION -->
             <%= if @count_status_pending > 0 do %>
               <div class="mb-2 mt-1 w-full border-gray-100 px-4 py-2 text-sm font-semibold text-gray-700 dark:border-gray-700 dark:text-gray-300">
                 <div class="w-full">
@@ -452,7 +548,6 @@ end
               </div>
             <% end %>
 
-            <!-- TABLE -->
             <div class="flex h-140 w-full min-w-0 flex-col overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm dark:border-gray-800 dark:bg-gray-950">
 
               <div class="min-h-0 min-w-0 flex-1 overflow-x-auto overflow-y-auto overscroll-x-contain">

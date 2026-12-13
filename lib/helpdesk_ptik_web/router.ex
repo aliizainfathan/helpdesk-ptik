@@ -87,6 +87,7 @@ defmodule HelpdeskPtikWeb.Router do
       live "/users", Live.Admin.User, :user
       live "/users/:id", Live.Admin.DetailUser, :detail_user
       live "/category", Live.Admin.Category, :category
+      live "/profile", Live.Admin.Profile, :profile
 
     end
   end
@@ -117,6 +118,7 @@ defmodule HelpdeskPtikWeb.Router do
       live "/users/register", UserLive.Registration, :new
       live "/users/log-in", UserLive.Login, :new
       live "/users/log-in/:token", UserLive.Confirmation, :new
+      live "/users/reset-password", UserLive.ResetPassword, :new
     end
 
     post "/users/log-in", UserSessionController, :create

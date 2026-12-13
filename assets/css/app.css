@@ -118,3 +118,9 @@
     transform: translateX(5px);
   }
 }
+
+
+body:has(.phx-submit-loading, .phx-link-loading)
+#global-loading-overlay {
+  display: flex;
+}

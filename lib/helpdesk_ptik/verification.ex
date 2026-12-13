@@ -29,8 +29,22 @@ defmodule HelpdeskPtik.Verification do
   def create_verification(email) do
     verification = Helpdesk.get_email_verification_otp(email)
     req = Helpdesk.get_request_registration(email)
-    case verification do
-      nil ->
+
+    cond do
+      is_nil(req) ->
+        {:error, :registration_not_found}
+
+      not is_nil(verification) ->
+        case verification do
+          %EmailVerificationCodes{verified_at: verified_at} = verification
+          when not is_nil(verified_at) ->
+            {:ok, verification}
+
+          %EmailVerificationCodes{} ->
+            resend_code(verification)
+        end
+
+      true ->
         otp = generate_otp()
         code_hash = Pbkdf2.hash_pwd_salt(otp)
         time_now = DateTime.utc_now()
@@ -58,13 +72,6 @@ defmodule HelpdeskPtik.Verification do
           {:error, changeset} ->
             {:error, changeset}
         end
-
-      %EmailVerificationCodes{verified_at: verified_at} = verification
-        when not is_nil(verified_at) ->
-          {:ok, verification}
-
-      %EmailVerificationCodes{} = verification ->
-        resend_code(verification)
     end
   end
 

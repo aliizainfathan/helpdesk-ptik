@@ -4,9 +4,6 @@ defmodule HelpdeskPtikWeb.Live.Admin.Category do
   alias HelpdeskPtik.Accounts
   alias HelpdeskPtik.Helpdesk
   alias HelpdeskPtikWeb.Layouts
-  alias HelpdeskPtikWeb.Helper.Style
-  alias HelpdeskPtikWeb.Helper.HelperTask
-  alias HelpdeskPtik.Repo
 
   @impl true
   def mount(_params, session, socket) do
@@ -35,12 +32,7 @@ defmodule HelpdeskPtikWeb.Live.Admin.Category do
         if connected?(socket) do
           Phoenix.PubSub.subscribe(
             HelpdeskPtik.PubSub,
-            "notifications:user:#{current_user.id}"
-          )
-
-          Phoenix.PubSub.subscribe(
-            HelpdeskPtik.PubSub,
-            "user:#{current_user.id}"
+            "notifications:admin:#{current_user.id}"
           )
         end
 
@@ -100,37 +92,77 @@ defmodule HelpdeskPtikWeb.Live.Admin.Category do
 
   @impl true
   def handle_event("notification-button", _, socket) do
-    {:noreply,
-     assign(socket, :show_notifications, true)}
+    {:noreply, assign(socket, :show_notifications, true)}
   end
 
   @impl true
   def handle_event("close-notifications", _, socket) do
-    {:noreply,
-     assign(socket, :show_notifications, false)}
-  end
-
-  @impl true
-  def handle_event("all-notifications", _, socket) do
-    notifications =
-      Helpdesk.get_all_notification_by_user(
-        socket.assigns.current_user.id
-      )
-
-    {:noreply,
-     socket
-     |> assign(:notifications, notifications)
-     |> assign(
-       :show_all_notifications,
-       !socket.assigns.show_all_notifications
-     )}
+    {:noreply, assign(socket, :show_notifications, false)}
   end
 
   @impl true
   def handle_event("read-notification", %{"id" => id, "ticket-id" => ticket_id}, socket) do
     Helpdesk.read_notification(id)
+
     {:noreply,
-     push_navigate(socket, to: ~p"/admin/tickets/#{ticket_id}")}
+      push_navigate(socket, to: ~p"/admin/registration/detail/#{ticket_id}")}
+  end
+
+  @impl true
+  def handle_event("all-notifications", _, socket) do
+    user_id = socket.assigns.current_user.id
+
+    if socket.assigns.show_all_notifications do
+      notifications = Helpdesk.get_notifications_by_user(user_id)
+
+      {:noreply,
+       socket
+       |> assign(:notifications, notifications)
+       |> assign(:show_all_notifications, false)}
+    else
+      notifications = Helpdesk.get_all_notification_by_user(user_id)
+
+      {:noreply,
+       socket
+       |> assign(:notifications, notifications)
+       |> assign(:show_all_notifications, true)}
+    end
+  end
+
+  @impl true
+  def handle_event("modal_delete_notification", %{"id" => id}, socket) do
+    {:noreply,
+     socket
+     |> assign(:show_modal_delete, true)
+     |> assign(:delete_notification_id, id)}
+  end
+
+  @impl true
+  def handle_event("cancel", _, socket) do
+    {:noreply,
+     socket
+     |> assign(:show_modal_delete, false)
+     |> assign(:delete_notification_id, nil)}
+  end
+
+  @impl true
+  def handle_event("delete_notification", _, socket) do
+    notification_id = String.to_integer(socket.assigns.delete_notification_id)
+
+    case Helpdesk.delete_notification(notification_id) do
+      {:ok, _notification} ->
+        {:noreply,
+         socket
+         |> update(:notifications, fn notifications ->
+           Enum.reject(notifications, &(&1.id == notification_id))
+         end)
+         |> assign(:show_modal_delete, false)
+         |> assign(:delete_notification_id, nil)
+         |> put_flash(:info, "Notifikasi berhasil dihapus.")}
+
+      {:error, _changeset} ->
+        {:noreply, put_flash(socket, :error, "Gagal menghapus notifikasi.")}
+    end
   end
 
   @impl true
@@ -280,6 +312,15 @@ defmodule HelpdeskPtikWeb.Live.Admin.Category do
     end
   end
 
+  @impl true
+  def handle_info({:notifications, notifications}, socket) do
+    {:noreply,
+      socket
+      |> update(:notifications, fn notifications_info ->
+        [notifications | notifications_info]
+      end)
+  }
+  end
 
   @impl true
   def render(assigns) do
@@ -424,7 +465,22 @@ defmodule HelpdeskPtikWeb.Live.Admin.Category do
                   <div class="flex items-center justify-between">
 
                     <div class="flex size-11 items-center justify-center rounded-xl bg-blue-50 text-blue-600 dark:bg-blue-950 dark:text-blue-400">
-                      <.icon name="hero-tag" class="size-6"/>
+                     <%= case item.category.name do %>
+                          <% "Hardware" -> %>
+                              <iconify-icon icon="tabler:device-desktop" class="text-xl"></iconify-icon>
+
+                            <% "Software" -> %>
+                            <.icon name="hero-code-bracket-square" class="size-5"/>
+
+                            <% "Network" -> %>
+                              <iconify-icon icon="tabler:wifi" class="text-xl"></iconify-icon>
+
+                            <% "SIAKAD" -> %>
+                              <.icon name="hero-document-chart-bar" class="size-5" />
+
+                            <% _ -> %>
+                              <.icon name="hero-user-circle" class="size-5" />
+                        <% end %>
                     </div>
 
                     <span class="rounded-lg bg-gray-100 px-2.5 py-1 text-xs font-semibold text-gray-600 dark:bg-gray-800 dark:text-gray-300">

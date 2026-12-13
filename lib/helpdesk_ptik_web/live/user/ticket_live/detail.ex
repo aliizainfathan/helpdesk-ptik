@@ -4,7 +4,6 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Detail do
   alias HelpdeskPtik.Accounts
   alias HelpdeskPtikWeb.Layouts
   alias HelpdeskPtik.Repo
-  alias HelpdeskPtik.Helpdesk.Ticket
   alias HelpdeskPtik.Gallery.Minio
   alias HelpdeskPtikWeb.Helper.HelperTask
   alias HelpdeskPtikWeb.Helper.Style
@@ -27,7 +26,7 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Detail do
             :error,
             "Silakan login terlebih dahulu."
           )
-          |> Phoenix.LiveView.redirect(to: ~p"/users/log_in")
+          |> Phoenix.LiveView.redirect(to: ~p"/users/log-in")
         }
       true ->
         case Helpdesk.get_ticket_for_user(id, current_user.id) do
@@ -376,13 +375,37 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Detail do
     }
   end
 
-  @impl true
+ @impl true
   def handle_event("read-notification", %{"id" => id, "ticket-id" => ticket_id}, socket) do
+    technician_id = socket.assigns.current_user.id
+
+    ticket = Helpdesk.get_ticket_for_user(ticket_id, technician_id)
     Helpdesk.read_notification(id)
-    {:noreply,
-      socket
-        |> push_navigate(to: ~p"/tickets/#{ticket_id}")
-    }
+
+    cond do
+      is_nil(ticket) ->
+        {:noreply,
+        socket
+        |> put_flash(:error, "Tiket tidak ditemukan atau tidak dapat diakses.")
+        |> push_navigate(to: ~p"/tickets")}
+
+      not is_nil(ticket.user_cancelled_at) ->
+        {:noreply,
+        socket
+        |> put_flash(:warning, "Tiket ini sudah dibatalkan oleh pengguna.")
+        |> push_navigate(to: ~p"/tickets")}
+
+      not is_nil(ticket.user_deleted_at) ->
+        {:noreply,
+        socket
+        |> put_flash(:warning, "Tiket ini sudah dihapus oleh pengguna.")
+        |> push_navigate(to: ~p"/tickets")}
+
+      true ->
+        {:noreply,
+        socket
+        |> push_navigate(to: ~p"/tickets/#{ticket.id}")}
+    end
   end
 
 

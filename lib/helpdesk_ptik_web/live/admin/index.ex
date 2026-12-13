@@ -18,7 +18,7 @@ defmodule HelpdeskPtikWeb.Live.Admin.Index do
       end
 
     if is_nil(current_user) do
-      {:ok, redirect(socket, to: ~p"/users/log_in")}
+      {:ok, redirect(socket, to: ~p"/users/log-in")}
     else
       tickets = Helpdesk.get_all_ticket()
       notifications =
@@ -27,12 +27,7 @@ defmodule HelpdeskPtikWeb.Live.Admin.Index do
       if connected?(socket) do
         Phoenix.PubSub.subscribe(
           HelpdeskPtik.PubSub,
-          "notifications:user:#{current_user.id}"
-        )
-
-        Phoenix.PubSub.subscribe(
-          HelpdeskPtik.PubSub,
-          "user:#{current_user.id}"
+          "notifications:admin:#{current_user.id}"
         )
       end
 
@@ -183,7 +178,7 @@ defmodule HelpdeskPtikWeb.Live.Admin.Index do
     Helpdesk.read_notification(id)
 
     {:noreply,
-     push_navigate(socket, to: ~p"/admin/tickets/#{ticket_id}")}
+      push_navigate(socket, to: ~p"/admin/registration/detail/#{ticket_id}")}
   end
 
   @impl true
@@ -386,7 +381,6 @@ defmodule HelpdeskPtikWeb.Live.Admin.Index do
 
         <main class="w-full min-w-0 flex-1 overflow-x-hidden px-4 py-2">
 
-          <!-- Pencarian dan Filter -->
           <div class="mb-4 w-full min-w-0 rounded-md p-3 shadow-xs">
             <div class="grid grid-cols-1 gap-3 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center">
 
@@ -469,7 +463,6 @@ defmodule HelpdeskPtikWeb.Live.Admin.Index do
             </div>
           </div>
 
-          <!-- Tabel Tiket -->
           <div class="flex h-140 min-w-0 flex-col justify-between overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm dark:border-gray-800 dark:bg-gray-950">
 
             <div class="min-h-0 min-w-0 flex-1 overflow-x-auto overflow-y-auto overscroll-x-contain">

@@ -4,7 +4,6 @@ defmodule HelpdeskPtik.Accounts.User do
 
   alias HelpdeskPtik.Helpdesk.StaffProfile
   alias HelpdeskPtik.Helpdesk.StudentProfile
-  alias HelpdeskPtik.Repo
   schema "users" do
     field :email, :string
     field :name, :string
@@ -160,5 +159,5 @@ defmodule HelpdeskPtik.Accounts.User do
     |> validate_length(:name, min: 3, max: 100)
   end
 
-  
+
 end

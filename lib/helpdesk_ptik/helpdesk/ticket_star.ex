@@ -6,7 +6,7 @@ defmodule HelpdeskPtik.Helpdesk.TicketStar do
     field :ticket_id, :integer
     field :user_id, :integer
 
-    belongs_to :user, HelpdeskPtik.User, foreign_key: :star_user_id, references: :id, type: :integer
+    belongs_to :user, HelpdeskPtik.Accounts.User, foreign_key: :star_user_id, references: :id, type: :integer
     belongs_to :ticket, HelpdeskPtik.Helpdesk.Ticket, foreign_key: :star_ticket_id, references: :id, type: :integer
 
     timestamps()

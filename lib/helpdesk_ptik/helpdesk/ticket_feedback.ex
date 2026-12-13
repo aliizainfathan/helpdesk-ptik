@@ -1,10 +1,9 @@
-
 defmodule HelpdeskPtik.Helpdesk.TicketFeedback do
   use Ecto.Schema
   import Ecto.Changeset
 
   alias HelpdeskPtik.Accounts.User
-  alias HelpdeskPtik.Tickets.Ticket
+  alias HelpdeskPtik.Helpdesk.Ticket
 
   schema "ticket_feedbacks" do
     belongs_to :ticket, Ticket

@@ -1,0 +1,434 @@
+defmodule HelpdeskPtikWeb.Live.Admin.Profile do
+  use HelpdeskPtikWeb, :live_view
+
+  alias HelpdeskPtik.Accounts
+  alias HelpdeskPtik.Helpdesk
+  alias HelpdeskPtikWeb.Layouts
+  alias HelpdeskPtikWeb.Helper.HelperTask
+
+  @impl true
+  def mount(_params, session, socket) do
+    current_user =
+      if user_token = session["user_token"] do
+        case Accounts.get_user_by_session_token(user_token) do
+          {user, _timestap} -> user
+          nil -> nil
+        end
+      end
+
+      cond do
+        is_nil(current_user) ->
+          {:ok,
+          socket
+          |> put_flash(:error, "Silakan login terlebih dahulu.")
+          |> redirect(to: ~p"/users/log-in")}
+
+        current_user.role != "admin" ->
+          {:ok,
+          socket
+          |> put_flash(:error, "Anda tidak memiliki akses.")
+          |> redirect(to: ~p"/")}
+
+        true ->
+          if connected?(socket) do
+            Phoenix.PubSub.subscribe(
+              HelpdeskPtik.PubSub,
+              "notifications:admin:#{current_user.id}"
+            )
+
+          if connected?(socket) do
+            Phoenix.PubSub.subscribe(
+              HelpdeskPtik.PubSub,
+              "admin:registration_requests"
+            )
+          end
+          end
+            all_notifications_user = Helpdesk.get_all_notification_by_user(current_user.id)
+
+              {:ok,
+                socket
+                  |> assign(:current_user, current_user)
+                  |> assign(:sidebar_collapsed, false)
+                  |> assign(:mobile_sidebar_open, false)
+                  |> assign(:notifications, all_notifications_user)
+                  |> assign(:show_notifications, false)
+                  |> assign(:show_all_notifications, false)
+                  |> assign(:show_profile, false)
+                  |> assign(:show_modal_edit_profile, false)
+                  |> assign(:mobile_sidebar_open, false)
+                  |> assign(:profile_form, to_form(%{}, as: :profile))
+              }
+        end
+  end
+
+  @impl true
+  def handle_event("open-profile", _, socket) do
+    {:noreply, update(socket, :show_profile, &(!&1))}
+  end
+
+  @impl true
+  def handle_event("toggle-sidebar", _params, socket) do
+    {:noreply,
+      update(socket, :sidebar_collapsed, fn collapsed ->
+        not collapsed
+      end)}
+  end
+
+  def handle_event("toggle-mobile-sidebar", _params, socket) do
+  {:noreply,
+   update(socket, :mobile_sidebar_open, &(!&1))}
+  end
+
+  def handle_event("close-mobile-sidebar", _params, socket) do
+    {:noreply, assign(socket, :mobile_sidebar_open, false)}
+  end
+
+  @impl true
+  def handle_event("notification-button", _, socket) do
+    {:noreply, assign(socket, :show_notifications, true)}
+  end
+
+  @impl true
+  def handle_event("close-notifications", _, socket) do
+    {:noreply, assign(socket, :show_notifications, false)}
+  end
+
+  @impl true
+  def handle_event("read-notification", %{"id" => id, "ticket-id" => ticket_id}, socket) do
+    Helpdesk.read_notification(id)
+
+    {:noreply,
+      push_navigate(socket, to: ~p"/admin/registration/detail/#{ticket_id}")}
+  end
+
+  @impl true
+  def handle_event("all-notifications", _, socket) do
+    user_id = socket.assigns.current_user.id
+
+    if socket.assigns.show_all_notifications do
+      notifications = Helpdesk.get_notifications_by_user(user_id)
+
+      {:noreply,
+       socket
+       |> assign(:notifications, notifications)
+       |> assign(:show_all_notifications, false)}
+    else
+      notifications = Helpdesk.get_all_notification_by_user(user_id)
+
+      {:noreply,
+       socket
+       |> assign(:notifications, notifications)
+       |> assign(:show_all_notifications, true)}
+    end
+  end
+
+  @impl true
+  def handle_event("modal_delete_notification", %{"id" => id}, socket) do
+    {:noreply,
+     socket
+     |> assign(:show_modal_delete, true)
+     |> assign(:delete_notification_id, id)}
+  end
+
+  @impl true
+  def handle_event("cancel", _, socket) do
+    {:noreply,
+     socket
+     |> assign(:show_modal_delete, false)
+     |> assign(:delete_notification_id, nil)}
+  end
+
+  @impl true
+  def handle_event("delete_notification", _, socket) do
+    notification_id = String.to_integer(socket.assigns.delete_notification_id)
+
+    case Helpdesk.delete_notification(notification_id) do
+      {:ok, _notification} ->
+        {:noreply,
+         socket
+         |> update(:notifications, fn notifications ->
+           Enum.reject(notifications, &(&1.id == notification_id))
+         end)
+         |> assign(:show_modal_delete, false)
+         |> assign(:delete_notification_id, nil)
+         |> put_flash(:info, "Notifikasi berhasil dihapus.")}
+
+      {:error, _changeset} ->
+        {:noreply, put_flash(socket, :error, "Gagal menghapus notifikasi.")}
+    end
+  end
+
+  @impl true
+  def handle_event("show_modal_edit_profile", _, socket) do
+    user = socket.assigns.current_user
+
+    changeset = Helpdesk.change_user_profile(user)
+
+    {:noreply,
+    socket
+    |> assign(:show_modal_edit_profile, true)
+    |> assign(:profile_form, to_form(changeset, as: :user))}
+  end
+
+  @impl true
+  def handle_event("close_modal_edit_profile", _, socket) do
+    {:noreply,
+    socket
+    |> assign(:show_modal_edit_profile, false)}
+  end
+
+  @impl true
+  def handle_event("validate-profile", %{"user" => user_params}, socket) do
+    user = socket.assigns.current_user
+
+    changeset =
+      user
+      |> Helpdesk.change_user_profile(user_params)
+      |> Map.put(:action, :validate)
+
+    {:noreply,
+    assign(socket, :profile_form, to_form(changeset, as: :user))}
+  end
+
+  @impl true
+  def handle_event("save-profile", %{"user" => user_params}, socket) do
+    user = socket.assigns.current_user
+
+    case Helpdesk.update_user_profile_admin(user, user_params) do
+      {:ok, updated_user} ->
+        {:noreply,
+        socket
+        |> assign(:current_user, updated_user)
+        |> assign(:profile_form,
+          to_form(Helpdesk.change_user_profile(updated_user), as: :user)
+        )
+        |> assign(:show_modal_edit_profile, false)
+        |> put_flash(:info, "Profil administrator berhasil diperbarui.")}
+
+      {:error, changeset} ->
+        {:noreply,
+        socket
+        |> assign(:profile_form, to_form(changeset, as: :user))}
+    end
+  end
+
+  @impl true
+  def handle_info({:notifications, notifications}, socket) do
+    {:noreply,
+      socket
+      |> update(:notifications, fn notifications_info ->
+        [notifications | notifications_info]
+      end)
+  }
+  end
+  @impl true
+  def handle_params(_params, uri, socket) do
+    IO.inspect(URI.parse(uri).path, label: "nama pathnya======")
+    {:noreply,
+      socket
+        |> assign(:current_path, URI.parse(uri).path)}
+  end
+
+
+  @impl true
+  def render(assigns) do
+    ~H"""
+    <div class="min-h-screen bg-blue-50/50 font-poppins text-gray-900 dark:bg-gray-900 dark:text-white">
+
+      <Layouts.sidebar_admin
+        current_user={@current_user}
+        current_path={@current_path}
+        sidebar_collapsed={@sidebar_collapsed}
+        mobile_sidebar_open={@mobile_sidebar_open}
+      />
+
+      <div class={[
+        "flex min-h-screen min-w-0 flex-1 flex-col transition-[margin] duration-300 ease-in-out",
+        @sidebar_collapsed && "lg:ml-16",
+        !@sidebar_collapsed && "lg:ml-60"
+      ]}>
+
+        <Layouts.navbar
+          title="Profil Admin"
+          description="Kelola informasi dan identitas akun administrator."
+          current_user={@current_user}
+          notifications={@notifications}
+          show_notifications={@show_notifications}
+          show_all_notifications={@show_all_notifications}
+          sidebar_collapsed={@sidebar_collapsed}
+          mobile_sidebar_open={@mobile_sidebar_open}
+          show_profile={@show_profile}
+        />
+
+        <main class="mb-4 w-full min-w-0 flex-1 overflow-x-hidden">
+          <div class="mt-4 w-full space-y-5 px-4">
+
+            <% current_user = @current_user %>
+
+            <div>
+              <h1 class="text-lg font-semibold text-gray-900 dark:text-gray-100">
+                Profil Administrator
+              </h1>
+              <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                Informasi dasar dan pengaturan akun administrator.
+              </p>
+            </div>
+
+            <div class="rounded-xl border border-gray-200 bg-white p-5
+              shadow-sm dark:border-gray-800 dark:bg-gray-950">
+
+              <div class="flex flex-col gap-4 sm:flex-row sm:items-center">
+
+                <div class="flex size-20 shrink-0 items-center justify-center
+                  rounded-full border-4 border-blue-50 bg-blue-100
+                  dark:border-blue-950 dark:bg-blue-900">
+
+                  <span class="text-2xl font-semibold text-blue-700 dark:text-blue-300">
+                    {HelperTask.initials_name(current_user.name)}
+                  </span>
+                </div>
+
+                <div class="min-w-0 flex-1">
+                  <h2 class="text-xl font-semibold text-gray-900 dark:text-gray-100">
+                    {current_user.name}
+                  </h2>
+
+                  <div class="mt-2">
+                    <span class="inline-flex items-center gap-1.5 rounded-md
+                      bg-purple-50 px-2.5 py-1 text-xs font-medium text-purple-700
+                      dark:bg-purple-950 dark:text-purple-300">
+                      <.icon name="hero-shield-check" class="size-3.5"/>
+                      Administrator
+                    </span>
+                  </div>
+
+                  <div class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2
+                    text-xs text-gray-500 dark:text-gray-400">
+
+                    <div class="flex items-center gap-2">
+                      <.icon name="hero-envelope" class="size-4"/>
+                      <span class="break-all">{current_user.email}</span>
+                    </div>
+
+                    <div class="flex items-center gap-2">
+                      <.icon name="hero-calendar-days" class="size-4"/>
+                      <span>
+                        Bergabung sejak
+                        {if current_user.inserted_at,
+                          do: Calendar.strftime(current_user.inserted_at, "%d %B %Y"),
+                          else: "—"}
+                      </span>
+                    </div>
+
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  phx-click="show_modal_edit_profile"
+                  class="inline-flex shrink-0 items-center justify-center gap-2
+                    rounded-lg border border-blue-600 px-4 py-2 text-xs
+                    font-medium text-blue-600 transition hover:bg-blue-50
+                    dark:hover:bg-blue-950">
+
+                  <.icon name="hero-pencil" class="size-4"/>
+                  Edit Profil
+                </button>
+
+              </div>
+            </div>
+
+            <div class="overflow-hidden rounded-xl border border-gray-200
+              bg-white dark:border-gray-800 dark:bg-gray-950">
+
+              <div class="flex items-center gap-2.5 border-b border-gray-100
+                px-4 py-3 dark:border-gray-800">
+
+                <div class="flex size-8 items-center justify-center rounded-lg
+                  bg-blue-50 text-blue-600 dark:bg-blue-950 dark:text-blue-400">
+                  <.icon name="hero-user" class="size-4"/>
+                </div>
+
+                <div>
+                  <h3 class="text-sm font-semibold text-gray-900 dark:text-gray-100">
+                    Informasi Akun
+                  </h3>
+                  <p class="text-[11px] text-gray-500 dark:text-gray-400">
+                    Detail identitas akun administrator.
+                  </p>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 gap-x-8 gap-y-5 p-4 sm:grid-cols-2">
+
+                <div>
+                  <p class="text-xs text-gray-500 dark:text-gray-400">
+                    Nama Lengkap
+                  </p>
+                  <p class="mt-1 text-sm font-medium text-gray-800 dark:text-gray-200">
+                    {current_user.name}
+                  </p>
+                </div>
+
+                <div>
+                  <p class="text-xs text-gray-500 dark:text-gray-400">
+                    Email
+                  </p>
+                  <p class="mt-1 break-all text-sm font-medium text-gray-800 dark:text-gray-200">
+                    {current_user.email}
+                  </p>
+                </div>
+
+                <div>
+                  <p class="text-xs text-gray-500 dark:text-gray-400">
+                    Role Pengguna
+                  </p>
+                  <p class="mt-1 text-sm font-medium text-gray-800 dark:text-gray-200">
+                    Administrator
+                  </p>
+                </div>
+
+                <div>
+                  <p class="text-xs text-gray-500 dark:text-gray-400">
+                    Status Akun
+                  </p>
+                  <div class="mt-1">
+                    <span class="inline-flex items-center gap-1.5 rounded-full
+                      bg-green-50 px-2 py-1 text-[11px] font-medium text-green-700
+                      dark:bg-green-950 dark:text-green-400">
+                      <span class="size-1.5 rounded-full bg-green-500"></span>
+                      Aktif
+                    </span>
+                  </div>
+                </div>
+
+                <div>
+                  <p class="text-xs text-gray-500 dark:text-gray-400">
+                    Tanggal Bergabung
+                  </p>
+                  <p class="mt-1 text-sm font-medium text-gray-800 dark:text-gray-200">
+                    {if current_user.inserted_at,
+                      do: Calendar.strftime(current_user.inserted_at, "%d %B %Y"),
+                      else: "—"}
+                  </p>
+                </div>
+
+              </div>
+            </div>
+
+          </div>
+        </main>
+      </div>
+    </div>
+
+    <Layouts.flash_group flash={@flash} />
+    <Layouts.modal_edit_profile_admin
+      current_user={@current_user}
+      show_modal_edit_profile={@show_modal_edit_profile}
+      profile_form={@profile_form}
+    />
+    """
+  end
+
+
+end

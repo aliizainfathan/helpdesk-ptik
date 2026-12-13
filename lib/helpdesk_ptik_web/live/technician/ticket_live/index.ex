@@ -133,11 +133,35 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Index do
 
   @impl true
   def handle_event("read-notification", %{"id" => id, "ticket-id" => ticket_id}, socket) do
+    technician_id = socket.assigns.current_user.id
+
+    ticket = Helpdesk.get_ticket_for_technician(ticket_id, technician_id)
     Helpdesk.read_notification(id)
-    {:noreply,
-      socket
-        |> push_navigate(to: ~p"/technician/tickets/#{ticket_id}")
-    }
+
+    cond do
+      is_nil(ticket) ->
+        {:noreply,
+        socket
+        |> put_flash(:error, "Tiket tidak ditemukan atau tidak dapat diakses.")
+        |> push_navigate(to: ~p"/technician/tickets")}
+
+      not is_nil(ticket.user_cancelled_at) ->
+        {:noreply,
+        socket
+        |> put_flash(:warning, "Tiket ini sudah dibatalkan oleh pengguna.")
+        |> push_navigate(to: ~p"/technician/tickets")}
+
+      not is_nil(ticket.user_deleted_at) ->
+        {:noreply,
+        socket
+        |> put_flash(:warning, "Tiket ini sudah dihapus oleh pengguna.")
+        |> push_navigate(to: ~p"/technician/tickets")}
+
+      true ->
+        {:noreply,
+        socket
+        |> push_navigate(to: ~p"/technician/tickets/#{ticket.id}")}
+    end
   end
 
 
@@ -763,20 +787,31 @@ end
                             phx-click="show_modal_edit"
                             phx-value-id={ticket.id}
                             class={[
-                                    "flex w-full items-center gap-2 rounded-md px-3 py-1.5 text-xs hover:bg-gray-50 dark:hover:bg-gray-900 hover:cursor-pointer"
+                              "flex w-full items-center gap-2 rounded-md px-3 py-1.5 text-xs hover:bg-gray-50 dark:hover:bg-gray-900 hover:cursor-pointer"
                             ]}>
                             <.icon name="hero-pencil" class="size-4"/>
                             Edit Ticket
                           </button>
 
+                          <%
+                            can_archive = to_string(ticket.status) == "done"
+                          %>
+
                           <button
                             type="button"
                             phx-click="show_modal_archive"
                             phx-value-id={ticket.id}
-                            class="flex w-full items-center gap-2 rounded-md px-3 py-1.5 text-xs
-                              hover:bg-gray-50 dark:hover:bg-gray-900 hover:cursor-pointer">
-                            <.icon name="hero-archive-box" class="size-4"/>
-                            Archive
+                            disabled={!can_archive}
+                            class={[
+                              "flex w-full items-center gap-2 rounded-md px-3 py-1.5 text-xs",
+                              if(can_archive,
+                                do: "cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-900",
+                                else: "cursor-not-allowed opacity-40"
+                              )
+                            ]}
+                          >
+                            <.icon name="hero-archive-box" class="size-4" />
+                            Arsip
                           </button>
                         </div>
                       <% end %>
@@ -947,15 +982,26 @@ end
                                 Edit Ticket
                               </button>
 
-                              <button
-                                type="button"
-                                phx-click="show_modal_archive"
-                                phx-value-id={ticket.id}
-                                class="flex w-full items-center gap-2 rounded-md px-3 py-1.5 text-xs
-                                  hover:bg-gray-50 dark:hover:bg-gray-900 hover:cursor-pointer">
-                                <.icon name="hero-archive-box" class="size-4"/>
-                                Archive
-                              </button>
+                               <%
+                                  can_archive = to_string(ticket.status) == "done"
+                                %>
+
+                                <button
+                                  type="button"
+                                  phx-click="show_modal_archive"
+                                  phx-value-id={ticket.id}
+                                  disabled={!can_archive}
+                                  class={[
+                                    "flex w-full items-center gap-2 rounded-md px-3 py-1.5 text-xs",
+                                    if(can_archive,
+                                      do: "cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-900",
+                                      else: "cursor-not-allowed opacity-40"
+                                    )
+                                  ]}
+                                >
+                                  <.icon name="hero-archive-box" class="size-4" />
+                                  Arsip
+                                </button>
                             </div>
                           <% end %>
                       </div>
@@ -1127,14 +1173,25 @@ end
                                 Edit Ticket
                               </button>
 
+                              <%
+                                can_archive = to_string(ticket.status) == "done"
+                              %>
+
                               <button
                                 type="button"
                                 phx-click="show_modal_archive"
                                 phx-value-id={ticket.id}
-                                class="flex w-full items-center gap-2 rounded-md px-3 py-1.5 text-xs
-                                  hover:bg-gray-50 dark:hover:bg-gray-900 hover:cursor-pointer">
-                                <.icon name="hero-archive-box" class="size-4"/>
-                                Archive
+                                disabled={!can_archive}
+                                class={[
+                                  "flex w-full items-center gap-2 rounded-md px-3 py-1.5 text-xs",
+                                  if(can_archive,
+                                    do: "cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-900",
+                                    else: "cursor-not-allowed opacity-40"
+                                  )
+                                ]}
+                              >
+                                <.icon name="hero-archive-box" class="size-4" />
+                                Arsip
                               </button>
                             </div>
                           <% end %>

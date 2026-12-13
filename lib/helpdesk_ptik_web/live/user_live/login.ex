@@ -248,7 +248,7 @@ defmodule HelpdeskPtikWeb.UserLive.Login do
                           focus:ring-blue-500" />
                           Ingat saya
                       </label>
-                      <.link navigate={~p"/lupapassword"} class="text-xs text-blue-600 dark:text-blue-400">
+                      <.link navigate={~p"/users/reset-password"} class="text-xs text-blue-600 dark:text-blue-400">
                       Lupa password?
                       </.link>
                     </div>

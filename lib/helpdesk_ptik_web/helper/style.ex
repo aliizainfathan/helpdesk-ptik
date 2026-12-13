@@ -8,6 +8,7 @@ alias HelpdeskPtikWeb.Helper.HelperTask
       "Update Tiket" -> "bg-amber-400 text-amber-700 border-amber-200"
       "Pengajuan Pendampingan" -> "bg-violet-100 text-violet-600 border-violet-200"
       "Ulasan" -> "bg-yellow-100 text-yellow-600 border-yellow-200"
+      "Permintaan Register Akun" -> "bg-orange-100 text-orange-600 border-orange-200"
       _ -> "bg-gray-100 text-gray-600 border-gray-200"
     end
   end
@@ -19,6 +20,7 @@ alias HelpdeskPtikWeb.Helper.HelperTask
       "Update Tiket" -> "hero-arrow-path-solid"
       "Pengajuan Pendampingan" -> "hero-user-group-solid"
       "Ulasan" -> "hero-star-solid"
+      "Permintaan Register Akun" -> "hero-user-solid"
       _ -> "hero-bell-solid"
     end
   end

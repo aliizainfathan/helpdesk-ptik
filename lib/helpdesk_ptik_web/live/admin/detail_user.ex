@@ -3,7 +3,7 @@ defmodule HelpdeskPtikWeb.Live.Admin.DetailUser do
 
   alias HelpdeskPtik.Helpdesk
   alias HelpdeskPtikWeb.Layouts
-  alias HelpdeskPtikWeb.Helper.Style
+
   alias HelpdeskPtik.Accounts
   alias HelpdeskPtikWeb.Helper.HelperTask
 
@@ -30,6 +30,12 @@ defmodule HelpdeskPtikWeb.Live.Admin.DetailUser do
           true ->
             case current_user.role do
               "admin" ->
+                if connected?(socket) do
+                  Phoenix.PubSub.subscribe(
+                    HelpdeskPtik.PubSub,
+                    "notifications:admin:#{current_user.id}"
+                  )
+                end
                   all_notifications = Helpdesk.get_all_notification_by_user(current_user.id)
                  {:ok,
                     socket
@@ -70,7 +76,7 @@ defmodule HelpdeskPtikWeb.Live.Admin.DetailUser do
     Helpdesk.read_notification(id)
 
     {:noreply,
-     push_navigate(socket, to: ~p"/admin/tickets/#{ticket_id}")}
+      push_navigate(socket, to: ~p"/admin/registration/detail/#{ticket_id}")}
   end
 
   @impl true
@@ -150,6 +156,15 @@ defmodule HelpdeskPtikWeb.Live.Admin.DetailUser do
     {:noreply, update(socket, :show_profile, &(!&1))}
   end
 
+  @impl true
+  def handle_info({:notifications, notifications}, socket) do
+    {:noreply,
+      socket
+      |> update(:notifications, fn notifications_info ->
+        [notifications | notifications_info]
+      end)
+  }
+  end
 
   @impl true
   def render(assigns) do
@@ -202,7 +217,6 @@ defmodule HelpdeskPtikWeb.Live.Admin.DetailUser do
             </div>
           </div>
 
-          <!-- main content -->
           <div class="w-full rounded-md bg-white px-4 py-5 shadow-xs dark:bg-gray-800 sm:px-5">
 
             <div class="flex flex-col gap-4 border-b border-gray-100 pb-5 dark:border-gray-700 sm:flex-row sm:items-start sm:justify-between">
@@ -225,7 +239,6 @@ defmodule HelpdeskPtikWeb.Live.Admin.DetailUser do
 
               <div class="flex flex-wrap items-center gap-2 sm:justify-end">
 
-                <!-- Role Badge -->
                 <span class={[
                   "inline-flex items-center rounded-full px-3 py-1 text-xs font-medium",
                   case @selected_user.role do
@@ -271,10 +284,7 @@ defmodule HelpdeskPtikWeb.Live.Admin.DetailUser do
               </div>
             </div>
 
-            <!-- Content -->
             <div class="mt-5 grid grid-cols-1 gap-4 lg:grid-cols-2">
-
-              <!-- Informasi Akun -->
               <div class="min-w-0 rounded-md border border-gray-200 bg-gray-50 px-4 py-4 dark:border-gray-700 dark:bg-gray-900">
 
                 <div class="flex items-center gap-2">
@@ -347,8 +357,6 @@ defmodule HelpdeskPtikWeb.Live.Admin.DetailUser do
                   </table>
                 </div>
               </div>
-
-              <!-- Informasi Profil -->
               <div class="min-w-0 rounded-md border border-gray-200 bg-gray-50 px-4 py-4 dark:border-gray-700 dark:bg-gray-900">
 
                 <div class="flex items-center gap-2">
@@ -360,7 +368,6 @@ defmodule HelpdeskPtikWeb.Live.Admin.DetailUser do
 
                 <div class="mt-4">
 
-                  <!-- Student Profile -->
                   <%= if @selected_user.student_profile do %>
                     <div class="mb-4 flex items-center gap-2">
                       <span class="rounded-md bg-green-100 p-2 text-green-600 dark:bg-green-950 dark:text-green-400">
@@ -506,7 +513,6 @@ defmodule HelpdeskPtikWeb.Live.Admin.DetailUser do
                       </tbody>
                     </table>
 
-                  <!-- No Profile -->
                   <% else %>
                     <div class="flex min-h-48 flex-col items-center justify-center gap-3 text-center">
                       <div class="flex size-12 items-center justify-center rounded-full bg-gray-100 dark:bg-gray-800">
@@ -523,14 +529,14 @@ defmodule HelpdeskPtikWeb.Live.Admin.DetailUser do
                       </div>
                     </div>
                   <% end %>
-                  <% end %>
+                <% end %>
 
                 </div>
               </div>
 
             </div>
 
-            <!-- Informasi Tambahan -->
+
             <div class="mt-4 rounded-md border border-gray-200 bg-gray-50 px-4 py-4 dark:border-gray-700 dark:bg-gray-900">
 
               <div class="flex items-center gap-2">
