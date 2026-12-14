@@ -43,7 +43,7 @@ defmodule HelpdeskPtikWeb.Live.Admin.Dashboard do
           end
           end
             all_notifications_user = Helpdesk.get_all_notification_by_user(current_user.id)
-
+            notification_user = Helpdesk.get_notifications_by_user(current_user.id)
               {:ok,
                 socket
                   |> assign(:current_user, current_user)
@@ -53,7 +53,8 @@ defmodule HelpdeskPtikWeb.Live.Admin.Dashboard do
                   |> assign(:count_rejected_status, Helpdesk.get_count_status_registration("rejected"))
                   |> assign(:count_user, length(Helpdesk.get_all_users()))
                   |> assign(:req_registration, Helpdesk.get_some_registration_request(5))
-                  |> assign(:notifications, all_notifications_user)
+                  |> assign(:notifications, notification_user)
+                  |> assign(:all_notifications_user, all_notifications_user)
                   |> assign(:show_notifications, false)
                   |> assign(:show_all_notifications, false)
                   |> assign(:show_modal_delete, false)
@@ -100,11 +101,23 @@ defmodule HelpdeskPtikWeb.Live.Admin.Dashboard do
   end
 
   @impl true
-  def handle_event("read-notification", %{"id" => id, "ticket-id" => ticket_id}, socket) do
-    Helpdesk.read_notification(id)
+  def handle_event("read-notification", %{"id" => id}, socket) do
+    notification_id = String.to_integer(id)
 
-    {:noreply,
-      push_navigate(socket, to: ~p"/admin/registration/detail/#{ticket_id}")}
+    case Helpdesk.read_notification(notification_id) do
+      {:ok, _notification} ->
+        notifications =
+          Helpdesk.get_all_notification_by_user(socket.assigns.current_user.id)
+
+        {:noreply,
+        socket
+        |> assign(:notifications, notifications)
+        |> push_navigate(to: ~p"/admin/registration")}
+
+      {:error, _changeset} ->
+        {:noreply,
+        put_flash(socket, :error, "Gagal membaca notifikasi.")}
+    end
   end
 
   @impl true
@@ -220,6 +233,7 @@ defmodule HelpdeskPtikWeb.Live.Admin.Dashboard do
          description="Kelola layanan Helpdesk dan akun pengguna UPT TIK"
          current_user={@current_user} notifications={@notifications}
           show_notifications={@show_notifications} show_all_notifications={@show_all_notifications}
+          all_notifications_user={@all_notifications_user}
           show_profile={@show_profile}
           sidebar_collapsed={@sidebar_collapsed}
           mobile_sidebar_open={@mobile_sidebar_open}/>

@@ -27,6 +27,7 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Dashboard do
             }
           true ->
             all_notifications_user = Helpdesk.get_all_notification_by_user(current_user.id)
+            notification_user = Helpdesk.get_notifications_by_user(current_user.id)
             count_ticket_comparison =  Helpdesk.get_ticket_monthly_comparison(current_user.id, "")
             count_ticket_comparison_on_progress = Helpdesk.get_ticket_monthly_comparison(current_user.id, "on_progress")
             count_ticket_comparison_done = Helpdesk.get_ticket_monthly_comparison(current_user.id, "done")
@@ -38,7 +39,8 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Dashboard do
                   |> assign(:current_user, current_user)
                   |> assign(:sidebar_collapsed, false)
                   |> assign(:mobile_sidebar_open, false)
-                  |> assign(:notifications, all_notifications_user)
+                  |> assign(:all_notifications_user, all_notifications_user)
+                  |> assign(:notifications, notification_user)
                   |> assign(:show_notifications, false)
                   |> assign(:show_all_notifications, false)
                   |> assign(:ticket_new, Helpdesk.get_ticket_new(current_user.id))
@@ -192,7 +194,7 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Dashboard do
        end)
        |> assign(:show_modal_delete, false)
        |> assign(:delete_notification_id, nil)
-       |> put_flash(:info, "Delete notification successfully.")}
+       |> put_flash(:info, "Berhasil menghapus notifikasi.")}
 
     {:error, _changeset} ->
       {:noreply,
@@ -372,7 +374,7 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Dashboard do
           <Layouts.navbar
             title="Dashboard"
             description="Pantau laporan dan layanan bantuan anda di sini."
-            current_user={@current_user}
+            current_user={@current_user} all_notifications_user={@all_notifications_user}
             notifications={@notifications}
             show_notifications={@show_notifications}
             show_all_notifications={@show_all_notifications}

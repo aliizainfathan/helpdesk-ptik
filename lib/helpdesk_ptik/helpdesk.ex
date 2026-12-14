@@ -55,6 +55,7 @@ defmodule HelpdeskPtik.Helpdesk do
     Repo.one(
       from sp in StudentProfile,
       where: sp.user_id == ^user_id,
+      preload: [:user],
       select: sp
     )
   end
@@ -70,6 +71,13 @@ defmodule HelpdeskPtik.Helpdesk do
           email: u.email
         }
     )
+  end
+
+  def get_technician_profile(technician_id) do
+    from(u in User,
+    preload: [:staff_profile],
+      where: u.id == ^technician_id)
+      |> Repo.one()
   end
 
   def list_users_with_profiles do
@@ -468,7 +476,10 @@ defmodule HelpdeskPtik.Helpdesk do
         pin_condition: t.pin_condition,
         resolution_summary: t.resolution_summary,
         name_technician: tech.name,
-        user_pin_condition: t.user_pin_condition
+        user_pin_condition: t.user_pin_condition,
+        user_cancelled_at: t.user_cancelled_at,
+        user_deleted_at: t.user_deleted_at,
+        technician_deleted_at: t.technician_deleted_at
       }
       )
       |> Repo.all()
@@ -496,7 +507,10 @@ defmodule HelpdeskPtik.Helpdesk do
       inserted_at: t.inserted_at,
       read_at: t.read_at,
       pin_condition: t.pin_condition,
-      resolution_summary: t.resolution_summary
+      resolution_summary: t.resolution_summary,
+      user_cancelled_at: t.user_cancelled_at,
+      user_deleted_at: t.user_deleted_at,
+      technician_deleted_at: t.technician_deleted_at
     })
     |> Repo.all()
   end
@@ -519,7 +533,10 @@ defmodule HelpdeskPtik.Helpdesk do
         archive_at: t.archive_at,
         priority: t.priority,
         pin_condition: t.pin_condition,
-        resolution_summary: t.resolution_summary
+        resolution_summary: t.resolution_summary,
+        user_cancelled_at: t.user_cancelled_at,
+        user_deleted_at: t.user_deleted_at,
+        technician_deleted_at: t.technician_deleted_at
       })
      |> Repo.all()
   end
@@ -591,6 +608,17 @@ defmodule HelpdeskPtik.Helpdesk do
       |> Repo.one()
   end
 
+  def get_technician_ticket(ticket_id) do
+    from(t in Ticket, join: u in User,
+    on: u.id == t.technician_id,
+    where: t.id == ^ticket_id,
+    select: %{
+      id: u.id,
+      name: u.name,
+      role: u.role})
+      |> Repo.one()
+  end
+
   def get_ticket_for_user_record(ticket_id, user_id) do
     from(t in Ticket,
       where: t.id == ^ticket_id and t.user_id == ^user_id
@@ -636,7 +664,10 @@ def get_ticket_for_technician(ticket_id, technician_id) do
       name_user: us.name,
       email_user: us.email,
       pin_condition: t.pin_condition,
-      resolution_summary: t.resolution_summary
+      resolution_summary: t.resolution_summary,
+      user_cancelled_at: t.user_cancelled_at,
+      user_deleted_at: t.user_deleted_at,
+      technician_deleted_at: t.technician_deleted_at
     }
   )
   |> Repo.one()
@@ -673,7 +704,10 @@ def get_ticket_for_technician(ticket_id, technician_id) do
       name_technician: tech.name,
       email_user: u.email,
       resolution_summary: t.resolution_summary,
-      user_pin_condition: t.user_pin_condition
+      user_pin_condition: t.user_pin_condition,
+      user_cancelled_at: t.user_cancelled_at,
+      user_deleted_at: t.user_deleted_at,
+      technician_deleted_at: t.technician_deleted_at
     }
   )
   |> Repo.one()
@@ -710,7 +744,10 @@ def get_ticket_for_technician(ticket_id, technician_id) do
       first_response_at: t.first_response_at,
       resolved_at: t.resolved_at,
       resolution_summary: t.resolution_summary,
-      user_pin_condition: t.user_pin_condition
+      user_pin_condition: t.user_pin_condition,
+      user_cancelled_at: t.user_cancelled_at,
+      user_deleted_at: t.user_deleted_at,
+      technician_deleted_at: t.technician_deleted_at
     }
   )
   |> Repo.one()
@@ -964,7 +1001,7 @@ def get_ticket_for_technician(ticket_id, technician_id) do
         String.downcase(ticket.description), search
       ) or
       String.contains?(
-        String.downcase(get_user_ticket(ticket.id).name), search
+        String.downcase(get_technician_ticket(ticket.id).name), search
       )
     end)
   end

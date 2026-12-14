@@ -34,6 +34,8 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Dashboard do
                 end
 
                 all_notifications_user = Helpdesk.get_all_notification_by_user(current_user.id)
+                notification_user = Helpdesk.get_notifications_by_user(current_user.id)
+
                 sum_rate = Helpdesk.sum_rating(current_user.id)
                 technician_ratings = Helpdesk.get_rating_technician(current_user.id)
                 rating_chart_labels =
@@ -61,7 +63,8 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Dashboard do
                     |> assign(:ticket, Helpdesk.list_ticket_technician(current_user.id))
                     |> assign(:sidebar_collapsed, false)
                     |> assign(:mobile_sidebar_open, false)
-                    |> assign(:notifications, all_notifications_user)
+                    |> assign(:notifications, notification_user)
+                    |> assign(:all_notifications_user, all_notifications_user)
                     |> assign(:show_notifications, false)
                     |> assign(:show_all_notifications, false)
                     |> assign(:show_profile, false)
@@ -212,7 +215,7 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Dashboard do
        end)
        |> assign(:show_modal_delete, false)
        |> assign(:delete_notification_id, nil)
-       |> put_flash(:info, "Delete notification successfully.")}
+       |> put_flash(:info, "Berhasil menghapus notifikasi.")}
 
     {:error, _changeset} ->
       {:noreply,
@@ -270,7 +273,7 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Dashboard do
     case Helpdesk.get_comment_technician(socket.assigns.current_user.id) do
       nil ->
         {:error, socket}
-        
+
       comment ->
         {paginated_comment, count_comment, count_pages} =
           HelperTask.pagination(comment, socket.assigns.page, socket.assigns.per_page)
@@ -396,7 +399,7 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Dashboard do
             title="Dashboard"
             description="Pantau laporan dan layanan bantuan anda di sini."
             current_user={@current_user}
-            notifications={@notifications}
+            notifications={@notifications} all_notifications_user={@all_notifications_user}
             show_notifications={@show_notifications}
             show_all_notifications={@show_all_notifications}
             sidebar_collapsed={@sidebar_collapsed}

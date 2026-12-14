@@ -343,7 +343,7 @@ defmodule HelpdeskPtikWeb.Layouts do
           >
               <.icon
                 name="hero-archive-box-solid"
-                class="size-5 text-gray-400 group-hover:text-blue-600 dark:group-hover:text-blue-400 shrink-0"
+                class="size-5 shrink-0"
               />
               <span :if={!@sidebar_collapsed}>Arsip Tiket</span>
           </.link>
@@ -363,7 +363,7 @@ defmodule HelpdeskPtikWeb.Layouts do
               icon="bxs:user-account"
               width="25"
               height="25"
-              class="text-gray-400 group-hover:text-blue-600 dark:group-hover:text-blue-400 shrink-0"
+              class="shrink-0"
             ></iconify-icon>
               <span :if={!@sidebar_collapsed}>Profil Pengguna</span>
           </.link>
@@ -741,7 +741,7 @@ defmodule HelpdeskPtikWeb.Layouts do
         >
           <.icon name="hero-bell" class="size-5" />
 
-          <%= if Enum.any?(@notifications, fn n -> is_nil(n.read_at) end) do %>
+          <%= if Enum.any?(@all_notifications_user, fn n -> is_nil(n.read_at) end) do %>
             <span class="absolute right-2 top-2 size-1.5 rounded-full bg-red-500">
             </span>
           <% end %>
@@ -874,6 +874,7 @@ defmodule HelpdeskPtikWeb.Layouts do
 
     <.notifications
       notifications={@notifications}
+      all_notifications_user={@all_notifications_user}
       show_notifications={@show_notifications}
       show_all_notifications={@show_all_notifications}
     />
@@ -912,7 +913,7 @@ defmodule HelpdeskPtikWeb.Layouts do
 
                 <p class="text-[11px] text-gray-500 dark:text-gray-400">
                   Kamu punya
-                  {Enum.count(@notifications, fn n -> is_nil(n.read_at) end)}
+                  {Enum.count(@all_notifications_user, fn n -> is_nil(n.read_at) end)}
                   notifikasi belum dibaca!
                 </p>
               </div>
@@ -1140,7 +1141,7 @@ defmodule HelpdeskPtikWeb.Layouts do
     ~H"""
       <%= if (@show_modal_edit) do %>
         <div class="fixed inset-0 z-50 bg-gray-950/40 backdrop-blur-[2px] flex items-center justify-center">
-          <div class="w-full flex flex-col gap-2 relative p-3 max-w-sm rounded-lg bg-white shadow-2xl dark:bg-gray-900 dark:text-white animate-[modal-in_0.2s_ease-out] transition">
+          <div class="w-full flex flex-col gap-2 relative px-5 py-4 max-w-lg rounded-lg bg-white shadow-2xl dark:bg-gray-900 dark:text-white animate-[modal-in_0.2s_ease-out] transition">
             <div class="-m-3 mb-3 px-3 py-3 flex w-auto items-center text-white justify-between rounded-t-lg">
               <div class="flex gap-2 items-start">
                 <div class="bg-blue-100 text-blue-600 rounded-lg p-2 w-fit h-fit">
@@ -3017,7 +3018,7 @@ defmodule HelpdeskPtikWeb.Layouts do
               </button>
             </div>
 
-            <form phx-submit="reason-reject">
+            <form phx-submit="confirm-reject-registration">
 
               <div class="space-y-4 p-5">
 
@@ -3386,7 +3387,16 @@ def show_photo_attachment(assigns) do
                   "inline-flex items-center justify-center whitespace-nowrap rounded-full px-2.5 py-1.5 text-[10px] sm:text-xs",
                   Style.color_status_monitoring(@current_ticket_session.status)
                 ]}>
-                  <%= String.capitalize(@current_ticket_session.status) %>
+                   <%= case @current_ticket_session.status do %>
+                      <% "requested" -> %>
+                        Menunggu Konfirmasi
+                      <% "scheduled" -> %>
+                        Terjadwal
+                      <% "resolved" -> %>
+                          Selesai
+                      <% _ -> %>
+                        Belum Terjadwal
+                    <% end %>
                 </span>
               </div>
             </div>

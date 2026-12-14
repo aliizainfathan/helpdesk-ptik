@@ -10,6 +10,7 @@ defmodule HelpdeskPtikWeb.Live.Admin.DetailRegistration do
   alias HelpdeskPtik.Mailer
   alias HelpdeskPtik.Helpdesk.Email
   alias HelpdeskPtik.Repo
+  alias HelpdeskPtik.Accounts.User
 
   @impl true
   def mount(%{"id" => id}, session, socket) do
@@ -24,6 +25,7 @@ defmodule HelpdeskPtikWeb.Live.Admin.DetailRegistration do
 
       registration_requset_by_id = Helpdesk.get_registration_request_by_id(id)
       all_notifications_user = Helpdesk.get_all_notification_by_user(current_user.id)
+      notification_user = Helpdesk.get_notifications_by_user(current_user.id)
       {:ok, student} = Siakad.find_student_by_nim(registration_requset_by_id.nim)
 
        if connected?(socket) do
@@ -38,7 +40,8 @@ defmodule HelpdeskPtikWeb.Live.Admin.DetailRegistration do
       |> assign(:current_user, current_user)
       |> assign(:req_registration, registration_requset_by_id)
       |> assign(:data_mahasiswa, student)
-      |> assign(:notifications, all_notifications_user)
+      |> assign(:notifications, notification_user)
+      |> assign(:all_notifications_user, all_notifications_user)
       |> assign(:show_notifications, false)
       |> assign(:show_all_notifications, false)
       |> assign(:show_modal_reject_registration, false)
@@ -52,15 +55,6 @@ defmodule HelpdeskPtikWeb.Live.Admin.DetailRegistration do
       |> assign(:show_modal_delete, false)
     }
 
-  end
-
-  @impl true
-  def handle_event("reject-registration", %{"id" => id}, socket) do
-    {:noreply,
-      socket
-        |> assign(:show_modal_reject_registration, true)
-        |> assign(:id_registration, id)
-    }
   end
 
   @impl true
@@ -92,7 +86,7 @@ defmodule HelpdeskPtikWeb.Live.Admin.DetailRegistration do
   def handle_event("approve_registration", %{"id" => id}, socket) do
     id_request = String.to_integer(id)
     req = Helpdesk.get_registration_request_by_id(id_request)
-
+    IO.inspect(req, label: "data form" )
     if is_nil(req) do
       {:noreply,
       socket
@@ -109,17 +103,15 @@ defmodule HelpdeskPtikWeb.Live.Admin.DetailRegistration do
                 email: updated_req.email,
                 name: updated_req.name,
                 role: "user",
-                password: updated_req.password
+                hashed_password: updated_req.password
               }
 
-              case Accounts.register_user(attrs_user) do
+              case User.register_user_with_hashed_password(attrs_user) do
                 {:ok, user} ->
                   attrs_detail_user = %{
                     nim: updated_req.nim,
                     faculty: updated_req.faculty,
                     study_program: updated_req.study_program,
-                    academic_year: updated_req.academic_year,
-                    phone: updated_req.phone,
                     user_id: user.id
                   }
 
@@ -161,6 +153,7 @@ defmodule HelpdeskPtikWeb.Live.Admin.DetailRegistration do
           end
 
         {:error, reason} ->
+          IO.inspect(reason, label: "error setujui")
           {:noreply,
           socket
           |> put_flash(:error, "Gagal menyetujui registrasi: #{inspect(reason)}")}
@@ -168,11 +161,17 @@ defmodule HelpdeskPtikWeb.Live.Admin.DetailRegistration do
     end
   end
 
+  @impl true
+  def handle_event("reject-registration", %{"id" => id}, socket) do
+    {:noreply,
+    socket
+    |> assign(:show_modal_reject_registration, true)
+    |> assign(:id_registration, id)}
+  end
 
   @impl true
-  def handle_event("reason-reject", params, socket) do
+  def handle_event("confirm-reject-registration", params, socket) do
     id_request = socket.assigns.req_registration.id
-    IO.inspect(params, label: "INI DATA YANG DIKIRIMKAN DARI FORM")
 
     req = Helpdesk.get_registration_request_by_id(id_request)
     case Helpdesk.update_registration_request(req, %{reject_reason: params["reason"],
@@ -180,7 +179,7 @@ defmodule HelpdeskPtikWeb.Live.Admin.DetailRegistration do
       {:ok, req} ->
         update_registration = Helpdesk.get_registration_request_by_id(req.id)
         case Mailer.deliver(Email.registration_declined(update_registration.email, update_registration.rejected_reason)) do
-          {:ok, _email} -> {:norply, socket}
+          {:ok, _email} -> {:noreply, socket}
           {:error, reason} -> {:error, reason}
         end
         {:noreply,
@@ -243,11 +242,23 @@ defmodule HelpdeskPtikWeb.Live.Admin.DetailRegistration do
   end
 
   @impl true
-  def handle_event("read-notification", %{"id" => id, "ticket-id" => ticket_id}, socket) do
-    Helpdesk.read_notification(id)
+  def handle_event("read-notification", %{"id" => id}, socket) do
+    notification_id = String.to_integer(id)
 
-    {:noreply,
-      push_navigate(socket, to: ~p"/admin/registration/detail/#{ticket_id}")}
+    case Helpdesk.read_notification(notification_id) do
+      {:ok, _notification} ->
+        notifications =
+          Helpdesk.get_all_notification_by_user(socket.assigns.current_user.id)
+
+        {:noreply,
+        socket
+        |> assign(:notifications, notifications)
+        |> push_navigate(to: ~p"/admin/registration")}
+
+      {:error, _changeset} ->
+        {:noreply,
+        put_flash(socket, :error, "Gagal membaca notifikasi.")}
+    end
   end
 
   @impl true
@@ -342,7 +353,7 @@ defmodule HelpdeskPtikWeb.Live.Admin.DetailRegistration do
 
         <Layouts.navbar title="Registrasi Pengguna"
         description="Kelola permintaan registrasi pengguna" current_user={@current_user} notifications={@notifications}
-        show_notifications={@show_notifications} show_all_notifications={@show_all_notifications}
+        show_notifications={@show_notifications} show_all_notifications={@show_all_notifications} all_notifications_user={@all_notifications_user}
           show_profile={@show_profile} sidebar_collapsed={@sidebar_collapsed}
           mobile_sidebar_open={@mobile_sidebar_open}/>
 

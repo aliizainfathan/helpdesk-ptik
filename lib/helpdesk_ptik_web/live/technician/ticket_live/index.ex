@@ -47,12 +47,13 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Index do
 
           tickets = Helpdesk.list_ticket_technician(current_user.id)
           all_notifications_user = Helpdesk.get_all_notification_by_user(current_user.id)
-
+          notification_user = Helpdesk.get_notifications_by_user(current_user.id)
           {:ok,
           socket
           |> assign(:current_user, current_user)
           |> assign(:tickets, tickets)
-          |> assign(:notifications, all_notifications_user)
+          |> assign(:notifications, notification_user)
+          |> assign(:all_notifications_user, all_notifications_user)
           |> assign(:show_notifications, false)
           |> assign(:show_all_notifications, false)
           |> assign(:show_modal_delete, false)
@@ -71,6 +72,7 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Index do
           |> assign(:mobile_sidebar_open, false)
           |> assign(:pin_data, nil)
           |> assign(:show_profile, false)
+          |> assign(:list_category, Helpdesk.list_categories())
           |> allow_upload(:photo,
           accept: ~w(.jpg .jpeg .png .webp),
           max_entries: 1,
@@ -212,7 +214,7 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Index do
        end)
        |> assign(:show_modal_delete, false)
        |> assign(:delete_notification_id, nil)
-       |> put_flash(:info, "Delete notification successfully.")}
+       |> put_flash(:info, "Berhasil menghapus notifikasi.")}
 
     {:error, _changeset} ->
       {:noreply,
@@ -431,7 +433,7 @@ end
 
         <Layouts.navbar title="Daftar Tickets"
         description="Lihat dan kelola tiket helpdesk yang sudah dibuat."
-        current_user={@current_user} notifications={@notifications}
+        current_user={@current_user} notifications={@notifications} all_notifications_user={@all_notifications_user}
         show_notifications={@show_notifications} show_all_notifications={@show_all_notifications} sidebar_collapsed={@sidebar_collapsed} mobile_sidebar_open={@mobile_sidebar_open}
           show_profile={@show_profile} />
 
@@ -496,11 +498,14 @@ end
                               dark:border-gray-700 dark:bg-gray-950 dark:text-gray-400"
                       >
                         <option value="" selected={@category == ""}>Kategori</option>
-                        <option value="account" selected={@category == "account"}>Akun & Akses</option>
-                        <option value="hardware" selected={@category == "hardware"}>Hardware</option>
-                        <option value="software" selected={@category == "software"}>Software</option>
-                        <option value="network" selected={@category == "network"}>Network</option>
-                        <option value="siakad" selected={@category == "siakad"}>SIAKAD</option>
+                        <%= for {category, index} <- Enum.with_index(@list_category) do %>
+                          <option
+                            value={String.downcase(category.name)}
+                            selected={@category == String.downcase(category.name)}
+                          >
+                            {String.capitalize(category.name)}
+                          </option>
+                        <% end %>
                       </select>
 
                       <.icon

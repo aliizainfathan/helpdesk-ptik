@@ -126,10 +126,13 @@ defmodule HelpdeskPtik.Verification do
 
         case Helpdesk.update_email_verification_codes(verification, attrs) do
           {:ok, verification} ->
-            send_email_otp(verification.email, otp)
-            {:ok, verification}
-          {:error, changeset} ->
-            {:error, changeset}
+            case send_email_otp(verification.email, otp) do
+              {:ok, _result} ->
+                {:ok, verification}
+
+              {:error, reason} ->
+                {:error, {:email_delivery_failed, reason}}
+            end
         end
     end
   end

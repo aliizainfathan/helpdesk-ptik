@@ -52,6 +52,7 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.CreateNewTicket do
                 |> assign(:mobile_sidebar_open, false)
                 |> assign(:show_profile, false)
                 |> assign(:detail_profile_user, Helpdesk.get_student_profile(current_user.id))
+                |> assign(:list_category, Helpdesk.list_categories())
                 |> allow_upload(:attachments,
                   accept: ~w(.jpg .jpeg .png .pdf .doc .docx),
                   max_entries: 5,
@@ -133,7 +134,6 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.CreateNewTicket do
 
             case Helpdesk.create_ticket(ticket_params) do
               {:ok, ticket} ->
-
                   consume_uploaded_entries(
                     socket,
                     :attachments,
@@ -245,7 +245,7 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.CreateNewTicket do
       }
     end
 
-    @impl true
+  @impl true
   def handle_event("read-notification", %{"id" => id, "ticket-id" => ticket_id}, socket) do
     technician_id = socket.assigns.current_user.id
 
@@ -326,7 +326,7 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.CreateNewTicket do
        end)
        |> assign(:show_modal_delete, false)
        |> assign(:delete_notification_id, nil)
-       |> put_flash(:info, "Delete notification successfully.")}
+       |> put_flash(:info, "Berhasil menghapus notifikasi.")}
 
     {:error, _changeset} ->
       {:noreply,
@@ -375,8 +375,8 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.CreateNewTicket do
           ]}>
             <Layouts.navbar title="Buat Tiket Baru"
             description="Buat ticket bantuan baru untuk melaporkan masalah."
-            current_user={@current_user} notifications={@notifications}
-            show_notifications={@show_notifications} show_all_notifications={@show_all_notifications} all_notifications_user={@all_notifications_user}
+            current_user={@current_user} notifications={@notifications} all_notifications_user={@all_notifications_user}
+            show_notifications={@show_notifications} show_all_notifications={@show_all_notifications}
             sidebar_collapsed={@sidebar_collapsed} mobile_sidebar_open={@mobile_sidebar_open}
             show_profile={@show_profile} />
 
@@ -508,48 +508,21 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.CreateNewTicket do
                                       text-gray-900 outline-none transition
                                       focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20
                                       dark:border-gray-700 dark:bg-gray-800 dark:text-white">
-                              <option
+                                <option
                                   value="none"
                                   selected={Map.get(@form_params, "category_id", "none") == "none"}
                                 >
                                   Pilih Kategori
                                 </option>
 
-                                <option
-                                  value="1"
-                                  selected={Map.get(@form_params, "category_id") == "1"}
-                                >
-                                  Hardware
-                                </option>
-
-                                <option
-                                  value="2"
-                                  selected={Map.get(@form_params, "category_id") == "2"}
-                                >
-                                  Software
-                                </option>
-
-                                <option
-                                  value="3"
-                                  selected={Map.get(@form_params, "category_id") == "3"}
-                                >
-                                  Network
-                                </option>
-
-                                <option
-                                  value="4"
-                                  selected={Map.get(@form_params, "category_id") == "4"}
-                                >
-                                  Siakad
-                                </option>
-
-
-                                <option
-                                  value="5"
-                                  selected={Map.get(@form_params, "category_id") == "5"}
-                                >
-                                  Akun & Akses
-                                </option>
+                                <%= for {category, index} <- Enum.with_index(@list_category) do %>
+                                  <option
+                                    value={category.id}
+                                    selected={Map.get(@form_params, "category_id") == to_string(category.id)}
+                                  >
+                                    {category.name}
+                                  </option>
+                                <% end %>
                               </select>
                             </div>
 

@@ -59,6 +59,8 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Detail do
                 Phoenix.PubSub.subscribe(HelpdeskPtik.PubSub, "notifications:user:#{current_user.id}")
             end
 
+            IO.inspect(Helpdesk.get_technician_profile(ticket_query.technician_id), label: "data teknisi")
+
             {:ok, socket
               |> assign(current_user: current_user)
               |> assign(ticket: ticket_query)
@@ -105,6 +107,7 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Detail do
               |> assign(:selected_rating, 0)
               |> assign(:show_profile, false)
               |> assign(:ticket_feedback, Helpdesk.get_feedback(id))
+              |> assign(:technician_profile, Helpdesk.get_technician_profile(ticket_query.technician_id))
               |> allow_upload(:attachments,
                 accept: ~w(.jpg .jpeg .png .pdf .doc .docx .xls .xlsx),
                 max_entries: 1,
@@ -457,7 +460,7 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Detail do
        end)
        |> assign(:show_modal_delete, false)
        |> assign(:delete_notification_id, nil)
-       |> put_flash(:info, "Delete notification successfully.")}
+       |> put_flash(:info, "Berhasil menghapus notifikasi.")}
 
     {:error, _changeset} ->
       {:noreply,
@@ -1001,10 +1004,9 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Detail do
               title="Detail Tiket"
               description="Detail informasi ticket dan riwayat penanganan"
               current_user={@current_user}
-              notifications={@notifications}
+              notifications={@notifications} all_notifications_user={@all_notifications_user}
               show_notifications={@show_notifications}
               show_all_notifications={@show_all_notifications}
-              all_notifications_user={@all_notifications_user}
               sidebar_collapsed={@sidebar_collapsed}
               mobile_sidebar_open={@mobile_sidebar_open}
               show_profile={@show_profile}
@@ -1271,11 +1273,11 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Detail do
                                           <button
                                             type="button"
                                             phx-click="select_message_suggestion"
-                                            phx-value-message="Halo, saya teknisi yang menangani ticket Anda. Apakah boleh dijelaskan lebih lanjut kendala yang dialami?"
+                                            phx-value-message="Halo, saya ingin menanyakan terkait penanganan tiket yang telah saya buat. Mohon bantuannya untuk memeriksa kendala yang saya alami."
                                             class="flex w-full items-center justify-between gap-2 rounded-lg border border-blue-100 bg-white px-3 py-3 text-left text-[11px] leading-relaxed text-gray-700 transition hover:border-blue-400 hover:bg-blue-50 sm:text-xs dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200 dark:hover:bg-gray-800"
                                           >
                                             <span class="min-w-0">
-                                              Halo, saya teknisi yang menangani ticket Anda. Apakah boleh dijelaskan lebih lanjut kendala yang dialami?
+                                              Halo, saya ingin menanyakan terkait penanganan tiket yang telah saya buat. Mohon bantuannya untuk memeriksa kendala yang saya alami.
                                             </span>
                                             <.icon name="hero-chevron-right" class="size-4 shrink-0 text-blue-500"/>
                                           </button>
@@ -1283,11 +1285,11 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Detail do
                                           <button
                                             type="button"
                                             phx-click="select_message_suggestion"
-                                            phx-value-message="Apakah kendala login masih terjadi saat ini?"
+                                            phx-value-message="Halo, saya ingin memberikan informasi tambahan mengenai kendala pada tiket yang telah saya buat."
                                             class="flex w-full items-center justify-between gap-2 rounded-lg border border-blue-100 bg-white px-3 py-3 text-left text-[11px] text-gray-700 transition hover:border-blue-400 hover:bg-blue-50 sm:text-xs dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200 dark:hover:bg-gray-800"
                                           >
                                             <span class="min-w-0">
-                                              Apakah kendala login masih terjadi saat ini?
+                                              Halo, saya ingin memberikan informasi tambahan mengenai kendala pada tiket yang telah saya buat.
                                             </span>
                                             <.icon name="hero-chevron-right" class="size-4 shrink-0 text-blue-500"/>
                                           </button>
@@ -2355,7 +2357,7 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Detail do
                       <div class="inset-x-0 flex items-center justify-start gap-2 px-4 py-2 font-semibold
                         border-b border-gray-200 dark:border-blue-900">
                         <.icon name="hero-user-solid" class="size-4" />
-                        <h2 class="text-sm">Informasi Data Diri</h2>
+                        <h2 class="text-sm">Informasi Teknisi</h2>
                       </div>
                       <div class="w-full min-w-0 p-3 bg-white rounded-b-lg
                         dark:bg-gray-950 flex flex-col">
@@ -2368,7 +2370,7 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Detail do
                           </div>
 
                           <p class="flex-1 min-w-0 text-right">
-                            <%= @ticket.name_user %>
+                           {@technician_profile.name || "-"}
                           </p>
                         </div>
 
@@ -2376,25 +2378,38 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Detail do
                             text-xs">
 
                           <div class="flex items-center gap-2 shrink-0">
-                            <.icon name="hero-identification" class="size-4" />
-                            <span class="text-gray-500">NIM</span>
+                            <.icon name="hero-briefcase" class="size-4" />
+                            <span class="text-gray-500">Posisi</span>
                           </div>
 
                           <p class="flex-1 min-w-0 text-right">
-                            -
+                            {@technician_profile.staff_profile.position || "-"}
                           </p>
                         </div>
 
                         <div class="flex items-start gap-3 w-full min-w-0 p-2
-                            text-xs">
+                          text-xs">
 
                           <div class="flex items-center gap-2 shrink-0">
                             <.icon name="hero-building-office" class="size-4" />
-                            <span class="text-gray-500">Program Studi</span>
+                            <span class="text-gray-500">Departemen</span>
                           </div>
 
                           <p class="flex-1 min-w-0 text-right">
-                            -
+                            {@technician_profile.staff_profile.department || "-"}
+                          </p>
+                        </div>
+
+                        <div class="flex items-start gap-3 w-full min-w-0 p-2
+                          text-xs">
+
+                          <div class="flex items-center gap-2 shrink-0">
+                            <.icon name="hero-phone" class="size-4" />
+                            <span class="text-gray-500">Nomor Handphone</span>
+                          </div>
+
+                          <p class="flex-1 min-w-0 text-right">
+                            {@technician_profile.staff_profile.phone || "-"}
                           </p>
                         </div>
 
@@ -2408,7 +2423,7 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Detail do
                           </div>
 
                           <p class="flex-1 min-w-0 text-right break-all">
-                            <%= @ticket.email_user %>
+                             {@technician_profile.email || "-"}
                           </p>
                         </div>
                       </div>

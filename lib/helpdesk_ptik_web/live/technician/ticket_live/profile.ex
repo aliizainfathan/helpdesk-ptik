@@ -28,6 +28,7 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Profile do
             }
           true ->
             all_notifications_user = Helpdesk.get_all_notification_by_user(current_user.id)
+            notification_user = Helpdesk.get_notifications_by_user(current_user.id)
             IO.inspect(Helpdesk.get_user_with_profiles(current_user.id), label: "DATA TEKNISI USER")
             case current_user.role do
               "technician" ->
@@ -35,7 +36,8 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Profile do
                   |> assign(:current_user, Helpdesk.get_user_with_profiles(current_user.id))
                   |> assign(:sidebar_collapsed, false)
                   |> assign(:mobile_sidebar_open, false)
-                  |> assign(:notifications, all_notifications_user)
+                  |> assign(:notifications, notification_user)
+                  |> assign(:all_notifications_user, all_notifications_user)
                   |> assign(:show_notifications, false)
                   |> assign(:show_all_notifications, false)
                   |> assign(:division_technician, Helpdesk.get_category_technician(current_user.id))
@@ -161,7 +163,7 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Profile do
        end)
        |> assign(:show_modal_delete, false)
        |> assign(:delete_notification_id, nil)
-       |> put_flash(:info, "Delete notification successfully.")}
+       |> put_flash(:info, "Berhasil menghapus notifikasi.")}
 
     {:error, _changeset} ->
       {:noreply,
@@ -271,7 +273,7 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Profile do
           <Layouts.navbar
             title="Profile Pengguna"
             description="Kelola informasi dan identitas akun Anda"
-            current_user={@current_user}
+            current_user={@current_user} all_notifications_user={@all_notifications_user}
             notifications={@notifications}
             show_notifications={@show_notifications}
             show_all_notifications={@show_all_notifications}

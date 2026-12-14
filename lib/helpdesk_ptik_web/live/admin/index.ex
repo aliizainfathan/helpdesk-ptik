@@ -21,8 +21,10 @@ defmodule HelpdeskPtikWeb.Live.Admin.Index do
       {:ok, redirect(socket, to: ~p"/users/log-in")}
     else
       tickets = Helpdesk.get_all_ticket()
-      notifications =
+      all_notifications_user =
         Helpdesk.get_all_notification_by_user(current_user.id)
+
+      notification_user = Helpdesk.get_notifications_by_user(current_user.id)
 
       if connected?(socket) do
         Phoenix.PubSub.subscribe(
@@ -43,7 +45,8 @@ defmodule HelpdeskPtikWeb.Live.Admin.Index do
        |> assign(:tickets, tickets)
        |> assign(:filtered_all_tickets, tickets)
        |> assign(:filtered_tickets, filtered_tickets)
-       |> assign(:notifications, notifications)
+       |> assign(:notifications, notification_user)
+       |> assign(:all_notifications_user, all_notifications_user)
        |> assign(:show_notifications, false)
        |> assign(:show_all_notifications, false)
        |> assign(:show_modal_delete, false)
@@ -174,11 +177,23 @@ defmodule HelpdeskPtikWeb.Live.Admin.Index do
   end
 
   @impl true
-  def handle_event("read-notification", %{"id" => id, "ticket-id" => ticket_id}, socket) do
-    Helpdesk.read_notification(id)
+  def handle_event("read-notification", %{"id" => id}, socket) do
+    notification_id = String.to_integer(id)
 
-    {:noreply,
-      push_navigate(socket, to: ~p"/admin/registration/detail/#{ticket_id}")}
+    case Helpdesk.read_notification(notification_id) do
+      {:ok, _notification} ->
+        notifications =
+          Helpdesk.get_all_notification_by_user(socket.assigns.current_user.id)
+
+        {:noreply,
+        socket
+        |> assign(:notifications, notifications)
+        |> push_navigate(to: ~p"/admin/registration")}
+
+      {:error, _changeset} ->
+        {:noreply,
+        put_flash(socket, :error, "Gagal membaca notifikasi.")}
+    end
   end
 
   @impl true
@@ -374,6 +389,7 @@ defmodule HelpdeskPtikWeb.Live.Admin.Index do
           notifications={@notifications}
           show_notifications={@show_notifications}
           show_all_notifications={@show_all_notifications}
+          all_notifications_user={@all_notifications_user}
           show_profile={@show_profile}
           sidebar_collapsed={@sidebar_collapsed}
           mobile_sidebar_open={@mobile_sidebar_open}

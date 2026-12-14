@@ -58,6 +58,7 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.CreateNewTicket do
             |> assign(:detail_selected_user, nil)
             |> assign(:user_search_error, nil)
             |> assign(:show_profile, false)
+            |> assign(:list_category, Helpdesk.list_categories())
             |> allow_upload(:attachments,
               accept: ~w(.jpg .jpeg .png .pdf .doc .docx),
               max_entries: 5,
@@ -397,7 +398,7 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.CreateNewTicket do
        end)
        |> assign(:show_modal_delete, false)
        |> assign(:delete_notification_id, nil)
-       |> put_flash(:info, "Delete notification successfully.")}
+       |> put_flash(:info, "Berhasil menghapus notifikasi.")}
 
     {:error, _changeset} ->
       {:noreply,
@@ -446,8 +447,8 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.CreateNewTicket do
           ]}>
             <Layouts.navbar title="Buat Tiket Baru"
             description="Buat ticket bantuan baru untuk pengguna."
-            current_user={@current_user} notifications={@notifications}
-            show_notifications={@show_notifications} show_all_notifications={@show_all_notifications} all_notifications_user={@all_notifications_user}
+            current_user={@current_user} notifications={@notifications} all_notifications_user={@all_notifications_user}
+            show_notifications={@show_notifications} show_all_notifications={@show_all_notifications}
             sidebar_collapsed={@sidebar_collapsed} mobile_sidebar_open={@mobile_sidebar_open} show_profile={@show_profile} />
 
            <main class="flex-1 min-w-0 w-full overflow-x-hidden p-4">
@@ -681,41 +682,14 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.CreateNewTicket do
                                   Pilih Kategori
                                 </option>
 
-                                <option
-                                  value="1"
-                                  selected={Map.get(@form_params, "category_id") == "1"}
-                                >
-                                  Hardware
-                                </option>
-
-                                <option
-                                  value="2"
-                                  selected={Map.get(@form_params, "category_id") == "2"}
-                                >
-                                  Software
-                                </option>
-
-                                <option
-                                  value="3"
-                                  selected={Map.get(@form_params, "category_id") == "3"}
-                                >
-                                  Network
-                                </option>
-
-                                <option
-                                  value="4"
-                                  selected={Map.get(@form_params, "category_id") == "4"}
-                                >
-                                  Siakad
-                                </option>
-
-
-                                <option
-                                  value="5"
-                                  selected={Map.get(@form_params, "category_id") == "5"}
-                                >
-                                  Akun & Akses
-                                </option>
+                                <%= for {category, index} <- Enum.with_index(@list_category) do %>
+                                  <option
+                                    value={category.id}
+                                    selected={Map.get(@form_params, "category_id") == to_string(category.id)}
+                                  >
+                                    {category.name}
+                                  </option>
+                                <% end %>
                               </select>
                             </div>
 

@@ -4,6 +4,9 @@ defmodule HelpdeskPtik.Accounts.User do
 
   alias HelpdeskPtik.Helpdesk.StaffProfile
   alias HelpdeskPtik.Helpdesk.StudentProfile
+  alias HelpdeskPtik.Accounts.User
+  alias HelpdeskPtik.Repo
+
   schema "users" do
     field :email, :string
     field :name, :string
@@ -31,6 +34,7 @@ defmodule HelpdeskPtik.Accounts.User do
       uniqueness of the email, useful when displaying live validations.
       Defaults to `true`.
   """
+
   def registration_changeset(user, attrs, opts \\ []) do
     user
     |> cast(attrs, [:name, :email, :role, :password])
@@ -159,5 +163,16 @@ defmodule HelpdeskPtik.Accounts.User do
     |> validate_length(:name, min: 3, max: 100)
   end
 
+ def register_user_with_hashed_password(attrs) do
+    %User{}
+    |> User.changeset_with_hashed_password(attrs)
+    |> Repo.insert()
+  end
 
+  def changeset_with_hashed_password(user, attrs) do
+    user
+    |> cast(attrs, [:email, :name, :role, :hashed_password])
+    |> validate_required([:email, :name, :role, :hashed_password])
+    |> unique_constraint(:email)
+  end
 end

@@ -43,8 +43,8 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Detail do
             ticket_query = Helpdesk.get_ticket_for_technician(id, current_user.id)
             history_ticket = Helpdesk.history_ticket_new(id)
             messages = Helpdesk.list_ticket_messages(id)
-            notification_user = Helpdesk.get_notifications_by_user(current_user.id)
             all_notifications_user = Helpdesk.get_all_notification_by_user(current_user.id)
+            notification_user = Helpdesk.get_notifications_by_user(current_user.id)
 
             IO.inspect(current_user, label: "CURRENT USER DATA")
             IO.inspect(ticket_query, label: "DATA QUERY TICKET")
@@ -113,6 +113,7 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Detail do
               |> assign(:meeting_form, %{"meeting_url" => ""})
               |> assign(:ticket_feedback, Helpdesk.get_feedback(id))
               |> assign(:show_profile, false)
+              |> assign(:user_profile, Helpdesk.get_user_with_profiles(ticket_query.user_id))
               |> allow_upload(:attachments,
                 accept: ~w(.jpg .jpeg .png .pdf .doc .docx .xls .xlsx),
                 max_entries: 1,
@@ -529,7 +530,7 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Detail do
        end)
        |> assign(:show_modal_delete, false)
        |> assign(:delete_notification_id, nil)
-       |> put_flash(:info, "Delete notification successfully.")}
+       |> put_flash(:info, "Berhasil menghapus notifikasi.")}
 
     {:error, _changeset} ->
       {:noreply,
@@ -1251,10 +1252,9 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Detail do
               title="Detail Tiket"
               description="Informasi detail ticket dan riwayat penanganan"
               current_user={@current_user}
-              notifications={@notifications}
+              notifications={@notifications} all_notifications_user={@all_notifications_user}
               show_notifications={@show_notifications}
               show_all_notifications={@show_all_notifications}
-              all_notifications_user={@all_notifications_user}
               sidebar_collapsed={@sidebar_collapsed}
               mobile_sidebar_open={@mobile_sidebar_open}
               show_profile={@show_profile}
@@ -2639,58 +2639,140 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Detail do
                       </div>
                       <div class="w-full min-w-0 p-3 bg-white rounded-b-lg
                         dark:bg-gray-950 flex flex-col">
-                        <div class="flex items-start gap-3 w-full min-w-0 p-2
-                            text-xs">
+                        <%= if @user_profile.student_profile != nil do %>
+                          <div class="flex items-start gap-3 w-full min-w-0 p-2
+                              text-xs">
 
-                          <div class="flex items-center gap-2 shrink-0">
-                            <.icon name="hero-user" class="size-4" />
-                            <span class="text-gray-500">Nama</span>
+                            <div class="flex items-center gap-2 shrink-0">
+                              <.icon name="hero-user" class="size-4" />
+                              <span class="text-gray-500">Nama</span>
+                            </div>
+
+                            <p class="flex-1 min-w-0 text-right">
+                              {@user_profile.name || "-"}
+                            </p>
                           </div>
 
-                          <p class="flex-1 min-w-0 text-right">
-                            <%= @ticket.name_user %>
-                          </p>
-                        </div>
+                          <div class="flex items-start gap-3 w-full min-w-0 p-2
+                              text-xs">
 
-                        <div class="flex items-start gap-3 w-full min-w-0 p-2
-                            text-xs">
+                            <div class="flex items-center gap-2 shrink-0">
+                              <.icon name="hero-identification" class="size-4" />
+                              <span class="text-gray-500">NIM</span>
+                            </div>
 
-                          <div class="flex items-center gap-2 shrink-0">
-                            <.icon name="hero-identification" class="size-4" />
-                            <span class="text-gray-500">NIM</span>
+                            <p class="flex-1 min-w-0 text-right">
+                              {@user_profile.student_profile.nim || "-"}
+                            </p>
                           </div>
 
-                          <p class="flex-1 min-w-0 text-right">
-                            -
-                          </p>
-                        </div>
+                          <div class="flex items-start gap-3 w-full min-w-0 p-2
+                              text-xs">
 
-                        <div class="flex items-start gap-3 w-full min-w-0 p-2
-                            text-xs">
+                            <div class="flex items-center gap-2 shrink-0">
+                              <.icon name="hero-building-office" class="size-4" />
+                              <span class="text-gray-500">Program Studi</span>
+                            </div>
 
-                          <div class="flex items-center gap-2 shrink-0">
-                            <.icon name="hero-building-office" class="size-4" />
-                            <span class="text-gray-500">Program Studi</span>
+                            <p class="flex-1 min-w-0 text-right">
+                              {@user_profile.student_profile.study_program || "-"}
+                            </p>
                           </div>
 
-                          <p class="flex-1 min-w-0 text-right">
-                            -
-                          </p>
-                        </div>
+                          <div class="flex items-start gap-3 w-full min-w-0 p-2
+                              text-xs">
 
-                        <!-- Email -->
-                        <div class="flex items-start gap-3 w-full min-w-0 p-2
-                            text-xs">
+                            <div class="flex items-center gap-2 shrink-0">
+                              <.icon name="hero-building-office" class="size-4" />
+                              <span class="text-gray-500">Nomor Handphone</span>
+                            </div>
 
-                          <div class="flex items-center gap-2 shrink-0">
-                            <.icon name="hero-envelope" class="size-4" />
-                            <span class="text-gray-500">Email</span>
+                            <p class="flex-1 min-w-0 text-right">
+                              {@user_profile.student_profile.phone || "-"}
+                            </p>
                           </div>
 
-                          <p class="flex-1 min-w-0 text-right break-all">
-                            <%= @ticket.email_user %>
-                          </p>
-                        </div>
+                          <!-- Email -->
+                          <div class="flex items-start gap-3 w-full min-w-0 p-2
+                              text-xs">
+
+                            <div class="flex items-center gap-2 shrink-0">
+                              <.icon name="hero-envelope" class="size-4" />
+                              <span class="text-gray-500">Email</span>
+                            </div>
+
+                            <p class="flex-1 min-w-0 text-right break-all">
+                              <%= @user_profile.email %>
+                            </p>
+                          </div>
+                        <% else %>
+                          <div class="flex items-start gap-3 w-full min-w-0 p-2
+                              text-xs">
+
+                            <div class="flex items-center gap-2 shrink-0">
+                              <.icon name="hero-user" class="size-4" />
+                              <span class="text-gray-500">Nama</span>
+                            </div>
+
+                            <p class="flex-1 min-w-0 text-right">
+                            {@user_profile.name || "-"}
+                            </p>
+                          </div>
+
+                          <div class="flex items-start gap-3 w-full min-w-0 p-2
+                              text-xs">
+
+                            <div class="flex items-center gap-2 shrink-0">
+                              <.icon name="hero-briefcase" class="size-4" />
+                              <span class="text-gray-500">Posisi</span>
+                            </div>
+
+                            <p class="flex-1 min-w-0 text-right">
+                              {@user_profile.staff_profile.position || "-"}
+                            </p>
+                          </div>
+
+                          <div class="flex items-start gap-3 w-full min-w-0 p-2
+                            text-xs">
+
+                            <div class="flex items-center gap-2 shrink-0">
+                              <.icon name="hero-building-office" class="size-4" />
+                              <span class="text-gray-500">Departemen</span>
+                            </div>
+
+                            <p class="flex-1 min-w-0 text-right">
+                              {@user_profile.staff_profile.department || "-"}
+                            </p>
+                          </div>
+
+                          <div class="flex items-start gap-3 w-full min-w-0 p-2
+                            text-xs">
+
+                            <div class="flex items-center gap-2 shrink-0">
+                              <.icon name="hero-phone" class="size-4" />
+                              <span class="text-gray-500">Nomor Handphone</span>
+                            </div>
+
+                            <p class="flex-1 min-w-0 text-right">
+                              {@user_profile.staff_profile.phone || "-"}
+                            </p>
+                          </div>
+
+                          <!-- Email -->
+                          <div class="flex items-start gap-3 w-full min-w-0 p-2
+                              text-xs">
+
+                            <div class="flex items-center gap-2 shrink-0">
+                              <.icon name="hero-envelope" class="size-4" />
+                              <span class="text-gray-500">Email</span>
+                            </div>
+
+                            <p class="flex-1 min-w-0 text-right break-all">
+                              {@user_profile.email || "-"}
+                            </p>
+                          </div>
+
+                        <% end %>
                       </div>
                     </div>
 

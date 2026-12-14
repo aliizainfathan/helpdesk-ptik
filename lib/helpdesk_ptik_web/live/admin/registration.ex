@@ -20,6 +20,7 @@ defmodule HelpdeskPtikWeb.Live.Admin.Registration do
       regist_request = Helpdesk.get_registration_request()
       filtered_all_registration = regist_request
       all_notifications_user = Helpdesk.get_all_notification_by_user(current_user.id)
+      notification_user = Helpdesk.get_notifications_by_user(current_user.id)
       count_status_pending = Helpdesk.get_count_status_registration("pending")
 
        if connected?(socket) do
@@ -47,7 +48,8 @@ defmodule HelpdeskPtikWeb.Live.Admin.Registration do
       socket
       |> assign(:current_user, current_user)
       |> assign(:req_registration, regist_request)
-      |> assign(:notifications, all_notifications_user)
+      |> assign(:notifications, notification_user)
+      |> assign(:all_notifications_user, all_notifications_user)
       |> assign(:show_notifications, false)
       |> assign(:show_all_notifications, false)
       |> assign(:show_modal_delete, false)
@@ -289,11 +291,23 @@ end
   end
 
   @impl true
-  def handle_event("read-notification", %{"id" => id, "ticket-id" => ticket_id}, socket) do
-    Helpdesk.read_notification(id)
+  def handle_event("read-notification", %{"id" => id}, socket) do
+    notification_id = String.to_integer(id)
 
-    {:noreply,
-      push_navigate(socket, to: ~p"/admin/registration/detail/#{ticket_id}")}
+    case Helpdesk.read_notification(notification_id) do
+      {:ok, _notification} ->
+        notifications =
+          Helpdesk.get_all_notification_by_user(socket.assigns.current_user.id)
+
+        {:noreply,
+        socket
+        |> assign(:notifications, notifications)
+        |> push_navigate(to: ~p"/admin/registration")}
+
+      {:error, _changeset} ->
+        {:noreply,
+        put_flash(socket, :error, "Gagal membaca notifikasi.")}
+    end
   end
 
   @impl true
@@ -440,6 +454,7 @@ end
           notifications={@notifications}
           show_notifications={@show_notifications}
           show_all_notifications={@show_all_notifications}
+          all_notifications_user={@all_notifications_user}
           show_profile={@show_profile}
           sidebar_collapsed={@sidebar_collapsed}
           mobile_sidebar_open={@mobile_sidebar_open}

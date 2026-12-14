@@ -415,8 +415,6 @@ defmodule HelpdeskPtikWeb.UserLive.Registration do
     end
   end
 
-
-
   @impl true
   def handle_event("verify-account", params, socket) do
     otp =
@@ -432,7 +430,11 @@ defmodule HelpdeskPtikWeb.UserLive.Registration do
 
     verification = socket.assigns.email_verification
 
-    case Verification.verify_code(verification, otp) do
+    result_verify = Verification.verify_code(verification, otp)
+
+    IO.inspect(result_verify, label: "HASIL VERIFIKASI OTP")
+
+    case result_verify do
       {:ok, verified} ->
 
         existing_request =
@@ -445,6 +447,8 @@ defmodule HelpdeskPtikWeb.UserLive.Registration do
             registration ->
               {:ok, registration}
           end
+
+        IO.inspect(result, label: "HASIL PENYIMPANAN REGISTRASI")
 
         case result do
           {:ok, data} ->
@@ -465,7 +469,9 @@ defmodule HelpdeskPtikWeb.UserLive.Registration do
               |> assign(:registration_status, :account_completed)
               |> assign(:status_create_regist, :success)
               |> assign(:store_account_status, :upload_ktm)
-              |> push_patch(to: ~p"/users/register?step=3")}
+              |> push_patch(to: ~p"/users/register?step=3")
+              |> put_flash(:info, "Code berhasil diverifikasi, silahkan melanjutkan proses upload KTM.")
+            }
             end
 
           {:error, changeset} ->
@@ -508,9 +514,12 @@ defmodule HelpdeskPtikWeb.UserLive.Registration do
         end
 
       {:error, reason} ->
+        IO.inspect(reason, label: "ERROR VERIFIKASI OTP")
+
         {:noreply,
         socket
-        |> assign(:otp_error, "Verifikasi gagal: #{inspect(reason)}")}
+        |> assign(:otp_error, "Verifikasi gagal: #{inspect(reason)}")
+        |> put_flash(:error, "Verifikasi OTP gagal. Silakan periksa kembali.")}
     end
   end
 
@@ -526,13 +535,17 @@ defmodule HelpdeskPtikWeb.UserLive.Registration do
         |> assign(:resend_seconds, 60)
         |> assign(:can_resend, false)
         |> assign(:otp_error, nil)}
-      {:error, reason} ->
-        {:noreply,
-          socket
-            |> assign(:otp_error, reason)
-            |> assign(:can_resend, false)
-            |> put_flash(:error, "Cooldown resend")
-        }
+      {:error, :cooldown} ->
+          {:noreply,
+            assign(socket, :otp_error, "Silakan tunggu 60 detik sebelum meminta OTP baru.")
+          }
+
+        {:error, reason} ->
+          {:noreply,
+            socket
+            |> assign(:otp_error, "Gagal mengirim OTP: #{inspect(reason)}")
+            |> put_flash(:error, "Pengiriman OTP gagal.")
+          }
     end
   end
 

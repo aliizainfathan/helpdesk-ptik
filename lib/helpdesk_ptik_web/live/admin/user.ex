@@ -51,7 +51,8 @@ defmodule HelpdeskPtikWeb.Live.Admin.User do
         {filtered_users, count_users, count_pages} =
           HelperTask.pagination(filtered_all_users, page, per_page)
 
-        all_notifications = Helpdesk.get_all_notification_by_user(current_user.id)
+        all_notifications_user = Helpdesk.get_all_notification_by_user(current_user.id)
+        notification_user = Helpdesk.get_notifications_by_user(current_user.id)
 
         {:ok,
          socket
@@ -59,7 +60,8 @@ defmodule HelpdeskPtikWeb.Live.Admin.User do
          |> assign(:users, users)
          |> assign(:filtered_users, filtered_users)
          |> assign(:filtered_all_users, filtered_all_users)
-         |> assign(:notifications, all_notifications)
+         |> assign(:notifications, notification_user)
+         |> assign(:all_notifications_user, all_notifications_user)
          |> assign(:show_notifications, false)
          |> assign(:show_all_notifications, false)
          |> assign(:search, "")
@@ -181,11 +183,23 @@ defmodule HelpdeskPtikWeb.Live.Admin.User do
   end
 
   @impl true
-  def handle_event("read-notification", %{"id" => id, "ticket-id" => ticket_id}, socket) do
-    Helpdesk.read_notification(id)
+  def handle_event("read-notification", %{"id" => id}, socket) do
+    notification_id = String.to_integer(id)
 
-    {:noreply,
-      push_navigate(socket, to: ~p"/admin/registration/detail/#{ticket_id}")}
+    case Helpdesk.read_notification(notification_id) do
+      {:ok, _notification} ->
+        notifications =
+          Helpdesk.get_all_notification_by_user(socket.assigns.current_user.id)
+
+        {:noreply,
+        socket
+        |> assign(:notifications, notifications)
+        |> push_navigate(to: ~p"/admin/registration")}
+
+      {:error, _changeset} ->
+        {:noreply,
+        put_flash(socket, :error, "Gagal membaca notifikasi.")}
+    end
   end
 
   @impl true
@@ -698,6 +712,7 @@ defmodule HelpdeskPtikWeb.Live.Admin.User do
           notifications={@notifications}
           show_notifications={@show_notifications}
           show_all_notifications={@show_all_notifications}
+          all_notifications_user={@all_notifications_user}
           show_profile={@show_profile}
           sidebar_collapsed={@sidebar_collapsed}
           mobile_sidebar_open={@mobile_sidebar_open}

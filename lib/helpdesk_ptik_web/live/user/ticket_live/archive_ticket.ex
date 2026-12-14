@@ -46,6 +46,7 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.ArchiveTicket do
                 per_page = 5
 
                 all_notifications_user = Helpdesk.get_all_notification_by_user(current_user.id)
+                notification_user = Helpdesk.get_notifications_by_user(current_user.id)
                 tickets = Helpdesk.all_ticket_archive_user(current_user.id)
 
                 filtered_all_tickets = tickets
@@ -59,7 +60,8 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.ArchiveTicket do
                     |> assign(:tickets, tickets)
                     |> assign(:filtered_tickets, filtered_tickets)
                     |> assign(:filtered_all_tickets, filtered_all_tickets)
-                    |> assign(:notifications, all_notifications_user)
+                    |> assign(:all_notifications_user, all_notifications_user)
+                    |> assign(:notifications, notification_user)
                     |> assign(:show_notifications, false)
                     |> assign(:show_all_notifications, false)
                     |> assign(:show_modal_restore, false)
@@ -77,6 +79,7 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.ArchiveTicket do
                     |> assign(:show_profile, false)
                     |> assign(:show_modal_delete_ticket, false)
                     |> assign(:delete_ticket_data, nil)
+                    |> assign(:list_category, Helpdesk.list_categories())
                 }
                _ ->
                 {:ok, socket
@@ -195,7 +198,7 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.ArchiveTicket do
        end)
        |> assign(:show_modal_delete, false)
        |> assign(:delete_notification_id, nil)
-       |> put_flash(:info, "Delete notification successfully.")}
+       |> put_flash(:info, "Berhasil menghapus notifikasi.")}
 
     {:error, _changeset} ->
       {:noreply,
@@ -515,7 +518,7 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.ArchiveTicket do
         ]}>
            <Layouts.navbar title="Arsip Tiket"
            description="Lihat dan kelola tiket helpdesk yang sudah diarsipkan."
-           current_user={@current_user} notifications={@notifications}
+           current_user={@current_user} notifications={@notifications} all_notifications_user={@all_notifications_user}
            show_notifications={@show_notifications} show_all_notifications={@show_all_notifications}
            sidebar_collapsed={@sidebar_collapsed}
            mobile_sidebar_open={@mobile_sidebar_open}
@@ -585,7 +588,7 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.ArchiveTicket do
                           placeholder:text-gray-400
                           focus:border-blue-500 dark:bg-gray-950 dark:text-gray-400
                           focus:ring-2 focus:ring-blue-500/20 dark:border-gray-700"
-                    placeholder="Search ticket number, title, or user.."
+                    placeholder="Cari Nomor Tiket, Judul dan Teknisi..."
                     autocomplete="off"
                   />
                   <%= if @search != "" do %>
@@ -613,11 +616,14 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.ArchiveTicket do
                           focus:ring-2 focus:ring-blue-500/20"
                   >
                     <option value="" selected={@category == ""}>Semua Kategori</option>
-                    <option value="account" selected={@category == "account"}>Akun & Akses</option>
-                    <option value="account" selected={@category == "siakad"}>SIAKAD</option>
-                    <option value="hardware" selected={@category == "hardware"}>Hardware</option>
-                    <option value="software" selected={@category == "software"}>Software</option>
-                    <option value="network" selected={@category == "network"}>Network</option>
+                     <%= for {category, index} <- Enum.with_index(@list_category) do %>
+                        <option
+                          value={String.downcase(category.name)}
+                          selected={@category == String.downcase(category.name)}
+                        >
+                          {String.capitalize(category.name)}
+                        </option>
+                      <% end %>
                   </select>
 
                   <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center">

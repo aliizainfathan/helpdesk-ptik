@@ -35,6 +35,7 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Index do
               "user" ->
                 tickets = Helpdesk.list_tickets_user(current_user.id)
                   all_notifications_user = Helpdesk.get_all_notification_by_user(current_user.id)
+                  notification_user = Helpdesk.get_notifications_by_user(current_user.id)
 
                   if connected?(socket) do
                       Phoenix.PubSub.subscribe(
@@ -64,7 +65,8 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Index do
                     socket
                       |> assign(:current_user, current_user)
                       |> assign(:tickets, tickets)
-                      |> assign(:notifications, all_notifications_user)
+                      |> assign(:notifications, notification_user)
+                      |> assign(:all_notifications_user, all_notifications_user)
                       |> assign(:show_notifications, false)
                       |> assign(:show_all_notifications, false)
                       |> assign(:show_modal_delete, false)
@@ -103,6 +105,7 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Index do
                       |> assign(:show_profile, false)
                       |> assign(:modal_cancel_ticket, false)
                       |> assign(:cancel_ticket_data, nil)
+                      |> assign(:list_category, Helpdesk.list_categories())
                       }
                      _ ->
                         {:ok, socket
@@ -230,7 +233,7 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Index do
        end)
        |> assign(:show_modal_delete, false)
        |> assign(:delete_notification_id, nil)
-       |> put_flash(:info, "Delete notification successfully.")}
+       |> put_flash(:info, "Berhasil menghapus notifikasi.")}
 
     {:error, _changeset} ->
       {:noreply,
@@ -769,7 +772,7 @@ end
           !@sidebar_collapsed && "lg:ml-60"
         ]}>
 
-        <Layouts.navbar title="Daftar Tiket"
+        <Layouts.navbar title="Daftar Tiket" all_notifications_user={@all_notifications_user}
         description="Pantau laporan dan layanan bantuan anda di sini."
         current_user={@current_user} notifications={@notifications}
         show_notifications={@show_notifications} show_all_notifications={@show_all_notifications}
@@ -1039,15 +1042,15 @@ end
 
               <%= if @active_filter == "category" do %>
                 <div class="ml-5 pl-3 border-l-2 border-blue-100 flex flex-col gap-1 py-1">
-                  <%= for {label, value} <- [{"Hardware", "hardware"}, {"Software", "software"}, {"Network", "network"}, {"SIAKAD", "siakad"}, {"Akun & Akses", "account"}] do %>
+                  <%= for category <- @list_category do %>
                     <button
                       type="button"
                       phx-click="apply-filter-category"
-                      phx-value-category={value}
+                      phx-value-category={String.downcase(category.name || "")}
                       class="text-left text-xs px-3 py-2 rounded-lg text-gray-600
                             hover:bg-blue-50 hover:text-blue-600 transition"
                     >
-                      {label}
+                      <%= String.capitalize(category.name || "") %>
                     </button>
                   <% end %>
                 </div>
