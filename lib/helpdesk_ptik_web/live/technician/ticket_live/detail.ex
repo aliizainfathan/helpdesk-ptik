@@ -11,6 +11,7 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Detail do
   alias HelpdeskPtik.Mailer
   alias HelpdeskPtik.Helpdesk.Email
   alias HelpdeskPtik.Mentoring
+  alias HelpdeskPtikWeb.Presence
 
   @impl true
   def mount(%{"id" => id}, session, socket) do
@@ -51,6 +52,28 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Detail do
 
             # update status read ticket
             Helpdesk.read_ticket_status(ticket_id)
+
+            # subscribe event track page
+            if connected?(socket) do
+              topic = "technician:#{current_user.id}:active_chat"
+
+              case Presence.track(
+                  self(),
+                  topic,
+                  to_string(ticket_query.id),
+                  %{
+                    user_id: current_user.id,
+                    ticket_id: ticket_query.id,
+                    online_at: System.system_time(:second)
+                  }
+                ) do
+              {:ok, _} ->
+                IO.puts("Presence tracking berhasil")
+
+              {:error, _reason} ->
+               {:noreply, socket}
+              end
+            end
 
             #subscribe pubsub message new ticket
             if connected?(socket) do
@@ -126,43 +149,71 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Detail do
 
   @impl true
   def handle_event("send_message", %{"message" => message}, socket) do
-    ticket_id = socket.assigns.ticket.id
-    user_id = socket.assigns.current_user.id
+    ticket = socket.assigns.ticket
+    current_user = socket.assigns.current_user
+
+    ticket_id = ticket.id
+    user_id = current_user.id
 
     message = String.trim(message)
-
-    attrs = %{
-      "message" => message,
-      "ticket_id" => ticket_id,
-      "user_id" => user_id
-    }
 
     if message == "" do
       {:noreply, socket}
     else
+      attrs = %{
+        "message" => message,
+        "ticket_id" => ticket_id,
+        "user_id" => user_id
+      }
+
       case Helpdesk.create_ticket_message(attrs) do
         {:ok, ticket_message} ->
+          ticket_message = Repo.preload(ticket_message, :user)
 
-          notif_data = %{type: "Pesan Baru",
-            ticket_id: ticket_id,
-            message: "New Message from technician #{socket.assigns.current_user.name}"}
+          # Broadcast pesan
+          Phoenix.PubSub.broadcast(
+            HelpdeskPtik.PubSub,
+            "ticket:#{ticket_id}",
+            {:new_message, ticket_message}
+          )
 
-          case Helpdesk.insert_notifications(notif_data, socket.assigns.ticket.user_id) do
-            {:ok, notif_ticket} ->
-              # pubsub realtime message notifications
-              Phoenix.PubSub.broadcast(HelpdeskPtik.PubSub, HelperTask.notifications_user(socket.assigns.ticket.user_id),
-              {:notifications, notif_ticket})
+          # Cek apakah user in page
+          unless Helpdesk.user_active_in_ticket?(
+                  ticket.user_id,
+                  ticket_id
+                ) do
 
-              ticket_message = Repo.preload(ticket_message, :user)
-              # pubsub realtime message
-              Phoenix.PubSub.broadcast(HelpdeskPtik.PubSub, "ticket:#{ticket_id}",
-              {:new_message, ticket_message})
-              {:noreply, socket
-                |> assign(:message_draft, "")
-              }
-            {:error, _changeset} -> {:noreply, socket}
-        end
-        {:error, _changeset} -> {:noreply, socket}
+            IO.inspect(label: "MASUK DI NOTIF DATAAAA===============")
+            notif_data = %{
+              type: "Pesan Baru",
+              ticket_id: ticket_id,
+              message: "Pesan baru dari teknisi #{current_user.name}"
+            }
+
+            # notifikasi
+            case Helpdesk.insert_notifications(
+                  notif_data,
+                  ticket.user_id
+                ) do
+              {:ok, notif_ticket} ->
+                Phoenix.PubSub.broadcast(
+                  HelpdeskPtik.PubSub,
+                  HelperTask.notifications_user(ticket.user_id),
+                  {:notifications, notif_ticket}
+                )
+
+              {:error, changeset} ->
+                IO.inspect(changeset, label: "NOTIFICATION ERROR")
+            end
+          end
+
+          {:noreply,
+          socket
+          |> assign(:message_draft, "")}
+
+        {:error, changeset} ->
+          IO.inspect(changeset, label: "MESSAGE ERROR")
+          {:noreply, socket}
       end
     end
   end
@@ -2675,7 +2726,7 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Detail do
                             </div>
 
                             <p class="flex-1 min-w-0 text-right">
-                              {@user_profile.student_profile.study_program || "-"}
+                              {if @user_profile.student_profile, do: @user_profile.student_profile.study_program || "-", else: "-"}
                             </p>
                           </div>
 
@@ -2688,7 +2739,7 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Detail do
                             </div>
 
                             <p class="flex-1 min-w-0 text-right">
-                              {@user_profile.student_profile.phone || "-"}
+                              {if @user_profile.student_profile, do: @user_profile.student_profile.phone || "-", else: "-"}
                             </p>
                           </div>
 
@@ -2728,7 +2779,7 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Detail do
                             </div>
 
                             <p class="flex-1 min-w-0 text-right">
-                              {@user_profile.staff_profile.position || "-"}
+                              {if @user_profile.staff_profile, do: @user_profile.staff_profile.position || "-", else: "-"}
                             </p>
                           </div>
 
@@ -2741,7 +2792,7 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Detail do
                             </div>
 
                             <p class="flex-1 min-w-0 text-right">
-                              {@user_profile.staff_profile.department || "-"}
+                              {if @user_profile.staff_profile, do: @user_profile.staff_profile.department || "-", else: "-"}
                             </p>
                           </div>
 
@@ -2754,7 +2805,7 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Detail do
                             </div>
 
                             <p class="flex-1 min-w-0 text-right">
-                              {@user_profile.staff_profile.phone || "-"}
+                              {if @user_profile.staff_profile, do: @user_profile.staff_profile.phone || "-", else: "-"}
                             </p>
                           </div>
 

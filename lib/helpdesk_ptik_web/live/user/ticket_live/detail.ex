@@ -8,6 +8,7 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Detail do
   alias HelpdeskPtikWeb.Helper.HelperTask
   alias HelpdeskPtikWeb.Helper.Style
   alias HelpdeskPtik.Mentoring
+  alias HelpdeskPtikWeb.Presence
 
   @impl true
   def mount(%{"id" => id}, session, socket) do
@@ -45,6 +46,28 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Detail do
 
             IO.inspect(current_user, label: "CURRENT USER DATA")
             IO.inspect(ticket_query, label: "DATA QUERY TICKET")
+
+            # subscribe event track page
+            if connected?(socket) do
+              topic = "user:#{current_user.id}:active_chat"
+
+              case Presence.track(
+                  self(),
+                  topic,
+                  to_string(ticket_query.id),
+                  %{
+                    user_id: current_user.id,
+                    ticket_id: ticket_query.id,
+                    online_at: System.system_time(:second)
+                  }
+                ) do
+              {:ok, _} ->
+                IO.puts("Presence tracking berhasil")
+
+              {:error, _reason} ->
+               {:noreply, socket}
+              end
+            end
 
             # update status read ticket
             Helpdesk.read_ticket_status(ticket_id)
@@ -131,47 +154,74 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Detail do
 
   @impl true
   def handle_event("send_message", %{"message" => message}, socket) do
-    ticket_id = socket.assigns.ticket.id
-    user_id = socket.assigns.current_user.id
+    ticket = socket.assigns.ticket
+    current_user = socket.assigns.current_user
+
+    ticket_id = ticket.id
+    user_id = current_user.id
 
     message = String.trim(message)
-
-    attrs = %{
-      "message" => message,
-      "ticket_id" => ticket_id,
-      "user_id" => user_id
-
-    }
 
     if message == "" do
       {:noreply, socket}
     else
+      attrs = %{
+        "message" => message,
+        "ticket_id" => ticket_id,
+        "user_id" => user_id
+      }
+
       case Helpdesk.create_ticket_message(attrs) do
         {:ok, ticket_message} ->
+          ticket_message = Repo.preload(ticket_message, :user)
 
-          notif_data = %{type: "Pesan Baru",
-            ticket_id: ticket_id,
-            message: "Pesan baru dari pengguna #{socket.assigns.current_user.name}"}
+          # Broadcast pesan
+          Phoenix.PubSub.broadcast(
+            HelpdeskPtik.PubSub,
+            "ticket:#{ticket_id}",
+            {:new_message, ticket_message}
+          )
 
-          case Helpdesk.insert_notifications(notif_data, socket.assigns.ticket.technician_id) do
-            {:ok, notif_ticket} ->
-              # pubsub realtime message notifications
-              Phoenix.PubSub.broadcast(HelpdeskPtik.PubSub, HelperTask.notifications_technician(socket.assigns.ticket.user_id),
-              {:notifications, notif_ticket})
+          # Cek apakah teknisi in page
+          unless Helpdesk.technician_active_in_ticket?(
+                  ticket.technician_id,
+                  ticket_id
+                ) do
 
-              ticket_message = Repo.preload(ticket_message, :user)
-              # pubsub realtime message
-              Phoenix.PubSub.broadcast(HelpdeskPtik.PubSub, "ticket:#{ticket_id}",
-              {:new_message, ticket_message})
-              {:noreply, socket
-                |> assign(:message_draft, "")
-              }
-            {:error, _changeset} -> {:noreply, socket}
-        end
-        {:error, _changeset} -> {:noreply, socket}
+            notif_data = %{
+              type: "Pesan Baru",
+              ticket_id: ticket_id,
+              message: "Pesan baru dari pengguna #{current_user.name}"
+            }
+
+            # notifikasi
+            case Helpdesk.insert_notifications(
+                  notif_data,
+                  ticket.technician_id
+                ) do
+              {:ok, notif_ticket} ->
+                Phoenix.PubSub.broadcast(
+                  HelpdeskPtik.PubSub,
+                  HelperTask.notifications_technician(ticket.technician_id),
+                  {:notifications, notif_ticket}
+                )
+
+              {:error, changeset} ->
+                IO.inspect(changeset, label: "NOTIFICATION ERROR")
+            end
+          end
+
+          {:noreply,
+          socket
+          |> assign(:message_draft, "")}
+
+        {:error, changeset} ->
+          IO.inspect(changeset, label: "MESSAGE ERROR")
+          {:noreply, socket}
       end
     end
   end
+
 
   def handle_event("validate", params, socket) do
     {:noreply, assign(socket, :form_params, params)}

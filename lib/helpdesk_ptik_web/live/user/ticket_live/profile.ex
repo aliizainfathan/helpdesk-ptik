@@ -30,6 +30,11 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Profile do
             all_notifications_user = Helpdesk.get_all_notification_by_user(current_user.id)
              notification_user = Helpdesk.get_notifications_by_user(current_user.id)
 
+            # subscribe pubsub notifications
+            if connected?(socket) do
+                Phoenix.PubSub.subscribe(HelpdeskPtik.PubSub, "notifications:user:#{current_user.id}")
+            end
+
             IO.inspect(Helpdesk.get_user_with_profiles(current_user.id), label: "Data profile user")
             case current_user.role do
               "user" ->

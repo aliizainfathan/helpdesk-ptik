@@ -33,6 +33,12 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Dashboard do
             count_ticket_comparison_done = Helpdesk.get_ticket_monthly_comparison(current_user.id, "done")
             page = 1
             per_page = 5
+
+            # subscribe pubsub notifications
+            if connected?(socket) do
+                Phoenix.PubSub.subscribe(HelpdeskPtik.PubSub, "notifications:user:#{current_user.id}")
+            end
+
             case current_user.role do
               "user" ->
                 {:ok, socket

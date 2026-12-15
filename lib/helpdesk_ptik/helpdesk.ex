@@ -20,6 +20,7 @@ defmodule HelpdeskPtik.Helpdesk do
   alias HelpdeskPtik.Helpdesk.TicketFeedback
   alias HelpdeskPtik.Helpdesk.StudentProfile
   alias HelpdeskPtik.Helpdesk.StaffProfile
+  alias HelpdeskPtikWeb.Presence
 
 
   def change_user_profile(user, attrs \\ %{}) do
@@ -2227,4 +2228,28 @@ def get_technician_rating_distribution(technician_id, period \\ 30) do
       end)
     end
   end
+
+
+def user_active_in_ticket?(user_id, ticket_id) do
+  topic = "user:#{user_id}:active_chat"
+
+  Presence.list(topic)
+  |> Enum.any?(fn {_key, presence} ->
+    Enum.any?(presence.metas, fn meta ->
+      to_string(meta.ticket_id) == to_string(ticket_id)
+    end)
+  end)
+end
+
+def technician_active_in_ticket?(technician_id, ticket_id) do
+  topic = "technician:#{technician_id}:active_chat"
+
+  Presence.list(topic)
+  |> Enum.any?(fn {_key, presence} ->
+    Enum.any?(presence.metas, fn meta ->
+      to_string(meta.ticket_id) == to_string(ticket_id)
+    end)
+  end)
+end
+
 end

@@ -39,6 +39,14 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.CreateNewTicket do
             if connected?(socket) do
                 Phoenix.PubSub.subscribe(HelpdeskPtik.PubSub, "notifications:technician:#{current_user.id}")
             end
+            
+            if connected?(socket) do
+              Phoenix.PubSub.subscribe(
+                HelpdeskPtik.PubSub,
+                "technician:#{socket.assigns.current_scope.user.id}"
+              )
+            end
+
 
             {:ok,
             socket

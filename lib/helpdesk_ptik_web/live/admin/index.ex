@@ -69,6 +69,7 @@ defmodule HelpdeskPtikWeb.Live.Admin.Index do
        |> assign(:show_modal_delete_ticket, false)
        |> assign(:ticket, nil)
        |> assign(:show_modal_delete, false)
+       |> assign(:list_category, Helpdesk.list_categories())
       }
     end
   end
@@ -437,11 +438,14 @@ defmodule HelpdeskPtikWeb.Live.Admin.Index do
                     class="h-10 min-w-0 rounded-md border border-gray-200 bg-white px-3 text-xs text-gray-700 dark:border-gray-800 dark:bg-gray-950 dark:text-white"
                   >
                     <option value="" selected={@category == ""}>Semua Kategori</option>
-                    <option value="hardware" selected={@category == "hardware"}>Perangkat Keras</option>
-                    <option value="software" selected={@category == "software"}>Perangkat Lunak</option>
-                    <option value="network" selected={@category == "network"}>Jaringan</option>
-                    <option value="siakad" selected={@category == "siakad"}>SIAKAD</option>
-                    <option value="akun & akses" selected={@category == "akun & akses"}>Akun & Akses</option>
+                    <%= for {category, index} <- Enum.with_index(@list_category) do %>
+                      <option
+                        value={String.downcase(category.name)}
+                        selected={@category == String.downcase(category.name)}
+                      >
+                        {String.capitalize(category.name)}
+                      </option>
+                    <% end %>
                   </select>
 
                   <select

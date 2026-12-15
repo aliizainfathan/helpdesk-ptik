@@ -497,7 +497,7 @@ end
                               focus:border-blue-500 focus:ring-2 focus:ring-blue-500/10
                               dark:border-gray-700 dark:bg-gray-950 dark:text-gray-400"
                       >
-                        <option value="" selected={@category == ""}>Kategori</option>
+                        <option value="" selected={@category == ""}>Semua Kategori</option>
                         <%= for {category, index} <- Enum.with_index(@list_category) do %>
                           <option
                             value={String.downcase(category.name)}

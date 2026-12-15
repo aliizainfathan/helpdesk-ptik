@@ -32,6 +32,10 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Dashboard do
                 if connected?(socket) do
                   Phoenix.PubSub.subscribe(HelpdeskPtik.PubSub, "technician:#{current_user.id}")
                 end
+                 # subscribe pubsub notifications
+                if connected?(socket) do
+                  Phoenix.PubSub.subscribe(HelpdeskPtik.PubSub, "notifications:technician:#{current_user.id}")
+                end
 
                 all_notifications_user = Helpdesk.get_all_notification_by_user(current_user.id)
                 notification_user = Helpdesk.get_notifications_by_user(current_user.id)

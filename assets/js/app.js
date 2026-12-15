@@ -28,6 +28,21 @@ import Chart from "chart.js/auto";
 
 let Hooks = {}
 
+Hooks.ScrollNavigation = {
+  mounted() {
+    this.handleEvent("scroll_to_section", ({ id }) => {
+      const target = document.getElementById(id)
+
+      if (target) {
+        target.scrollIntoView({
+          behavior: "smooth",
+          block: "start"
+        })
+      }
+    })
+  }
+}
+
 Hooks.OtpInput ={
   mounted(){
     this.el.addEventListener("input", (event) => {

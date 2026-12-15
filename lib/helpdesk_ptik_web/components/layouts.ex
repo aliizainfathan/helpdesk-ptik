@@ -1665,29 +1665,29 @@ defmodule HelpdeskPtikWeb.Layouts do
     <%= if @show_modal_feedback do %>
 
       <div class="fixed inset-0 z-50 flex items-center justify-center
-                  bg-gray-950/40 backdrop-blur-[2px]
-                  p-3 sm:p-5 lg:p-8">
+        bg-gray-950/40 backdrop-blur-[2px]
+        p-3 sm:p-5 lg:p-8">
 
         <div class="relative flex w-full max-w-5xl flex-col
-                    min-h-[calc(100dvh-9rem)] sm:min-h-[85vh]
-                    overflow-hidden rounded-2xl
-                    bg-white shadow-2xl dark:bg-gray-900
-                    border border-gray-100 dark:border-blue-900">
+            min-h-[calc(100dvh-9rem)] sm:min-h-[85vh]
+            overflow-hidden rounded-2xl
+            bg-white shadow-2xl dark:bg-gray-900
+            border border-gray-100 dark:border-blue-900">
 
           <!-- Header -->
           <div class="flex shrink-0 items-center justify-between
-                      border-b border-gray-100 dark:border-blue-900
-                      px-4 py-4 sm:px-6 sm:py-5 lg:px-8">
+            border-b border-gray-100 dark:border-blue-900
+            px-4 py-4 sm:px-6 sm:py-5 lg:px-8">
 
             <div class="flex min-w-0 items-center gap-3">
               <div class="flex size-10 shrink-0 items-center justify-center
-                          rounded-xl bg-blue-600 text-blue-50">
+                rounded-xl bg-blue-600 text-blue-50">
                 <.icon name="hero-chat-bubble-left-right-solid"
-                      class="size-8" />
+                  class="size-8" />
               </div>
 
               <div class="min-w-0">
-                <h2 class="text-base font-bold text-gray-900 sm:text-lg">
+                <h2 class="text-base font-bold text-gray-900 sm:text-lg dark:text-white">
                   Komentar Pengguna
                 </h2>
                 <p class="mt-0.5 text-xs text-gray-500 sm:text-sm">
@@ -1698,10 +1698,10 @@ defmodule HelpdeskPtikWeb.Layouts do
 
             <button
               type="button"
-              phx-click="close-modal-log-ticket"
+              phx-click="close-modal-feedback"
               class="ml-3 flex size-9 shrink-0 items-center justify-center
-                    rounded-lg text-gray-400 transition
-                    hover:bg-gray-100 hover:text-gray-700"
+                rounded-lg text-gray-400 transition
+                hover:bg-gray-100 hover:text-gray-700"
             >
               <.icon name="hero-x-mark" class="size-5" />
             </button>
@@ -1709,7 +1709,7 @@ defmodule HelpdeskPtikWeb.Layouts do
 
           <!-- Content -->
           <div class="min-h-0 flex-1 overflow-y-auto
-                      px-4 py-3 sm:px-6 sm:py-5 lg:px-8">
+            px-4 py-3 sm:px-6 sm:py-5 lg:px-8">
 
             <%= for {comment, index} <- Enum.with_index(@technician_comment) do %>
               <div class={[
@@ -3840,7 +3840,7 @@ def modal_learn_more(assigns) do
     >
       <div
         class="relative w-full max-w-3xl max-h-[90vh] overflow-y-auto
-               rounded-3xl bg-white shadow-2xl"
+               rounded-3xl bg-white shadow-2xl dark:bg-gray-800"
       >
         <button
           type="button"
@@ -3994,57 +3994,57 @@ def modal_learn_more(assigns) do
             <div class="grid grid-cols-2 gap-3 sm:grid-cols-3">
 
               <div class="flex items-center gap-3 rounded-xl
-                          border border-slate-200 p-3">
+                          border border-slate-200 p-3 dark:border-gray-700">
                 <div class="flex size-10 shrink-0 items-center
                             justify-center rounded-lg bg-blue-50
                             text-blue-600">
                   <.icon name="hero-computer-desktop" class="size-5"/>
                 </div>
-                <span class="text-sm font-semibold text-slate-700">
+                <span class="text-sm font-semibold text-slate-700 dark:text-white">
                   Hardware
                 </span>
               </div>
 
               <div class="flex items-center gap-3 rounded-xl
-                          border border-slate-200 p-3">
+                          border border-slate-200 p-3 dark:border-gray-700">
                 <div class="flex size-10 shrink-0 items-center
                             justify-center rounded-lg bg-purple-50
                             text-purple-600">
                   <.icon name="hero-code-bracket" class="size-5"/>
                 </div>
-                <span class="text-sm font-semibold text-slate-700">
+                <span class="text-sm font-semibold text-slate-700 dark:text-white">
                   Software
                 </span>
               </div>
 
-              <div class="flex items-center gap-3 rounded-xl border border-slate-200 p-3">
+              <div class="flex items-center gap-3 rounded-xl border border-slate-200 p-3 dark:border-gray-700">
                 <div class="flex size-10 shrink-0 items-center justify-center rounded-lg bg-green-50
                   text-green-600">
                   <.icon name="hero-wifi" class="size-5"/>
                 </div>
-                <span class="text-sm font-semibold text-slate-700">
+                <span class="text-sm font-semibold text-slate-700 dark:text-white">
                   Jaringan
                 </span>
               </div>
 
-              <div class="flex items-center gap-3 rounded-xl border border-slate-200 p-3">
+              <div class="flex items-center gap-3 rounded-xl border border-slate-200 p-3 dark:border-gray-700">
                 <div class="flex size-10 shrink-0 items-center justify-center rounded-lg bg-orange-50
                   text-orange-600">
                   <.icon name="hero-academic-cap" class="size-5"/>
                 </div>
-                <span class="text-sm font-semibold text-slate-700">
+                <span class="text-sm font-semibold text-slate-700 dark:text-white">
                   SIAKAD
                 </span>
               </div>
 
               <div class="flex items-center gap-3 rounded-xl
-                          border border-slate-200 p-3 col-span-2 sm:col-span-1">
+                          border border-slate-200 p-3 col-span-2 sm:col-span-1 darl-border-gray-700">
                 <div class="flex size-10 shrink-0 items-center
                             justify-center rounded-lg bg-indigo-50
                             text-indigo-600">
                   <.icon name="hero-users" class="size-5"/>
                 </div>
-                <span class="text-sm font-semibold text-slate-700">
+                <span class="text-sm font-semibold text-slate-700 dark:text-white">
                   Akun & Akses
                 </span>
               </div>
@@ -4072,8 +4072,8 @@ def modal_learn_more(assigns) do
 
 
           <div class="flex flex-col-reverse gap-3 border-t
-                      border-slate-100 pt-6 sm:flex-row
-                      sm:items-center sm:justify-start">
+            border-slate-100 pt-6 sm:flex-row
+            sm:items-center sm:justify-start">
 
             <button
               type="button"

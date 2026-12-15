@@ -15,6 +15,8 @@ defmodule HelpdeskPtik.Application do
       # Start a worker by calling: HelpdeskPtik.Worker.start_link(arg)
       # {HelpdeskPtik.Worker, arg},
       # Start to serve requests, typically the last entry
+
+      {HelpdeskPtikWeb.Presence, name: HelpdeskPtikWeb.Presence},
       HelpdeskPtikWeb.Endpoint
     ]
 
@@ -31,4 +33,5 @@ defmodule HelpdeskPtik.Application do
     HelpdeskPtikWeb.Endpoint.config_change(changed, removed)
     :ok
   end
+
 end
