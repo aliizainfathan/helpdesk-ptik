@@ -226,7 +226,6 @@ Sebelum menjalankan aplikasi, pastikan perangkat telah memiliki:
 - Elixir dan Erlang/OTP.
 - PostgreSQL.
 - Git.
-- Node.js dan npm untuk kebutuhan asset frontend.
 - MinIO atau layanan penyimpanan objek yang kompatibel.
 - Akun SMTP untuk pengiriman email.
 - Konfigurasi OAuth Google apabila fitur login Google digunakan.
