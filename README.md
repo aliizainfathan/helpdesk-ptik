@@ -8,7 +8,7 @@
 ![PostgreSQL](https://img.shields.io/badge/Database-PostgreSQL-blue?logo=postgresql)
 ![Tailwind CSS](https://img.shields.io/badge/Styling-Tailwind%20CSS-38B2AC?logo=tailwindcss)
 
-## 📖 Tentang Project
+## Tentang Project
 
 **Helpdesk PTIK UTM** merupakan aplikasi berbasis web yang dikembangkan untuk mendukung proses pelayanan, pengaduan, dan penanganan permasalahan teknologi informasi di lingkungan Universitas Trunojoyo Madura, khususnya pada Unit Pelaksana Teknis Teknologi Informasi dan Komunikasi (UPT TIK).
 
@@ -18,7 +18,7 @@ Sistem menggunakan mekanisme **Ticketing System** sebagai pusat pengelolaan peng
 
 Project ini dikembangkan sebagai bagian dari kegiatan magang di UPT TIK Pusat Komputer Universitas Trunojoyo Madura.
 
-## 🎯 Tujuan Pengembangan
+## Tujuan Pengembangan
 
 - Mempermudah civitas akademika dalam menyampaikan pengaduan permasalahan teknologi informasi.
 - Memusatkan pengelolaan pengaduan melalui sistem tiket yang terstruktur.
@@ -306,22 +306,9 @@ Sistem menerapkan pembagian hak akses berdasarkan role.
 | Technician | Mengelola tiket penanganan, berkomunikasi dengan pengguna, dan mengelola sesi pendampingan. |
 | Admin | Mengelola pengguna, teknisi, kategori, registrasi, dan aktivitas administrasi. |
 
-## 👨‍💻 Developer
-
-**Helpdesk PTIK UTM**
-
-Dikembangkan sebagai project magang di:
-
-**UPT TIK Pusat Komputer**  
-**Universitas Trunojoyo Madura**
 
 Repository:  
 https://github.com/aliizainfathan/helpdesk-ptik
 
-## Lisensi
-
-Project ini dikembangkan untuk mendukung kebutuhan layanan teknologi informasi di lingkungan Universitas Trunojoyo Madura.
-
-Penggunaan, distribusi, dan pengembangan lebih lanjut mengikuti ketentuan dari pihak pengelola project dan institusi terkait.
 
 ---

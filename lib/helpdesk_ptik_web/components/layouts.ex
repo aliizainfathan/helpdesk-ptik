@@ -285,7 +285,7 @@ defmodule HelpdeskPtikWeb.Layouts do
               <span :if={!@sidebar_collapsed}>Arsip Tiket</span>
             </.link>
 
-            <p class="px-3 mt-4 mb-2 text-[11px] font-semibold uppercase tracking-wider text-gray-400">
+            <p :if={!@sidebar_collapsed} class="px-3 mt-4 mb-2 text-[11px] font-semibold uppercase tracking-wider text-gray-400">
               Pengaturan Akun
             </p>
 
