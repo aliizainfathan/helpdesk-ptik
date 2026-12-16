@@ -289,8 +289,15 @@ defmodule HelpdeskPtikWeb.Live.Admin.User do
     attrs_user = %{
       "name" => params["user"]["name"],
       "email" => params["user"]["email"],
-      "role" => params["user"]["role"]
+      "role" => params["user"]["role"],
+      "confirmed_at" =>
+        if(params["verification"] == "true",
+          do: DateTime.utc_now() |> DateTime.truncate(:second),
+          else: nil
+        )
     }
+
+    IO.inspect(attrs_user, label: "DATA USER YANG DIUPDATE")
 
     student_params = Map.get(params, "student_profile")
     staff_params = Map.get(params, "staff_profile")
@@ -1014,7 +1021,6 @@ defmodule HelpdeskPtikWeb.Live.Admin.User do
               </table>
             </div>
 
-            <!-- PAGINATION -->
             <div class="flex w-full shrink-0 flex-col gap-3 border-t border-gray-200 bg-white p-3 dark:border-gray-800 dark:bg-gray-900 sm:flex-row sm:items-center sm:justify-between">
 
               <p class="text-xs text-gray-500 dark:text-gray-400">

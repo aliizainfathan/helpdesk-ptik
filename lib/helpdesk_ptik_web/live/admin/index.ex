@@ -443,7 +443,7 @@ defmodule HelpdeskPtikWeb.Live.Admin.Index do
                         value={String.downcase(category.name)}
                         selected={@category == String.downcase(category.name)}
                       >
-                        {String.capitalize(category.name)}
+                        {Recase.to_title(category.name)}
                       </option>
                     <% end %>
                   </select>

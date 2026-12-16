@@ -166,12 +166,11 @@ alias HelpdeskPtikWeb.Helper.HelperTask
     name_category = String.downcase(name)
 
     case name_category do
-      "hardware" -> "text-blue-600 bg-blue-200 border-blue-300"
-      "software" -> "bg-purple-200 text-purple-600 border-purple-300"
-      "network" -> "bg-green-200 text-green-600 border-green-300"
-      "siakad" -> "bg-orange-200 text-orange-600 border-orange-300"
-      "account" -> "bg-violet-200 text-violet-600 border-violet-300"
-
+      "software development (sd)" -> "text-blue-600 bg-blue-200/60 border-blue-300"
+      "layanan" -> "bg-purple-200/60 text-purple-600 border-purple-300"
+      "network" -> "bg-green-200/60 text-green-600 border-green-300"
+      "site reliability" -> "bg-orange-200/60 text-orange-600 border-orange-300"
+      _ -> "bg-gray-200/60 text-gray-600 border-gray-300"
     end
   end
 

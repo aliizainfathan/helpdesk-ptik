@@ -1365,28 +1365,29 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.Detail do
                                   <% end %>
                                 </span>
                                 <span class={["flex items-center gap-1 rounded-full px-2.5 py-1
-                                    text-xs", Style.color_category_ticket(@ticket.category_name) ]}>
-                                  <%= case @ticket.category_name do %>
-                                      <% "Hardware" -> %>
-                                        <iconify-icon icon="tabler:device-3d-camera"></iconify-icon>
+                                    text-xs border", Style.color_category_ticket(@ticket.category_name) ]}>
+                                  <%= case String.downcase(@ticket.category_name) do %>
+                                    <% "layanan" -> %>
+                                      <iconify-icon icon="carbon:customer-service"></iconify-icon>
 
-                                      <% "Software" -> %>
-                                        <.icon name="hero-code-bracket-square" />
+                                    <% "software development (sd)" -> %>
+                                      <.icon name="hero-code-bracket-square"/>
 
-                                      <% "Network" -> %>
-                                        <iconify-icon icon="tabler:network" ></iconify-icon>
+                                    <% "network" -> %>
+                                      <iconify-icon icon="tabler:network"></iconify-icon>
 
-                                      <% "SIAKAD" -> %>
-                                        <.icon name="hero-document-chart-bar" />
+                                    <% "site reliability" -> %>
+                                      <iconify-icon icon="dashicons:admin-site-alt3"></iconify-icon>
 
-                                      <% _ -> %>
-                                        <iconify-icon icon="tabler:user-screen"></iconify-icon>
-                                    <% end %>
+                                    <% _ -> %>
+                                      <iconify-icon icon="tabler:user-screen"></iconify-icon>
+                                  <% end %>
 
                                   <%= @ticket.category_name %>
                                 </span>
-                                <span class="flex items-center gap-1 rounded-full px-2.5 py-1 bg-gray-300 dark:bg-gray-800
-                                      text-xs">
+                                <span class="inline-flex items-center gap-1.5
+                                    rounded-full px-3 py-1.5 text-xs
+                                    bg-slate-100 text-slate-600">
                                   <.icon name="hero-user" />
                                   <%= String.capitalize(@ticket.role_user) %>
                                 </span>

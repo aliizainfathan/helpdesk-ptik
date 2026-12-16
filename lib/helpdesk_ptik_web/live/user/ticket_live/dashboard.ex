@@ -679,19 +679,19 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Dashboard do
                       phx-value-id={ticket.id}
                     >
 
-                      <div class={["size-11 shrink-0 rounded-xl flex items-center justify-center", Style.color_category_ticket(ticket.category_name)]}>
-                        <%= case ticket.category_name do %>
-                            <% "Hardware" -> %>
-                              <iconify-icon icon="tabler:device-3d-camera" class="text-xl"></iconify-icon>
+                      <div class={["size-11 shrink-0 rounded-xl flex items-center justify-center border", Style.color_category_ticket(ticket.category_name)]}>
+                        <%= case String.downcase(ticket.category_name) do %>
+                            <% "layanan" -> %>
+                              <iconify-icon icon="carbon:customer-service" class="text-xl"></iconify-icon>
 
-                            <% "Software" -> %>
+                            <% "software development (sd)" -> %>
                               <.icon name="hero-code-bracket-square" class="size-5"/>
 
-                            <% "Network" -> %>
+                            <% "network" -> %>
                               <iconify-icon icon="tabler:network" class="text-xl"></iconify-icon>
 
-                            <% "SIAKAD" -> %>
-                              <.icon name="hero-document-chart-bar" class="size-5"/>
+                            <% "site reliability" -> %>
+                              <iconify-icon icon="dashicons:admin-site-alt3"></iconify-icon>
 
                             <% _ -> %>
                               <iconify-icon icon="tabler:user-screen" class="size-5"></iconify-icon>
@@ -713,9 +713,8 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Dashboard do
                       </div>
 
                       <div class="hidden sm:block min-w-22.5">
-                        <span class="inline-flex items-center rounded-full bg-blue-50 text-blue-700 px-2.5 py-1 text-[10px] font-medium
-                        ">
-                          {String.capitalize(ticket.category_name)}
+                        <span class={["inline-flex items-center rounded-full px-2.5 py-1 text-[10px] font-medium border", Style.color_category_ticket(ticket.category_name)]}>
+                          {ticket.category_name}
                         </span>
                       </div>
 

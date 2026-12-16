@@ -158,7 +158,7 @@ defmodule HelpdeskPtik.Accounts.User do
 
   def profile_changeset(user, attrs) do
     user
-    |> cast(attrs, [:name])
+    |> cast(attrs, [:name, :email, :role, :confirmed_at])
     |> validate_required([:name])
     |> validate_length(:name, min: 3, max: 100)
   end

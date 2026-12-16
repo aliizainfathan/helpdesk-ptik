@@ -503,7 +503,7 @@ end
                             value={String.downcase(category.name)}
                             selected={@category == String.downcase(category.name)}
                           >
-                            {String.capitalize(category.name)}
+                             {Recase.to_title(category.name)}
                           </option>
                         <% end %>
                       </select>
@@ -718,21 +718,21 @@ end
                         </div>
                         <div class="mt-2 flex justify-between text-gray-500  dark:text-white">
                            <div class={["flex gap-1 items-center px-2 py-0.5 rounded-full border", Style.color_category_ticket(ticket.category_name)]}>
-                              <%= case ticket.category_name do %>
-                                <% "Hardware" -> %>
-                                    <iconify-icon icon="tabler:device-desktop" class="text-xl"></iconify-icon>
+                              <%= case String.downcase(ticket.category_name) do %>
+                                <% "layanan" -> %>
+                                  <iconify-icon icon="carbon:customer-service" class="text-xl"></iconify-icon>
 
-                                  <% "Software" -> %>
+                                <% "software development (sd)" -> %>
                                   <.icon name="hero-code-bracket-square" class="size-5"/>
 
-                                  <% "Network" -> %>
-                                    <iconify-icon icon="tabler:wifi" class="text-xl"></iconify-icon>
+                                <% "network" -> %>
+                                  <iconify-icon icon="tabler:network" class="text-xl"></iconify-icon>
 
-                                  <% "SIAKAD" -> %>
-                                    <.icon name="hero-document-chart-bar" class="size-5" />
+                                <% "site reliability" -> %>
+                                  <iconify-icon icon="dashicons:admin-site-alt3"></iconify-icon>
 
-                                  <% _ -> %>
-                                    <.icon name="hero-user-circle" class="size-5" />
+                                <% _ -> %>
+                                  <iconify-icon icon="tabler:user-screen" class="size-5"></iconify-icon>
                               <% end %>
                             <p class="text-xs"><%= ticket.category_name %></p>
                           </div>
@@ -908,21 +908,21 @@ end
                             </div>
                             <div class="mt-2 flex justify-between text-gray-500 dark:text-white">
                                <div class={["flex gap-1 items-center px-2 py-0.5 rounded-full border", Style.color_category_ticket(ticket.category_name)]}>
-                                <%= case ticket.category_name do %>
-                                  <% "Hardware" -> %>
-                                      <iconify-icon icon="tabler:device-desktop" class="text-xl"></iconify-icon>
+                                <%= case String.downcase(ticket.category_name) do %>
+                                  <% "layanan" -> %>
+                                    <iconify-icon icon="carbon:customer-service" class="text-xl"></iconify-icon>
 
-                                    <% "Software" -> %>
+                                  <% "software development (sd)" -> %>
                                     <.icon name="hero-code-bracket-square" class="size-5"/>
 
-                                    <% "Network" -> %>
-                                      <iconify-icon icon="tabler:wifi" class="text-xl"></iconify-icon>
+                                  <% "network" -> %>
+                                    <iconify-icon icon="tabler:network" class="text-xl"></iconify-icon>
 
-                                    <% "SIAKAD" -> %>
-                                      <.icon name="hero-document-chart-bar" class="size-5" />
+                                  <% "site reliability" -> %>
+                                    <iconify-icon icon="dashicons:admin-site-alt3"></iconify-icon>
 
-                                    <% _ -> %>
-                                      <.icon name="hero-user-circle" class="size-5" />
+                                  <% _ -> %>
+                                    <iconify-icon icon="tabler:user-screen" class="size-5"></iconify-icon>
                                 <% end %>
                                 <p class="text-xs"><%= ticket.category_name %></p>
                             </div>
@@ -1099,21 +1099,21 @@ end
                           </div>
                           <div class="mt-2 flex justify-between text-gray-500 dark:text-white">
                             <div class={["flex gap-1 items-center px-2 py-0.5 rounded-full border", Style.color_category_ticket(ticket.category_name)]}>
-                              <%= case ticket.category_name do %>
-                                <% "Hardware" -> %>
-                                    <iconify-icon icon="tabler:device-desktop" class="text-xl"></iconify-icon>
+                              <%= case String.downcase(ticket.category_name) do %>
+                                <% "layanan" -> %>
+                                  <iconify-icon icon="carbon:customer-service" class="text-xl"></iconify-icon>
 
-                                  <% "Software" -> %>
+                                <% "software development (sd)" -> %>
                                   <.icon name="hero-code-bracket-square" class="size-5"/>
 
-                                  <% "Network" -> %>
-                                    <iconify-icon icon="tabler:wifi" class="text-xl"></iconify-icon>
+                                <% "network" -> %>
+                                  <iconify-icon icon="tabler:network" class="text-xl"></iconify-icon>
 
-                                  <% "SIAKAD" -> %>
-                                    <.icon name="hero-document-chart-bar" class="size-5" />
+                                <% "site reliability" -> %>
+                                  <iconify-icon icon="dashicons:admin-site-alt3"></iconify-icon>
 
-                                  <% _ -> %>
-                                    <.icon name="hero-user-circle" class="size-5" />
+                                <% _ -> %>
+                                  <iconify-icon icon="tabler:user-screen" class="size-5"></iconify-icon>
                               <% end %>
                               <p class="text-xs"><%= ticket.category_name %></p>
                             </div>

@@ -103,7 +103,8 @@ defmodule HelpdeskPtikWeb.Live.Admin.DetailRegistration do
                 email: updated_req.email,
                 name: updated_req.name,
                 role: "user",
-                hashed_password: updated_req.password
+                hashed_password: updated_req.password,
+                confirmed_at: DateTime.utc_now()
               }
 
               case User.register_user_with_hashed_password(attrs_user) do

@@ -639,7 +639,7 @@ defmodule HelpdeskPtikWeb.Layouts do
           <div class="flex items-center gap-3">
             <.icon name="hero-sun" class="size-5 text-white dark:hidden"/>
             <.icon name="hero-moon" class="hidden size-5 text-white dark:block"/>
-            <span class="text-sm text-white">Theme</span>
+            <span class="text-sm text-white">Tema</span>
           </div>
 
           <.theme_toggle/>
@@ -815,9 +815,14 @@ defmodule HelpdeskPtikWeb.Layouts do
                   <%= @current_user.email %>
                 </span>
                 <span class="mt-1 w-fit rounded-md bg-blue-50 px-1.5 py-0.5
-                            text-[10px] font-medium text-blue-600
-                            dark:bg-blue-950 dark:text-blue-400">
-                  <%= String.capitalize(@current_user.role || "User") %>
+                  text-[10px] font-medium text-blue-600
+                  dark:bg-blue-950 dark:text-blue-400">
+                  <%= case @current_user.role do %>
+                    <% "admin" -> %> Admin
+                    <% "user" -> %> User
+                    <% "technician" -> %> Teknisi
+                    <% _ -> %> Tidak diketahui
+                  <% end %>
                 </span>
               </div>
             </div>
@@ -3991,64 +3996,20 @@ def modal_learn_more(assigns) do
               </h3>
             </div>
 
-            <div class="grid grid-cols-2 gap-3 sm:grid-cols-3">
+            <div class="grid grid-cols-2 gap-3 sm:grid-cols-2">
 
-              <div class="flex items-center gap-3 rounded-xl
-                          border border-slate-200 p-3 dark:border-gray-700">
-                <div class="flex size-10 shrink-0 items-center
-                            justify-center rounded-lg bg-blue-50
-                            text-blue-600">
-                  <.icon name="hero-computer-desktop" class="size-5"/>
+              <%= for category <- @list_category do %>
+                <div class={["flex items-center gap-3 rounded-xl
+                            borderp-3", Style.color_category_ticket(category.name)]}>
+                  <div class={["flex size-10 shrink-0 items-center
+                      justify-center rounded-lg", Style.color_category_ticket(category.name)]}>
+                    <.icon name="hero-computer-desktop" class="size-5"/>
+                  </div>
+                  <span class="text-sm font-semibold text-slate-700 dark:text-white">
+                    {category.name || ""}
+                  </span>
                 </div>
-                <span class="text-sm font-semibold text-slate-700 dark:text-white">
-                  Hardware
-                </span>
-              </div>
-
-              <div class="flex items-center gap-3 rounded-xl
-                          border border-slate-200 p-3 dark:border-gray-700">
-                <div class="flex size-10 shrink-0 items-center
-                            justify-center rounded-lg bg-purple-50
-                            text-purple-600">
-                  <.icon name="hero-code-bracket" class="size-5"/>
-                </div>
-                <span class="text-sm font-semibold text-slate-700 dark:text-white">
-                  Software
-                </span>
-              </div>
-
-              <div class="flex items-center gap-3 rounded-xl border border-slate-200 p-3 dark:border-gray-700">
-                <div class="flex size-10 shrink-0 items-center justify-center rounded-lg bg-green-50
-                  text-green-600">
-                  <.icon name="hero-wifi" class="size-5"/>
-                </div>
-                <span class="text-sm font-semibold text-slate-700 dark:text-white">
-                  Jaringan
-                </span>
-              </div>
-
-              <div class="flex items-center gap-3 rounded-xl border border-slate-200 p-3 dark:border-gray-700">
-                <div class="flex size-10 shrink-0 items-center justify-center rounded-lg bg-orange-50
-                  text-orange-600">
-                  <.icon name="hero-academic-cap" class="size-5"/>
-                </div>
-                <span class="text-sm font-semibold text-slate-700 dark:text-white">
-                  SIAKAD
-                </span>
-              </div>
-
-              <div class="flex items-center gap-3 rounded-xl
-                          border border-slate-200 p-3 col-span-2 sm:col-span-1 darl-border-gray-700">
-                <div class="flex size-10 shrink-0 items-center
-                            justify-center rounded-lg bg-indigo-50
-                            text-indigo-600">
-                  <.icon name="hero-users" class="size-5"/>
-                </div>
-                <span class="text-sm font-semibold text-slate-700 dark:text-white">
-                  Akun & Akses
-                </span>
-              </div>
-
+              <% end %>
             </div>
           </section>
 
@@ -4396,20 +4357,20 @@ def modal_reject_mentoring(assigns) do
                   phx-value-id={ticket.id}
                 >
 
-                  <div class={["size-11 shrink-0 rounded-xl flex items-center justify-center", Style.color_category_ticket(ticket.category_name)]}>
+                  <div class={["size-11 shrink-0 rounded-xl flex items-center justify-center border", Style.color_category_ticket(ticket.category_name)]}>
 
-                    <%= case ticket.category_name do %>
-                      <% "Hardware" -> %>
-                        <iconify-icon icon="tabler:device-3d-camera" class="text-xl"></iconify-icon>
+                    <%= case String.downcase(ticket.category_name) do %>
+                      <% "layanan" -> %>
+                        <iconify-icon icon="carbon:customer-service" class="text-xl"></iconify-icon>
 
-                      <% "Software" -> %>
+                      <% "software development (sd)" -> %>
                         <.icon name="hero-code-bracket-square" class="size-5"/>
 
-                      <% "Network" -> %>
+                      <% "network" -> %>
                         <iconify-icon icon="tabler:network" class="text-xl"></iconify-icon>
 
-                      <% "SIAKAD" -> %>
-                        <.icon name="hero-document-chart-bar" class="size-5"/>
+                      <% "site reliability" -> %>
+                         <iconify-icon icon="dashicons:admin-site-alt3" class="text-xl"></iconify-icon>
 
                       <% _ -> %>
                         <iconify-icon icon="tabler:user-screen" class="size-5"></iconify-icon>
@@ -4430,10 +4391,9 @@ def modal_reject_mentoring(assigns) do
 
                   </div>
 
-                  <div class="hidden sm:block min-w-22.5">
-                    <span class="inline-flex items-center rounded-full bg-blue-50 text-blue-700 px-2.5 py-1 text-[10px] font-medium
-                    ">
-                      {String.capitalize(ticket.category_name)}
+                 <div class="hidden sm:block min-w-22.5">
+                    <span class={["inline-flex items-center rounded-full px-2.5 py-1 text-[10px] font-medium border", Style.color_category_ticket(ticket.category_name)]}>
+                      {ticket.category_name}
                     </span>
                   </div>
 
@@ -5989,6 +5949,21 @@ def modal_reject_mentoring(assigns) do
                     </div>
                   <% end %>
 
+                  <%= if @selected_user.confirmed_at == nil do %>
+                    <div class="flex gap-3 items-center">
+                      <label class="mb-1.5 block text-xs font-medium text-gray-700 dark:text-gray-300">
+                          Verifikasi Akun
+                      </label>
+
+                        <input
+                          type="checkbox"
+                          name="verification"
+                          value="true"
+                          class="size-4 rounded border-gray-300 text-blue-600
+                                focus:ring-blue-500"
+                        />
+                    </div>
+                  <% end %>
                 </div>
 
                 <div class="flex items-center justify-end gap-2 border-t border-gray-200 bg-gray-50 px-5 py-4 dark:border-gray-800 dark:bg-gray-900/50">

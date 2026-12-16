@@ -524,7 +524,7 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.ArchiveTicket do
 
                 <div class="flex min-w-0 flex-col space-y-1">
                   <p class="text-lg sm:text-xl font-semibold text-gray-900 dark:text-white">
-                    Archive Tickets
+                    Arsip Tiket
                   </p>
 
                   <p class="text-xs sm:text-sm text-gray-500 dark:text-white">
@@ -603,13 +603,13 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.ArchiveTicket do
                           focus:border-blue-500
                           focus:ring-2 focus:ring-blue-500/20"
                   >
-                    <option value="" selected={@category == ""}>emua Kategori</option>
+                    <option value="" selected={@category == ""}>Semua Kategori</option>
                     <%= for {category, index} <- Enum.with_index(@list_category) do %>
                         <option
                           value={String.downcase(category.name)}
                           selected={@category == String.downcase(category.name)}
                         >
-                          {String.capitalize(category.name)}
+                          {Recase.to_title(category.name)}
                         </option>
                       <% end %>
                   </select>
@@ -726,12 +726,12 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.ArchiveTicket do
                       <colgroup>
                         <col class="w-[11%]" />
                         <col class="w-[20%]" />
-                        <col class="w-[11%]" />
-                        <col class="w-[11%]" />
-                        <col class="w-[10%]" />
-                        <col class="w-[10%]" />
-                        <col class="w-[17%]" />
-                        <col class="w-[10%]" />
+                        <col class="w-[13%]" />
+                        <col class="w-[14%]" />
+                        <col class="w-[9%]" />
+                        <col class="w-[9%]" />
+                        <col class="w-[16%]" />
+                        <col class="w-[8%]" />
                       </colgroup>
 
                       <thead class="bg-gray-100 dark:bg-gray-900">
@@ -791,45 +791,71 @@ defmodule HelpdeskPtikWeb.Live.Technician.TicketLive.ArchiveTicket do
 
                             <td class="px-4 py-3 font-medium text-gray-500">
                               <div class="flex items-center gap-2">
-                                <div class="w-fit shrink-0 rounded-full
-                                shadow-xs bg-gray-300 px-3 py-2 text-gray-900 border border-gray-900 dark:border-gray-200">
+                                <div class="flex size-9 shrink-0 items-center justify-center rounded-full border border-gray-200 bg-gray-100 font-semibold text-gray-600 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300">
                                   <%= HelperTask.initials_name(
                                     Helpdesk.get_user_ticket(ticket.user_id).name
                                   ) %>
                                 </div>
-
+                                
                                 <div class="min-w-0">
                                   <p class="truncate font-semibold text-gray-900 dark:text-white">
                                     <%= Helpdesk.get_user_ticket(ticket.user_id).name %>
                                   </p>
 
                                   <p class="dark:text-gray-400">
-                                    <%= Helpdesk.get_user_ticket(ticket.user_id).role %>
+                                    <%= case Helpdesk.get_user_ticket(ticket.user_id).role do %>
+                                      <% "admin" -> %> Admin
+                                      <% "user" -> %> User
+                                      <% "technician" -> %> Teknisi
+                                      <% _ -> %> Tidak Diketahui
+                                    <% end %>
                                   </p>
                                 </div>
                               </div>
                             </td>
 
                             <td class="px-4 py-3 font-medium">
-                              <div class={["flex items-center gap-1 rounded-full px-2 py-0.5", Style.color_category_ticket(ticket.category_name)]}>
-                                <%= case ticket.category_name do %>
-                                      <% "Hardware" -> %>
-                                        <iconify-icon icon="tabler:device-3d-camera"></iconify-icon>
+                              <% category_label =
+                                case String.downcase(ticket.category_name) do
+                                  "layanan" -> "Layanan"
+                                  "software development (sd)" -> "Software Dev."
+                                  "network" -> "Network"
+                                  "site reliability" -> "Site Reliability"
+                                  _ -> ticket.category_name
+                                end
+                              %>
 
-                                      <% "Software" -> %>
-                                        <.icon name="hero-code-bracket-square" />
+                              <div
+                                title={ticket.category_name}
+                                class={[
+                                  "inline-flex max-w-full items-center gap-1.5",
+                                  "rounded-full px-2 py-1",
+                                  "text-[11px] font-medium leading-4",
+                                  "whitespace-nowrap",
+                                  Style.color_category_ticket(ticket.category_name)
+                                ]}
+                              >
+                                <span class="shrink-0">
+                                  <%= case String.downcase(ticket.category_name) do %>
+                                    <% "layanan" -> %>
+                                      <iconify-icon icon="carbon:customer-service"></iconify-icon>
 
-                                      <% "Network" -> %>
-                                        <iconify-icon icon="tabler:network" ></iconify-icon>
+                                    <% "software development (sd)" -> %>
+                                      <.icon name="hero-code-bracket-square" class="size-3.5" />
 
-                                      <% "SIAKAD" -> %>
-                                        <.icon name="hero-document-chart-bar" />
+                                    <% "network" -> %>
+                                      <iconify-icon icon="tabler:network"></iconify-icon>
 
-                                      <% _ -> %>
-                                        <iconify-icon icon="tabler:user-screen"></iconify-icon>
+                                    <% "site reliability" -> %>
+                                      <iconify-icon icon="dashicons:admin-site-alt3"></iconify-icon>
+
+                                    <% _ -> %>
+                                      <iconify-icon icon="tabler:user-screen"></iconify-icon>
                                   <% end %>
-                                <span class="dark:text-white">
-                                  <%= ticket.category_name %>
+                                </span>
+
+                                <span class="truncate">
+                                  <%= category_label %>
                                 </span>
                               </div>
                             </td>

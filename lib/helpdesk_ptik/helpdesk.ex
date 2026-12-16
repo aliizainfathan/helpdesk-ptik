@@ -654,7 +654,7 @@ def get_ticket_for_technician(ticket_id, technician_id) do
       status: t.status,
       priority: t.priority,
       category_name: c.name,
-      role_user: u.role,
+      role_user: us.role,
       name_technician: u.name,
       technician_id: t.technician_id,
       user_id: t.user_id,

@@ -1118,19 +1118,19 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Detail do
                                   <% end %>
                                 </span>
                                 <span class={["flex items-center gap-1 rounded-full px-2.5 py-1
-                                    text-xs", Style.color_category_ticket(@ticket.category_name)]}>
-                                  <%= case @ticket.category_name do %>
-                                      <% "Hardware" -> %>
-                                        <iconify-icon icon="tabler:device-3d-camera"></iconify-icon>
+                                    text-xs border", Style.color_category_ticket(@ticket.category_name)]}>
+                                    <%= case String.downcase(@ticket.category_name) do %>
+                                      <% "layanan" -> %>
+                                        <iconify-icon icon="carbon:customer-service"></iconify-icon>
 
-                                      <% "Software" -> %>
+                                      <% "software development (sd)" -> %>
                                         <.icon name="hero-code-bracket-square"/>
 
-                                      <% "Network" -> %>
-                                        <iconify-icon icon="tabler:network" ></iconify-icon>
+                                      <% "network" -> %>
+                                        <iconify-icon icon="tabler:network"></iconify-icon>
 
-                                      <% "SIAKAD" -> %>
-                                        <.icon name="hero-document-chart-bar" />
+                                      <% "site reliability" -> %>
+                                        <iconify-icon icon="dashicons:admin-site-alt3"></iconify-icon>
 
                                       <% _ -> %>
                                         <iconify-icon icon="tabler:user-screen"></iconify-icon>
@@ -1138,8 +1138,9 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Detail do
 
                                   <%= @ticket.category_name %>
                                 </span>
-                                <span class="flex items-center gap-1 rounded-full px-2.5 py-1 bg-gray-300 dark:bg-gray-800
-                                      text-xs">
+                                <span class="inline-flex items-center gap-1.5
+                                    rounded-full px-3 py-1.5 text-xs
+                                    bg-slate-100 text-slate-600">
                                   <.icon name="hero-user" />
                                   <%= String.capitalize(@ticket.role_user) %>
                                 </span>
@@ -1281,15 +1282,15 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Detail do
                                   </div>
                                 </div>
 
-                                <%= if (@ticket.status == "done") do %>
+                                <%= if (@ticket.status in ["done", "open"]) do %>
                                   <div class="flex shrink-0 items-center gap-1.5 rounded-full bg-gray-200 px-2 py-1 text-[10px] font-medium text-gray-500 sm:px-3 sm:py-1.5 sm:text-xs dark:bg-green-950 dark:text-green-400">
                                     <span class="size-1.5 rounded-full bg-gray-500 sm:size-2"></span>
-                                    Ticket Nonaktif
+                                    Tiket Nonaktif
                                   </div>
                                 <% else %>
                                   <div class="flex shrink-0 items-center gap-1.5 rounded-full bg-green-50 px-2 py-1 text-[10px] font-medium text-green-600 sm:px-3 sm:py-1.5 sm:text-xs dark:bg-green-950 dark:text-green-400">
                                     <span class="size-1.5 rounded-full bg-green-500 sm:size-2"></span>
-                                    Ticket Aktif
+                                    Tiket Aktif
                                   </div>
                                 <% end %>
                               </div>
@@ -1435,7 +1436,7 @@ defmodule HelpdeskPtikWeb.Live.User.TicketLive.Detail do
 
                                     <button
                                       type="submit"
-                                      disabled={String.trim(@message_draft) == "" or @ticket.status == "done"}
+                                      disabled={String.trim(@message_draft) == "" or @ticket.status in ["open", "done"]}
                                       class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-blue-600 text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50 sm:size-11"
                                       title="Kirim pesan"
                                     >

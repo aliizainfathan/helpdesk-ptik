@@ -1,5 +1,7 @@
 defmodule HelpdeskPtikWeb.Live.LandingPage.LandingPg do
   use HelpdeskPtikWeb, :live_view
+  alias HelpdeskPtik.Helpdesk
+  alias HelpdeskPtikWeb.Helper.Style
 
   @impl true
   def mount(_params, _sessions, socket) do
@@ -7,6 +9,7 @@ defmodule HelpdeskPtikWeb.Live.LandingPage.LandingPg do
       |> assign(:show_mobile_menu, false)
       |> assign(:show_modal_learn_more, false)
       |> assign(:open_faq, nil)
+      |> assign(:list_category, Helpdesk.list_categories())
     }
   end
 
@@ -344,91 +347,51 @@ defmodule HelpdeskPtikWeb.Live.LandingPage.LandingPg do
             <span class="text-xs text-gray-600 dark:text-gray-400">Pilih kategori layanan sesuai dengan kendala yang Anda alami.</span>
           </div>
 
-          <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4 w-full">
-            <div class="flex items-stretch gap-3 bg-blue-50 dark:bg-blue-950/30 p-4 rounded-2xl w-full shadow-sm border border-blue-200 dark:border-blue-900 transition-all duration-300 ease-in-out hover:shadow-md hover:scale-[1.02]">
-              <div class="flex flex-1 flex-col min-w-0">
-                <div class="bg-blue-200 dark:bg-blue-900/70 text-blue-500 dark:text-blue-300 rounded-full p-2.5 shrink-0 self-start">
-                  <.icon name="hero-computer-desktop" class="size-8"/>
-                </div>
-                <span class="text-sm font-semibold mt-2 text-gray-800 dark:text-gray-100">Hardware</span>
-                <span class="text-xs text-gray-600 dark:text-gray-400 line-clamp-2 mt-1">
-                  Permasalahan perangkat komputer dan periferal.
-                </span>
-              </div>
-              <div class="flex items-end shrink-0">
-                <.link href={~p"/users/log-in"} class="flex items-center justify-center bg-blue-200 dark:bg-blue-900/70 text-blue-500 dark:text-blue-300 border border-blue-500 dark:border-blue-700 rounded-full p-2 transition-colors hover:bg-blue-500 dark:hover:bg-blue-600 hover:text-white">
-                  <.icon name="hero-arrow-right" class="size-4"/>
-                </.link>
-              </div>
-            </div>
+          <div class="grid grid-cols-2 md:grid-cols-2 lg:grid-cols-4 gap-4 w-full">
+            <%= for category <- @list_category do %>
+              <div class={["flex items-stretch gap-3  p-4 rounded-2xl w-full shadow-sm border  transition-all duration-300 ease-in-out hover:shadow-md hover:scale-[1.02]", Style.color_category_ticket(category.name)]}>
+                <div class="flex flex-1 flex-col min-w-0">
+                  <div class={[
+                    "flex size-12 shrink-0 items-center justify-center rounded-full border",
+                    Style.color_category_ticket(category.name)
+                  ]}>
+                    <%= case String.downcase(category.name) do %>
+                      <% "layanan" -> %>
+                        <iconify-icon icon="carbon:customer-service" class="text-2xl"></iconify-icon>
 
-            <div class="flex items-stretch gap-3 bg-purple-50 dark:bg-purple-950/30 p-4 rounded-2xl w-full shadow-sm border border-purple-200 dark:border-purple-900 transition-all duration-300 ease-in-out hover:shadow-md hover:scale-[1.02]">
-              <div class="flex flex-1 flex-col min-w-0">
-                <div class="bg-purple-200 dark:bg-purple-900/70 text-purple-500 dark:text-purple-300 rounded-full p-2.5 shrink-0 self-start">
-                  <.icon name="hero-code-bracket-square" class="size-8"/>
-                </div>
-                <span class="text-sm font-semibold mt-2 text-gray-800 dark:text-gray-100">Software</span>
-                <span class="text-xs text-gray-600 dark:text-gray-400 line-clamp-2 mt-1">
-                  Aplikasi dan sistem informasi.
-                </span>
-              </div>
-              <div class="flex items-end shrink-0">
-                <.link href={~p"/users/log-in"} class="flex items-center justify-center bg-purple-200 dark:bg-purple-900/70 text-purple-500 dark:text-purple-300 border border-purple-500 dark:border-purple-700 rounded-full p-2 transition-colors hover:bg-purple-500 dark:hover:bg-purple-600 hover:text-white">
-                  <.icon name="hero-arrow-right" class="size-4"/>
-                </.link>
-              </div>
-            </div>
+                      <% "software development (sd)" -> %>
+                        <.icon name="hero-code-bracket-square" class="size-6"/>
 
-            <div class="flex items-stretch gap-3 bg-green-50 dark:bg-green-950/30 p-4 rounded-2xl w-full shadow-sm border border-green-200 dark:border-green-900 transition-all duration-300 ease-in-out hover:shadow-md hover:scale-[1.02]">
-              <div class="flex flex-1 flex-col min-w-0">
-                <div class="bg-green-200 dark:bg-green-900/70 text-green-500 dark:text-green-300 rounded-full p-2.5 shrink-0 self-start">
-                  <.icon name="hero-wifi" class="size-8"/>
-                </div>
-                <span class="text-sm font-semibold mt-2 text-gray-800 dark:text-gray-100">Jaringan</span>
-                <span class="text-xs text-gray-600 dark:text-gray-400 line-clamp-2 mt-1">
-                  Jaringan dan koneksi internet.
-                </span>
-              </div>
-              <div class="flex items-end shrink-0">
-                <.link href={~p"/users/log-in"} class="flex items-center justify-center bg-green-200 dark:bg-green-900/70 text-green-500 dark:text-green-300 border border-green-500 dark:border-green-700 rounded-full p-2 transition-colors hover:bg-green-500 dark:hover:bg-green-600 hover:text-white">
-                  <.icon name="hero-arrow-right" class="size-4"/>
-                </.link>
-              </div>
-            </div>
+                      <% "network" -> %>
+                        <iconify-icon icon="tabler:wifi" class="text-2xl"></iconify-icon>
 
-            <div class="flex items-stretch gap-3 bg-orange-50 dark:bg-orange-950/30 p-4 rounded-2xl w-full shadow-sm border border-orange-200 dark:border-orange-900 transition-all duration-300 ease-in-out hover:shadow-md hover:scale-[1.02]">
-              <div class="flex flex-1 flex-col min-w-0">
-                <div class="bg-orange-200 dark:bg-orange-900/70 text-orange-500 dark:text-orange-300 rounded-full p-2.5 shrink-0 self-start">
-                  <.icon name="hero-academic-cap" class="size-8"/>
-                </div>
-                <span class="text-sm font-semibold mt-2 text-gray-800 dark:text-gray-100">SIAKAD</span>
-                <span class="text-xs text-gray-600 dark:text-gray-400 line-clamp-2 mt-1">
-                  Sistem akademik mahasiswa.
-                </span>
-              </div>
-              <div class="flex items-end shrink-0">
-                <.link href={~p"/users/log-in"} class="flex items-center justify-center bg-orange-200 dark:bg-orange-900/70 text-orange-500 dark:text-orange-300 border border-orange-500 dark:border-orange-700 rounded-full p-2 transition-colors hover:bg-orange-500 dark:hover:bg-orange-600 hover:text-white">
-                  <.icon name="hero-arrow-right" class="size-4"/>
-                </.link>
-              </div>
-            </div>
+                      <% "site reliability" -> %>
+                        <iconify-icon icon="dashicons:admin-site-alt3" class="text-2xl"></iconify-icon>
 
-            <div class="flex items-stretch gap-3 bg-violet-50 dark:bg-violet-950/30 p-4 rounded-2xl w-full shadow-sm border border-violet-200 dark:border-violet-900 transition-all duration-300 ease-in-out hover:shadow-md hover:scale-[1.02]">
-              <div class="flex flex-1 flex-col min-w-0">
-                <div class="bg-violet-200 dark:bg-violet-900/70 text-violet-500 dark:text-violet-300 rounded-full p-2.5 shrink-0 self-start">
-                  <.icon name="hero-user-group" class="size-8"/>
+                      <% _ -> %>
+                        <.icon name="hero-user-circle" class="size-6"/>
+                    <% end %>
+                  </div>
+                  <span class="text-sm font-semibold mt-2 text-gray-800 dark:text-gray-900">{category.name || ""}</span>
+                  <span class="text-xs text-gray-600 dark:text-gray-900 line-clamp-2 mt-1">
+                   {category.description || ""}
+                  </span>
                 </div>
-                <span class="text-sm font-semibold mt-2 text-gray-800 dark:text-gray-100">Akun & Akses</span>
-                <span class="text-xs text-gray-600 dark:text-gray-400 line-clamp-2 mt-1">
-                  Akses akun & layanan digital.
-                </span>
+                <div class="flex shrink-0 items-end">
+                  <.link
+                    href={~p"/users/log-in"}
+                    class="flex size-9 items-center justify-center rounded-full
+                          border border-blue-200 bg-blue-50 text-blue-600
+                          transition-all duration-200
+                          hover:border-blue-600 hover:bg-blue-600 hover:text-white
+                          dark:border-blue-800 dark:bg-blue-950/60 dark:text-blue-400
+                          dark:hover:border-blue-500 dark:hover:bg-blue-600 dark:hover:text-white"
+                  >
+                    <.icon name="hero-arrow-right" class="size-4"/>
+                  </.link>
+                </div>
               </div>
-              <div class="flex items-end shrink-0">
-                <.link href={~p"/users/log-in"} class="flex items-center justify-center bg-violet-200 dark:bg-violet-900/70 text-violet-500 dark:text-violet-300 border border-violet-500 dark:border-violet-700 rounded-full p-2 transition-colors hover:bg-violet-500 dark:hover:bg-violet-600 hover:text-white">
-                  <.icon name="hero-arrow-right" class="size-4"/>
-                </.link>
-              </div>
-            </div>
+            <% end %>
           </div>
         </section>
         <section id="panduan" class="py-5 px-6 md:px-10 lg:px-15 mt-5 bg-white dark:bg-gray-950 transition-colors duration-300">
@@ -462,7 +425,7 @@ defmodule HelpdeskPtikWeb.Live.LandingPage.LandingPg do
                 <div class="inline-flex items-center justify-center rounded-full text-blue-600 dark:text-blue-400 bg-blue-100 dark:bg-blue-900/50 p-2 w-fit">
                   <.icon name="hero-ticket" class="size-6" />
                 </div>
-                <span class="font-semibold text-sm mt-2 text-gray-900 dark:text-gray-100">Buat Ticket</span>
+                <span class="font-semibold text-sm mt-2 text-gray-900 dark:text-gray-100">Buat Tiket</span>
                 <span class="text-xs text-gray-600 dark:text-gray-400 text-center">Sampaikan kendala Anda melalui sistem Helpdesk.</span>
               </div>
 
@@ -472,7 +435,7 @@ defmodule HelpdeskPtikWeb.Live.LandingPage.LandingPg do
                   <.icon name="hero-cog-8-tooth" class="size-6" />
                 </div>
                 <span class="font-semibold text-sm mt-2 text-gray-900 dark:text-gray-100">Penanganan Oleh Teknisi</span>
-                <span class="text-xs text-gray-600 dark:text-gray-400 text-center">Tim UPT TIK akan segera menangani ticket Anda.</span>
+                <span class="text-xs text-gray-600 dark:text-gray-400 text-center">Tim UPT TIK akan segera menangani tiket Anda.</span>
               </div>
 
               <div class="relative flex flex-col bg-blue-50 dark:bg-gray-900 border border-transparent dark:border-gray-800 rounded-2xl w-full px-3 pb-4 pt-7 items-center justify-center z-1 shadow-xs transition-colors">
@@ -690,14 +653,14 @@ defmodule HelpdeskPtikWeb.Live.LandingPage.LandingPg do
               </div>
             </div>
 
-            <div class="flex items-center justify-end w-full lg:w-auto">
-              <button
-                type="button"
-                class="rounded-lg bg-white dark:bg-gray-100 text-gray-900 text-xs px-3 py-2 hover:bg-blue-50 dark:hover:bg-gray-200 transition-colors flex items-center gap-2 shadow-sm"
+            <div class="flex w-full lg:w-auto">
+              <.link
+                navigate={~p"/tickets/new"}
+                class="flex w-full lg:w-auto items-center justify-center gap-2 rounded-lg bg-white dark:bg-gray-100 px-4 py-2.5 text-xs font-medium text-gray-900 shadow-sm transition-colors hover:bg-blue-50 dark:hover:bg-gray-200 cursor-pointer"
               >
                 <span>Buat Ticket Sekarang</span>
-                <.icon name="hero-arrow-right" class="size-3" />
-              </button>
+                <.icon name="hero-arrow-right" class="size-3 shrink-0" />
+              </.link>
             </div>
           </div>
         </section>
@@ -836,7 +799,7 @@ defmodule HelpdeskPtikWeb.Live.LandingPage.LandingPg do
 
 
       <Layouts.flash_group flash={@flash} />
-      <Layouts.modal_learn_more show_modal_learn_more={@show_modal_learn_more} />
+      <Layouts.modal_learn_more show_modal_learn_more={@show_modal_learn_more} list_category={@list_category}/>
     """
   end
 end
