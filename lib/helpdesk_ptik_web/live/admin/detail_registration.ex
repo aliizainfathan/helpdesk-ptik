@@ -157,7 +157,7 @@ defmodule HelpdeskPtikWeb.Live.Admin.DetailRegistration do
           IO.inspect(reason, label: "error setujui")
           {:noreply,
           socket
-          |> put_flash(:error, "Gagal menyetujui registrasi: #{inspect(reason)}")}
+          |> put_flash(:error, "Gagal menyetujui registrasi email sudah terdaftar di database.")}
       end
     end
   end

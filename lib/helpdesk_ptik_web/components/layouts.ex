@@ -2279,7 +2279,7 @@ defmodule HelpdeskPtikWeb.Layouts do
 
               <div class="text-xs w-full flex flex-col gap-1">
                 <div class="flex gap-1 text-gray-700 dark:text-gray-300">
-                  <label for="parent_name">Nama Orang Tua / Wali</label>
+                  <label for="parent_name">Nama Ibu</label>
                   <span class="text-red-600">*</span>
                 </div>
                 <div class="relative flex items-center">

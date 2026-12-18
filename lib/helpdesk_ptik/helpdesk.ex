@@ -209,24 +209,24 @@ defmodule HelpdeskPtik.Helpdesk do
   end
 
   def get_category_statistics do
-    total_technicians =
-      Repo.one(
-        from u in User,
-          where: u.role == "technician",
-          select: count(u.id)
-      )
+  total_technicians =
+    Repo.one(
+      from u in User,
+        where: u.role == "technician",
+        select: count(u.id)
+    )
 
-    total_tickets =
-      Repo.one(
-        from t in HelpdeskPtik.Helpdesk.Ticket,
-          select: count(t.id)
-      )
+  total_tickets =
+    Repo.one(
+      from t in Ticket,
+        select: count(t.id)
+    )
 
-    %{
-      total_technicians: total_technicians,
-      total_tickets: total_tickets
-    }
-  end
+  %{
+    total_technicians: total_technicians,
+    total_tickets: total_tickets
+  }
+end
 
 
  def insert_technician_skill(attrs) do
@@ -252,21 +252,21 @@ defmodule HelpdeskPtik.Helpdesk do
     end)
   end
 
-  def get_category_technician(technician_id) do
-    from(u in User,
-      join: ts in TechnicianSkill,
-      on: ts.technician_id == u.id,
-      join: c in Category,
-      on: c.id == ts.skill_id,
-      where: ts.technician_id == ^technician_id,
-      select: %{
-        name_technician: u.name,
-        role: u.role,
-        category_name: c.name,
-        description: c.description
-      }
+  def get_category_technician do
+    Repo.all(
+      from u in User,
+        join: ts in TechnicianSkill,
+        on: ts.technician_id == u.id,
+        join: c in Category,
+        on: c.id == ts.skill_id,
+        where: u.role == "technician",
+        select: %{
+          name_technician: u.name,
+          role: u.role,
+          category_name: c.name,
+          description: c.description
+        }
     )
-    |> Repo.all()
   end
 
   def get_ticket_new(user_id) do

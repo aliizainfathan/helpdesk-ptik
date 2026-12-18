@@ -38,11 +38,13 @@ defmodule HelpdeskPtikWeb.Live.Admin.DetailUser do
                 end
                   all_notifications_user = Helpdesk.get_all_notification_by_user(current_user.id)
                   notification_user = Helpdesk.get_notifications_by_user(current_user.id)
+                  selected_user = Helpdesk.get_user_with_profiles(id)
                  {:ok,
                     socket
-                    |> assign(:current_path, "/admin/tickets")
+                    |> assign(:current_path, "/admin/users")
                     |> assign(:current_user, current_user)
-                    |> assign(:selected_user, Helpdesk.get_user_with_profiles(id))
+                    |> assign(:selected_user, selected_user)
+                    |> assign(:get_category_technician, Helpdesk.get_category_technician(selected_user.id))
                     |> assign(:sidebar_collapsed, false)
                     |> assign(:mobile_sidebar_open, false)
                     |> assign(:show_profile, false)
@@ -521,7 +523,11 @@ defmodule HelpdeskPtikWeb.Live.Admin.DetailUser do
                             Keahlian
                           </th>
                           <td class="py-3 text-gray-600 dark:text-gray-300">
-                            {@selected_user.staff_profile.phone || "-"}
+                            {if @get_category_technician != [] do
+                              Enum.map_join(@get_category_technician, ", ", & &1.category_name)
+                            else
+                              "-"
+                            end}
                           </td>
                         </tr>
 
